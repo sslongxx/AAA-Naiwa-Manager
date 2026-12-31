@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lx.manager.core.prefs.AppSettings
@@ -190,31 +192,6 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
             val entry = previewEntry
             val editing = editorEntry
             when {
-                editing != null -> {
-                    EditorScreen(
-                        entry = editing,
-                        onClose = {
-                            editorEntry = null
-                            viewModel.refreshActiveTab()
-                        },
-                    )
-                }
-
-                entry != null -> {
-                    BackHandler { previewEntry = null }
-                    PreviewScreen(
-                        entry = entry,
-                        onClose = {
-                            previewEntry = null
-                            viewModel.refreshActiveTab()
-                        },
-                        onEdit = {
-                            previewEntry = null
-                            editorEntry = it
-                        },
-                    )
-                }
-
                 showSettings -> {
                     SettingsScreen(
                         values = SettingsValues(
@@ -304,6 +281,8 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
                 }
 
                 else -> {
+                    // 浏览器始终留在组合树里；预览 / 编辑器以覆盖层显示，
+                    // 关闭后列表的滚动位置、展开状态与选择上下文都不会被重置。
                     BrowserScreen(
                         viewModel = viewModel,
                         wallpaperPath = wallpaperPath,
@@ -314,10 +293,34 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
                         onOpenTasks = { showTasks = true },
                         onRequestRemote = { showRemotes = true },
                     )
+                    when {
+                        editing != null -> ModalLayer {
+                            EditorScreen(
+                                entry = editing,
+                                onClose = {
+                                    editorEntry = null
+                                    viewModel.refreshActiveTab()
+                                },
+                            )
+                        }
+
+                        entry != null -> ModalLayer {
+                            PreviewScreen(
+                                entry = entry,
+                                onClose = {
+                                    previewEntry = null
+                                    viewModel.refreshActiveTab()
+                                },
+                                onEdit = {
+                                    previewEntry = null
+                                    editorEntry = it
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
-
         // 同名冲突的询问在根上弹出：无论当前在哪个页面都能回答，任务本身在后台挂起等待。
         val conflictTask = tasks.firstOrNull { it.status == TaskStatus.WAITING_CONFLICT && it.conflict != null }
         LaunchedEffect(conflictTask?.id) {
@@ -379,5 +382,24 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
                 },
             )
         }
+    }
+}
+
+/** 全屏覆盖层：拦截所有触摸，避免点透到下层浏览器；下层保持组合以保留滚动位置。 */
+@Composable
+private fun ModalLayer(content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Arke.colors.ground)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Final).changes.forEach { it.consume() }
+                    }
+                }
+            },
+    ) {
+        content()
     }
 }

@@ -192,7 +192,7 @@ internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
             modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("版本 0.20.0（${Branding.EDITION_LABEL}）", fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text("版本 0.20.1（${Branding.EDITION_LABEL}）", fontWeight = FontWeight.SemiBold, color = c.ink)
             Text(
                 text = nativeVersion,
                 style = MaterialTheme.typography.bodySmall,
@@ -200,6 +200,7 @@ internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
             )
             Text(
                 editionNote +
+                "0.20.1：修复用户反馈——关闭文件预览后列表不再跳回顶部（预览 / 编辑器改为覆盖层，浏览器保持挂载）；音乐预览换成可拖动的进度条，视频预览改用 TextureView + MediaPlayer 并居中显示画面与错误码。\n" +
                 "0.19.0：上游内核依赖从 0.14.0+3 升级到 Arke v0.15.2——PDF 内容搜索、大文件内容搜索、代码类型筛选更全，长 Markdown 全文渲染、压缩包内长文本预览，压缩/解压与网络位置（FTP / WebDAV / SFTP）的多项修复一并生效；桌面端新增的标签、工作区、收藏夹分组等界面功能不在此次升级范围内。\n" +
                 "0.18.3：发布包签名方案由仅 v2 升级为 v1（JAR）+ v2 + v3，证书与私钥保持不变（SHA-256 64:D8:28:AB…），0.18.2 及更早的正式签名版本可直接覆盖升级；功能无变化。\n" +
                 "0.18.2：修复 0.17.0 改包名后遗留的 JNI 符号失配——Rust 桥接层仍导出旧包名 com.arke.android 的符号，导致全盘索引（「全盘索引暂不可用」）、排序筛选、原生搜索、Markdown / Office 预览、压缩包读写、RAW 与网络位置在 0.17.0 – 0.18.1 里全部抛错并退回兜底。现已把 38 个 JNI 符号同步为 com.lx.manager 并重新编译 arm64-v8a / x86_64 的 libarke_android.so，同时新增护栏单测检查 Kotlin external 方法与 Rust 导出符号一致。\n" +

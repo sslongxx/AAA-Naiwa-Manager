@@ -3,6 +3,20 @@
 本项目的显著变更记录在此文件中。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循语义化版本（`0.x` 阶段 API 与界面仍可能变化）。
 
+## [0.20.1] — 2026-12-31
+
+修复外部用户反馈（Issue #1）中的三个 Bug，两个版本同步更新。
+
+### 修复
+- **关闭文件预览后列表跳回顶部**（`ui/ArkeApp.kt`）：预览与编辑器不再替换整个浏览器页面，而是作为覆盖层显示在仍保持组合的 `BrowserScreen` 之上，并用全屏触摸拦截层避免点透到下层列表。关闭预览后 `LazyColumn` 的滚动位置、展开状态与选择上下文都保留；进入编辑器再返回同样不丢位置。
+- **音乐预览无法拖动进度条**（`ui/preview/MediaPreviews.kt`）：原来只画了不可交互的 `LinearProgressIndicator`。现改为 Material3 `Slider`：拖动时暂停位置轮询并实时预览目标时间，松手调用 `MediaPlayer.seekTo()`；播放/暂停与播完重播逻辑一并适配。视频预览也使用同一套可拖动进度条。
+- **MP4 视频预览**（`ui/preview/MediaPreviews.kt`）：由 `VideoView + MediaController` 改为 `TextureView + MediaPlayer` 在 Compose 内播放，避免 SurfaceView 在部分新系统 / 定制 ROM 上的层级与显示问题；按视频宽高比居中缩放不变形，自动播放，底部提供播放/暂停、进度条与时间，失败时显示明确的 `what/extra` 错误码，便于继续定位个别编码问题。
+- **关于页 / 欢迎示例**：补充 0.20.1 更新说明。
+
+### 验证
+- Kotlin 单测 117 项 × 两个风味全部通过；Rust 37 项通过。
+- 两个风味 Debug / Release 构建成功，v1 + v2 + v3 签名校验通过。
+
 ## [0.20.0] — 2026-12-31
 
 拆分为两个可同时安装的版本：**奶蛙版（AAA奶蛙管理器）** 与 **标准版（LX管理器）**，功能与内核完全一致，每次发版编译两个安装包。
