@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.lx.manager.MainActivity
+import com.lx.manager.core.Branding
 import com.lx.manager.R
 
 /** 任务中心的三个通知渠道，以及进行中 / 结果 / 等待确认三种通知。 */
@@ -115,7 +116,7 @@ object TaskNotifications {
     fun buildIdle(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_ACTIVE)
             .setSmallIcon(R.drawable.ic_stat_arke)
-            .setContentTitle("AAA奶蛙管理器 任务")
+            .setContentTitle("${Branding.APP_NAME} 任务")
             .setContentText("准备中…")
             .setOngoing(true)
             .setSilent(true)

@@ -3,6 +3,26 @@
 本项目的显著变更记录在此文件中。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循语义化版本（`0.x` 阶段 API 与界面仍可能变化）。
 
+## [0.20.0] — 2026-12-31
+
+拆分为两个可同时安装的版本：**奶蛙版（AAA奶蛙管理器）** 与 **标准版（LX管理器）**，功能与内核完全一致，每次发版编译两个安装包。
+
+### 新增
+- **两个产品风味**（`app/build.gradle.kts` 的 `flavorDimensions "edition"`）：
+  - `naiwa`（奶蛙版）：保留 `com.lx.manager`，现有用户可直接覆盖升级；奶蛙图标与内置默认背景。
+  - `standard`（标准版，LX管理器）：新包名 `com.lx.manager.standard`，可与奶蛙版同时安装、数据独立；无默认背景，默认旧版橙红配色 `#C2410C`，恢复旧版红色文件夹启动图标（`src/standard/res/drawable/ic_launcher_foreground.xml` + `#C2410C`）。
+  - 同一张签名证书，两个版本共用同一份原生库；版本号统一 `0.20.0`（versionCode 38）。
+- **品牌差异层**（`src/{naiwa,standard}/java/com/lx/manager/core/Branding.kt`）：应用名、版本标签、是否有默认背景按风味切换；关于页、设置页、任务通知、桌面快捷方式、存储位置兜底名称全部改用 `Branding.APP_NAME`。
+- **标准版背景行为**：`rememberWallpaper` 在标准版不再回退到内置背景图（依然支持自选背景图、三档遮罩与移除）；设置页背景卡片按是否内置默认图切换标题、按钮文案与说明。
+- **内核文案中性化**：`nativeVersion()` 改为「内核 0.3.0 · 上游 Arke @ a49b6f81」，预览页页眉改为「内核 0.3.0」，不再带奶蛙品牌，两个版本共用；重编 `arm64-v8a` / `x86_64` 原生库。
+- **欢迎示例**：`欢迎使用.md` 按风味拆分为奶蛙版与标准版两份，标准版为正式口径并说明两个版本的区别；`seedSamples` 逻辑不变（各自从 assets 读取）。
+- 构建命令更新：`assembleNaiwaDebug/Release`、`assembleStandardDebug/Release`、`testNaiwaDebugUnitTest` / `testStandardDebugUnitTest`；CI 改为同时运行两个风味的单测。
+
+### 升级与共存
+- 奶蛙版：包名与签名不变，0.17.0 及之后的版本可直接覆盖升级至 0.20.0。
+- 标准版：全新包名 `com.lx.manager.standard`，安装后与奶蛙版并存，各自保存设置与数据。
+- 版本号 `0.20.0`（versionCode 38）；Kotlin 单测 117 项、Rust 单测 37 项均通过（在两个风味下各运行一遍）。
+
 ## [0.19.0] — 2026-12-31
 
 升级上游 Arke 内核依赖：`5336b7c2`（0.14.0+3，2026-12-19）→ v0.15.2（`a49b6f81`，2026-12-28），并重编两个 ABI 的原生库。

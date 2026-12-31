@@ -28,14 +28,29 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.lx.manager"
         minSdk = 26
         targetSdk = 36
-        versionCode = 37
-        versionName = "0.19.0"
+        versionCode = 38
+        versionName = "0.20.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    // 两个发布版本共用同一份代码与签名：
+    //  - naiwa（奶蛙版）：保留 com.lx.manager，现有用户可直接升级；奶蛙图标与内置默认背景；
+    //  - standard（标准版，LX管理器）：独立包名 com.lx.manager.standard，可与奶蛙版同时安装；
+    //    无默认背景，旧版橙红配色与红色文件夹图标。
+    flavorDimensions += "edition"
+    productFlavors {
+        create("naiwa") {
+            dimension = "edition"
+            applicationId = "com.lx.manager"
+        }
+        create("standard") {
+            dimension = "edition"
+            applicationId = "com.lx.manager.standard"
         }
     }
 

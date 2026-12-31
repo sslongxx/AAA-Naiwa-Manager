@@ -1,4 +1,4 @@
-# AAA Naiwa Manager
+# AAA Naiwa Manager / LX Manager
 
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-c2410c)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/sslongxx/AAA-Naiwa-Manager)](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
@@ -9,13 +9,22 @@
 
 AAA Naiwa Manager (repository `AAA-Naiwa-Manager`; Chinese name 「AAA奶蛙管理器」, formerly 「LX管理器」) is an unofficial Android port of the desktop file manager [Arke](https://github.com/Koimsurai/Arke). The interface is written in Kotlin with Jetpack Compose. Core capabilities — sorting, filtering, search, persistent indexing, archive handling, text rendering, and remote access — are reused from the upstream Rust crates (`arke-core`, `arke-formats`, `arke-remote`) and linked into the app through a JNI bridge in `rust/arke-android-bridge`.
 
-- Current version: **0.19.0** (versionCode 37)
+- Current version: **0.20.0** (versionCode 38)
 - Minimum system version: Android 8.0 (API 26)
 - Architectures: arm64-v8a, x86_64
 - Downloads: [Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
 - License: AGPL-3.0-only
 
 This project is not affiliated with the upstream Arke project and is maintained independently as a community port.
+
+Starting with **0.20.0**, every release ships two installable editions with identical features and Rust core:
+
+| Edition | App name | Application ID | Appearance |
+| --- | --- | --- | --- |
+| Naiwa (fun edition) | AAA奶蛙管理器 | `com.lx.manager` | Naiwa launcher icon, built-in default wallpaper |
+| Standard edition | LX管理器 | `com.lx.manager.standard` | No default wallpaper, legacy orange-red accent `#C2410C`, red folder launcher icon |
+
+Both editions share the same signing certificate, can be installed side by side, and keep separate data. Each release provides two APKs (`aaa-naiwa-manager-<version>-release.apk` and `lx-manager-<version>-release.apk`).
 
 ## Contents
 
@@ -175,8 +184,9 @@ Upstream dependencies (cargo git, Arke v0.15.2 · a49b6f815aa33fb1c9ad2e3602560e
 ### Debug build
 
 ```bash
-./gradlew :app:assembleDebug
-# Output: app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleNaiwaDebug :app:assembleStandardDebug
+# Output: app/build/outputs/apk/naiwa/debug/app-naiwa-debug.apk
+#         app/build/outputs/apk/standard/debug/app-standard-debug.apk
 ```
 
 ### Release build
@@ -193,11 +203,12 @@ keyPassword=...
 The corresponding environment variables are `ARKE_KEYSTORE_FILE`, `ARKE_KEYSTORE_PASSWORD`, `ARKE_KEY_ALIAS`, and `ARKE_KEY_PASSWORD`; they take precedence over `keystore.properties`.
 
 ```bash
-./gradlew :app:assembleRelease
-# Output: app/build/outputs/apk/release/app-release.apk
+./gradlew :app:assembleNaiwaRelease :app:assembleStandardRelease
+# Output: app/build/outputs/apk/naiwa/release/app-naiwa-release.apk (Naiwa edition)
+#         app/build/outputs/apk/standard/release/app-standard-release.apk (standard edition)
 ```
 
-Without signing configuration the release build still compiles but produces an unsigned APK. The official signing key is held by the maintainer. The current keystore uses PKCS12, RSA 4096, with the alias `Arke Android Key`; the same certificate outputs v1 (JAR) + v2 + v3 signatures. Debug and release builds use different signatures, so a device with the debug build installed must uninstall it before installing a release build.
+Without signing configuration `assembleNaiwaRelease` / `assembleStandardRelease` still compile but produce unsigned APKs. The official signing key is held by the maintainer. The current keystore uses PKCS12, RSA 4096, with the alias `Arke Android Key`; the same certificate outputs v1 (JAR) + v2 + v3 signatures. Debug and release builds use different signatures, so a device with the debug build installed must uninstall it before installing a release build.
 
 ### Rebuilding the Rust bridge
 
@@ -206,7 +217,7 @@ export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_NDK_HOME=/path/to/android-ndk
 ./scripts/build-rust.sh              # builds arm64-v8a and x86_64 by default
 # Or through Gradle:
-./gradlew :app:buildRust :app:assembleDebug
+./gradlew :app:buildRust :app:assembleNaiwaDebug :app:assembleStandardDebug
 ```
 
 The output replaces `app/src/main/jniLibs/{arm64-v8a,x86_64}/libarke_android.so`.
@@ -214,14 +225,15 @@ The output replaces `app/src/main/jniLibs/{arm64-v8a,x86_64}/libarke_android.so`
 ### Unit tests
 
 ```bash
-./gradlew :app:testDebugUnitTest     # 117 Kotlin tests
+./gradlew :app:testNaiwaDebugUnitTest :app:testStandardDebugUnitTest   # 117 Kotlin tests × 2 editions
 cd rust && cargo test                # 37 Rust tests (no Android dependency)
 ```
 
 ### Installing on a device
 
 ```bash
-adb install -r app/build/outputs/apk/release/app-release.apk
+adb install -r app/build/outputs/apk/standard/release/app-standard-release.apk
+# Naiwa edition: app/build/outputs/apk/naiwa/release/app-naiwa-release.apk
 ```
 
 ### Updating upstream Arke
@@ -234,12 +246,12 @@ Change the `rev` in `rust/Cargo.toml`, then run `./scripts/build-rust.sh` and `c
 | --- | --- |
 | Minimum Android version | Android 8.0 (API 26) |
 | Target Android version | Android 16 (API 36) |
-| Application ID | `com.lx.manager` |
-| Current version | 0.19.0 (versionCode 37) |
-| Upgrading from older versions | Since 0.17.0 the application ID is `com.lx.manager`; uninstall 0.16.1 or earlier first (0.17.0 / 0.18.0 can be updated in place) |
+| Application ID | `com.lx.manager` (Naiwa) / `com.lx.manager.standard` (standard) |
+| Current version | 0.20.0 (versionCode 38) |
+| Upgrading from older versions | Naiwa keeps `com.lx.manager`, so 0.17.0+ builds update in place; the standard edition uses the new `com.lx.manager.standard` ID and installs side by side with Naiwa; builds up to 0.16.1 (`com.arke.android`) must be uninstalled first |
 | Supported ABIs | arm64-v8a, x86_64 |
 
-- **Upgrading**: From 0.17.0 the app was named 「LX管理器」, and from 0.18.1 it is named 「AAA奶蛙管理器」 (AAA Naiwa Manager); the repository name `LxManager` and application ID `com.lx.manager` stay unchanged, so 0.17.0 / 0.18.0 update in place. Builds up to 0.16.1 used the old `com.arke.android` ID and cannot be installed over; uninstall them first (settings, data, and trash are not migrated).
+- **Upgrading**: From 0.17.0 the app was named 「LX管理器」, and from 0.18.1 the Naiwa edition is named 「AAA奶蛙管理器」 (AAA Naiwa Manager). Starting with 0.20.0 the standard edition 「LX管理器」 returns under its own ID `com.lx.manager.standard` and can be installed alongside the Naiwa edition with separate data. The Naiwa edition keeps `com.lx.manager`, so 0.17.0+ builds update in place. Builds up to 0.16.1 used `com.arke.android` and cannot be installed over; uninstall them first (settings, data, and trash are not migrated).
 - **Storage**: Android 11 and later use All Files Access (`MANAGE_EXTERNAL_STORAGE`), enabled by the user in system settings. Android 8–10 request `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`. Without the permission, the app-specific directory and SAF-authorized folders remain usable.
 - **Network**: Since 0.13.0 the app declares `INTERNET`, used only when the user adds and opens an SFTP / WebDAV / FTP connection. Local and SAF browsing, previews, compression, and background tasks do not access the network. Manifest merging adds `ACCESS_NETWORK_STATE`, `WAKE_LOCK`, and `RECEIVE_BOOT_COMPLETED` from WorkManager.
 - **Foreground service and notifications**: Long-running tasks use a `dataSync` foreground service with progress notifications. Android 13 and later require notification permission.

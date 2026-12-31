@@ -10,7 +10,7 @@ use arke_formats::highlight::{self, Token, lang_for};
 use arke_formats::markdown::{self, Align, Block, Inline, Item};
 use arke_formats::text::decode_text;
 
-const BRIDGE_LABEL: &str = concat!("AAA奶蛙管理器 内核 ", env!("CARGO_PKG_VERSION"));
+const BRIDGE_LABEL: &str = concat!("内核 ", env!("CARGO_PKG_VERSION"));
 
 /// arke-formats 不认识系统旧代码页；Android 上先按 UTF-8 有损解码兜底。
 fn legacy_decode(bytes: &[u8]) -> String {
@@ -380,7 +380,7 @@ mod tests {
         assert!(html.contains("<pre><code class=\"language-rust\">"));
         assert!(html.contains("<blockquote>"));
         assert!(html.contains("<hr>"));
-        assert!(html.contains("UTF-8 · AAA奶蛙管理器 内核"));
+        assert!(html.contains("UTF-8 · 内核"));
     }
 
     #[test]

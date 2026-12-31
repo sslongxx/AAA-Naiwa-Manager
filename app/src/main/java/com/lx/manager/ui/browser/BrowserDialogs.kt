@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.lx.manager.R
+import com.lx.manager.core.Branding
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeDialog
 import com.lx.manager.ui.theme.ArkePrimaryButton
@@ -175,9 +176,14 @@ internal fun ErrorState(message: String, onRetry: () -> Unit, modifier: Modifier
 @Composable
 internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
     val c = Arke.colors
+    val editionNote = if (Branding.HAS_DEFAULT_WALLPAPER) {
+        "0.20.0：本版为奶蛙版（AAA奶蛙管理器）；新增标准版「LX管理器」——无默认背景、旧版橙红配色与红色文件夹图标，包名 com.lx.manager.standard，可与本版同时安装、分别升级。\n"
+    } else {
+        "0.20.0：推出标准版「LX管理器」——沿用 0.18.1 之前的界面风格（无默认背景、旧版橙红配色与红色文件夹图标）；包名 com.lx.manager.standard，可与奶蛙版同时安装；功能与内核（Arke v0.15.2）和奶蛙版保持一致。\n"
+    }
     ArkeDialog(
         onDismissRequest = onDismiss,
-        title = "关于 AAA奶蛙管理器",
+        title = "关于 ${Branding.APP_NAME}",
         buttons = {
             ArkePrimaryButton(text = "知道了", onClick = onDismiss)
         },
@@ -186,17 +192,19 @@ internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
             modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("版本 0.19.0（内核依赖升级到原版 Arke v0.15.2）", fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text("版本 0.20.0（${Branding.EDITION_LABEL}）", fontWeight = FontWeight.SemiBold, color = c.ink)
             Text(
                 text = nativeVersion,
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
             Text(
+                editionNote +
                 "0.19.0：上游内核依赖从 0.14.0+3 升级到 Arke v0.15.2——PDF 内容搜索、大文件内容搜索、代码类型筛选更全，长 Markdown 全文渲染、压缩包内长文本预览，压缩/解压与网络位置（FTP / WebDAV / SFTP）的多项修复一并生效；桌面端新增的标签、工作区、收藏夹分组等界面功能不在此次升级范围内。\n" +
                 "0.18.3：发布包签名方案由仅 v2 升级为 v1（JAR）+ v2 + v3，证书与私钥保持不变（SHA-256 64:D8:28:AB…），0.18.2 及更早的正式签名版本可直接覆盖升级；功能无变化。\n" +
                 "0.18.2：修复 0.17.0 改包名后遗留的 JNI 符号失配——Rust 桥接层仍导出旧包名 com.arke.android 的符号，导致全盘索引（「全盘索引暂不可用」）、排序筛选、原生搜索、Markdown / Office 预览、压缩包读写、RAW 与网络位置在 0.17.0 – 0.18.1 里全部抛错并退回兜底。现已把 38 个 JNI 符号同步为 com.lx.manager 并重新编译 arm64-v8a / x86_64 的 libarke_android.so，同时新增护栏单测检查 Kotlin external 方法与 Rust 导出符号一致。\n" +
-                "0.18.1：应用更名为「AAA奶蛙管理器」（仓库 LxManager 与包名 com.lx.manager 不变，可直接覆盖升级 0.18.0）；桌面图标换成新的黄色角色图标；文件列表默认使用内置背景图，设置 → 外观 → 背景图仍可更换自定义图片或恢复默认，遮罩浓度整体调低让图片更清晰；说明文档与关于页同步更新。\n" +
+                (if (Branding.HAS_DEFAULT_WALLPAPER) "0.18.1：应用更名为「AAA奶蛙管理器」（仓库 LxManager 与包名 com.lx.manager 不变，可直接覆盖升级 0.18.0）；桌面图标换成新的黄色角色图标；文件列表默认使用内置背景图，设置 → 外观 → 背景图仍可更换自定义图片或恢复默认，遮罩浓度整体调低让图片更清晰；说明文档与关于页同步更新。\n" else "") +
+
                 "0.18.0：设置新增深灰主题与自定义背景图（可选图片、更换 / 移除，明显度三档：明显 / 适中 / 柔和，图片复制到应用私有目录）；多选栏与「更多」菜单新增收藏置顶，置顶项始终排在列表最前并带图钉，首页显示「收藏置顶」快捷条；新增跨目录暂存架，可把选中的文件 / 文件夹暂存后到别的文件夹复制或移动过来。\n" +
                 "0.17.0：项目更名为「LX管理器」——应用名称、包名（com.lx.manager）与仓库地址统一更新，图标暂保持不变；界面结构与功能沿用 0.16.1，内核署名与 AGPL-3.0 许可保持不变。新包名与旧版不能覆盖安装，请先卸载 0.16.1 及更早版本再安装（数据不会自动迁移）。\n" +
                 "0.16.1：真机 UI 测试修复——回收站每次进入都会重新读取（先打开过空回收站、之后删除文件再进来不再显示旧列表）；压缩包超过 20000 条时的截断提示固定在列表上方，不随长列表滚走；设置页的主题模式、强调色、字号 / 密度分段选择、开关与工具栏勾选补充单选 / 勾选 / 开关语义标签，读屏可读。\n" +

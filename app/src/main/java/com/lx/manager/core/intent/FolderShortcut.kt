@@ -1,5 +1,6 @@
 package com.lx.manager.core.intent
 
+import com.lx.manager.core.Branding
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -46,7 +47,7 @@ object FolderShortcut {
         val app = context.applicationContext
         val fallbackName = folder.name.ifEmpty { "文件夹" }
         val short = FileNames.shortcutLabel(displayName.ifBlank { fallbackName })
-        val long = "AAA奶蛙管理器 · " + FileNames.shortcutLabel(displayName.ifBlank { fallbackName }, 48)
+        val long = "${Branding.APP_NAME} · " + FileNames.shortcutLabel(displayName.ifBlank { fallbackName }, 48)
         val info = ShortcutInfoCompat.Builder(app, shortcutId(folder.absolutePath))
             .setShortLabel(short)
             .setLongLabel(long)

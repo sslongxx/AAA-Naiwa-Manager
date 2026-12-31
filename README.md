@@ -1,4 +1,4 @@
-# AAA奶蛙管理器
+# AAA奶蛙管理器 / LX管理器
 
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-c2410c)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/sslongxx/AAA-Naiwa-Manager)](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
@@ -9,13 +9,22 @@
 
 AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器」）是桌面文件管理器 [Arke](https://github.com/Koimsurai/Arke) 的非官方 Android 移植版本。界面使用 Kotlin 与 Jetpack Compose 重写；排序、筛选、搜索、持久索引、压缩包处理、文本渲染、远程访问等核心能力复用上游 Rust crate（`arke-core`、`arke-formats`、`arke-remote`），由 `rust/arke-android-bridge` 以 JNI 形式链接到应用中。
 
-- 当前版本：**0.19.0**（versionCode 37）
+- 当前版本：**0.20.0**（versionCode 38）
 - 系统要求：Android 8.0（API 26）及以上
 - 处理器架构：arm64-v8a、x86_64
 - 安装包：[Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
 - 许可协议：AGPL-3.0-only
 
 本项目与 Arke 官方无关，是社区维护的非官方移植项目。
+
+从 **0.20.0** 起仓库同时提供两个可安装版本，功能与内核一致：
+
+| 版本 | 应用名 | 包名 | 外观 |
+| --- | --- | --- | --- |
+| 奶蛙版（抽象版） | AAA奶蛙管理器 | `com.lx.manager` | 奶蛙启动图标、内置默认背景图 |
+| 标准版（正经版） | LX管理器 | `com.lx.manager.standard` | 无默认背景、旧版橙红配色 `#C2410C` 与红色文件夹图标 |
+
+两个版本使用同一张签名证书，可同时安装、数据各自独立；每次发版同时提供两个 APK（`aaa-naiwa-manager-<版本>-release.apk` 与 `lx-manager-<版本>-release.apk`）。
 
 ## 目录
 
@@ -175,8 +184,9 @@ rust/arke-android-bridge/
 ### 构建调试包
 
 ```bash
-./gradlew :app:assembleDebug
-# 产物：app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleNaiwaDebug :app:assembleStandardDebug
+# 产物：app/build/outputs/apk/naiwa/debug/app-naiwa-debug.apk
+#       app/build/outputs/apk/standard/debug/app-standard-debug.apk
 ```
 
 ### 构建正式签名包
@@ -193,11 +203,12 @@ keyPassword=...
 对应的环境变量为 `ARKE_KEYSTORE_FILE`、`ARKE_KEYSTORE_PASSWORD`、`ARKE_KEY_ALIAS`、`ARKE_KEY_PASSWORD`，优先级高于 `keystore.properties`。
 
 ```bash
-./gradlew :app:assembleRelease
-# 产物：app/build/outputs/apk/release/app-release.apk
+./gradlew :app:assembleNaiwaRelease :app:assembleStandardRelease
+# 产物：app/build/outputs/apk/naiwa/release/app-naiwa-release.apk（奶蛙版）
+#       app/build/outputs/apk/standard/release/app-standard-release.apk（标准版）
 ```
 
-没有提供签名配置时，`assembleRelease` 仍然可以完成编译，但产物为未签名包。正式密钥由项目维护者保管，当前密钥库使用 PKCS12、RSA 4096 位、别名 `Arke Android Key`，同一张证书同时输出 v1（JAR）+ v2 + v3 签名。调试签名与正式签名不同，已安装调试版的设备需要先卸载才能安装正式签名包。
+没有提供签名配置时，`assembleNaiwaRelease` / `assembleStandardRelease` 仍然可以完成编译，但产物为未签名包。正式密钥由项目维护者保管，当前密钥库使用 PKCS12、RSA 4096 位、别名 `Arke Android Key`，同一张证书同时输出 v1（JAR）+ v2 + v3 签名。调试签名与正式签名不同，已安装调试版的设备需要先卸载才能安装正式签名包。
 
 ### 重新编译 Rust 桥接层
 
@@ -206,7 +217,7 @@ export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_NDK_HOME=/path/to/android-ndk
 ./scripts/build-rust.sh              # 默认编译 arm64-v8a 与 x86_64
 # 或通过 Gradle 调用：
-./gradlew :app:buildRust :app:assembleDebug
+./gradlew :app:buildRust :app:assembleNaiwaDebug :app:assembleStandardDebug
 ```
 
 编译产物会覆盖 `app/src/main/jniLibs/{arm64-v8a,x86_64}/libarke_android.so`。
@@ -214,14 +225,15 @@ export ANDROID_NDK_HOME=/path/to/android-ndk
 ### 单元测试
 
 ```bash
-./gradlew :app:testDebugUnitTest     # Kotlin 117 项
+./gradlew :app:testNaiwaDebugUnitTest :app:testStandardDebugUnitTest   # Kotlin 117 项 × 2 个版本
 cd rust && cargo test                # Rust 37 项（不依赖 Android）
 ```
 
 ### 安装到设备
 
 ```bash
-adb install -r app/build/outputs/apk/release/app-release.apk
+adb install -r app/build/outputs/apk/standard/release/app-standard-release.apk
+# 奶蛙版：app/build/outputs/apk/naiwa/release/app-naiwa-release.apk
 ```
 
 ### 升级上游 Arke
@@ -234,12 +246,12 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 | --- | --- |
 | 最低系统版本 | Android 8.0（API 26） |
 | 目标系统版本 | Android 16（API 36） |
-| 应用包名 | `com.lx.manager` |
-| 当前版本 | 0.19.0（versionCode 37） |
-| 旧版升级 | 0.17.0 起包名改为 `com.lx.manager`，需先卸载 0.16.1 及更早版本；0.17.0 / 0.18.0 可直接覆盖安装 |
+| 应用包名 | `com.lx.manager`（奶蛙版）/ `com.lx.manager.standard`（标准版） |
+| 当前版本 | 0.20.0（versionCode 38） |
+| 旧版升级 | 奶蛙版沿用 `com.lx.manager`，0.17.0 起的老用户可直接覆盖升级；标准版使用全新包名 `com.lx.manager.standard`，可作为独立应用与奶蛙版共存；0.16.1 及更早版本（`com.arke.android`）需先卸载 |
 | 支持架构 | arm64-v8a、x86_64 |
 
-- **升级说明**：0.17.0 起应用名曾改为「LX管理器」，0.18.1 起改为「AAA奶蛙管理器」（仓库名 `LxManager` 与包名 `com.lx.manager` 保持不变，0.17.0 / 0.18.0 可直接覆盖安装）；0.16.1 及更早版本使用旧包名 `com.arke.android`，与当前版本不是同一个应用，需先卸载再安装（旧数据、设置与回收站不会迁移）。
+- **升级说明**：0.17.0 起应用名曾改为「LX管理器」，0.18.1 起奶蛙版更名为「AAA奶蛙管理器」；0.20.0 起恢复标准版「LX管理器」，它与奶蛙版共用代码但使用独立包名 `com.lx.manager.standard`，可与奶蛙版同时安装、数据互不影响。奶蛙版保留 `com.lx.manager`，0.17.0 及之后的版本可直接覆盖升级；0.16.1 及更早版本使用旧包名 `com.arke.android`，与当前版本不是同一个应用，需先卸载再安装（旧数据、设置与回收站不会迁移）。
 - **存储权限**：Android 11 及以上使用「所有文件访问」权限（`MANAGE_EXTERNAL_STORAGE`），由用户在系统设置页开启；Android 8–10 申请 `READ_EXTERNAL_STORAGE` 与 `WRITE_EXTERNAL_STORAGE`。未授予时仍可使用应用专属目录，或通过 SAF 授权单个文件夹。
 - **网络权限**：0.13.0 起声明 `INTERNET`，仅在用户添加并打开 SFTP / WebDAV / FTP 连接时使用。本机与 SAF 的浏览、预览、压缩和后台任务不访问网络。WorkManager 的清单合并会附带 `ACCESS_NETWORK_STATE`、`WAKE_LOCK` 和 `RECEIVE_BOOT_COMPLETED`。
 - **前台服务与通知**：复制、移动、删除、压缩、解压等长任务使用 `dataSync` 前台服务，并在通知栏显示进度；Android 13 及以上需要通知权限。

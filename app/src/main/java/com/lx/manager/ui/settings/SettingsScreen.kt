@@ -46,6 +46,7 @@ import com.lx.manager.core.prefs.PdfReaderChoice
 import com.lx.manager.core.prefs.ToolbarAction
 import com.lx.manager.core.prefs.UiScale
 import com.lx.manager.core.prefs.ViewMode
+import com.lx.manager.core.Branding
 import com.lx.manager.core.prefs.WallpaperScrim
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkePaper
@@ -162,7 +163,7 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = "AAA奶蛙管理器 ${values.versionName}",
+                        text = "${Branding.APP_NAME} ${values.versionName}",
                         style = MaterialTheme.typography.labelSmall,
                         color = c.subtle,
                         modifier = Modifier.padding(start = 12.dp),
