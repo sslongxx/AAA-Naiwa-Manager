@@ -6,6 +6,10 @@ use std::time::{Duration, Instant};
 /// 后台解压状态是进程级单例，涉及解压的测试串行跑。
 static TEST_EXTRACT_LOCK: Mutex<()> = Mutex::new(());
 
+/// 目录树缓存也是进程级单例（有数量上限）；断言缓存命中 / 驱逐的测试必须独占它，
+/// 否则并行测试互相挤掉对方缓存会造成偶发失败。
+static TEST_TREE_CACHE_LOCK: Mutex<()> = Mutex::new(());
+
 fn temp_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
         "arke-archive-test-{tag}-{}-{}",
@@ -313,6 +317,7 @@ fn wait_extract_finished() -> Value {
 
 #[test]
 fn cache_reuses_tree_and_invalidates_on_change() {
+    let _serial = TEST_TREE_CACHE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = temp_dir("cache");
     let zip = sample_zip(&dir);
     let path = Path::new(&zip);
@@ -359,6 +364,7 @@ fn cache_reuses_tree_and_invalidates_on_change() {
 
 #[test]
 fn cache_keeps_most_recent_trees_within_limit() {
+    let _serial = TEST_TREE_CACHE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = temp_dir("cache-limit");
     let paths: Vec<PathBuf> = (0..KEEP_TREES + 2)
         .map(|i| many_files_zip(&dir, &format!("many-{i}.zip"), 3))
