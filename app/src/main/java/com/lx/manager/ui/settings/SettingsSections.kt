@@ -24,6 +24,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +40,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lx.manager.R
+import com.lx.manager.core.i18n.UiLang
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.prefs.AppLanguage
 import com.lx.manager.core.prefs.ListDensity
 import com.lx.manager.core.prefs.PdfReaderChoice
 import com.lx.manager.core.prefs.ToolbarAction
@@ -61,12 +68,14 @@ import com.lx.manager.ui.theme.rememberWallpaper
 /** 设置页展示的全部取值；由根界面从偏好与会话状态里读出。 */
 data class SettingsValues(
     val mode: ThemeMode = ThemeMode.SYSTEM,
+    val language: AppLanguage = AppLanguage.SYSTEM,
     val accentId: String = ArkeAccent.default.id,
     val uiScale: UiScale = UiScale.STANDARD,
     val listDensity: ListDensity = ListDensity.STANDARD,
     val defaultView: ViewMode = ViewMode.LIST,
     val showHidden: Boolean = false,
     val showThumbnails: Boolean = true,
+    val showFolderSizes: Boolean = false,
     val tabletAutoDual: Boolean = false,
     val toolbarActions: List<ToolbarAction> = ToolbarAction.defaultList,
     val isTablet: Boolean = false,
@@ -76,7 +85,7 @@ data class SettingsValues(
     val remoteCount: Int = 0,
     val wallpaperPath: String? = null,
     val wallpaperScrim: WallpaperScrim = WallpaperScrim.default,
-    val versionName: String = "0.20.1",
+    val versionName: String = "0.21.0",
 )
 
 @Composable
@@ -101,6 +110,7 @@ internal fun AppearanceSection(
     onPickWallpaper: () -> Unit,
     onRemoveWallpaper: () -> Unit,
     onWallpaperScrimChange: (WallpaperScrim) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
 ) {
     val c = Arke.colors
     val accent = ArkeAccent.byId(values.accentId)
@@ -111,7 +121,7 @@ internal fun AppearanceSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ArkeCardHeading("主题模式")
+            ArkeCardHeading(tr("主题模式"))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -142,7 +152,7 @@ internal fun AppearanceSection(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            text = option.label,
+                            text = tr(option.label),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (selected) c.ink else c.muted,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
@@ -151,7 +161,7 @@ internal fun AppearanceSection(
                 }
             }
             Text(
-                text = "浅色与深色沿用原版 Arke 的配色；深灰是较柔和的灰底暗色方案，适合长时间看图或亮环境。标签页、纸页与选中底色会一起切换。",
+                text = tr("浅色与深色沿用原版 Arke 的配色；深灰是较柔和的灰底暗色方案，适合长时间看图或亮环境。标签页、纸页与选中底色会一起切换。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.subtle,
             )
@@ -171,7 +181,7 @@ internal fun AppearanceSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ArkeCardHeading("强调色 · ${accent.label}")
+            ArkeCardHeading(tr("强调色") + " · " + tr(accent.label))
             val entries = ArkeAccent.entries
             entries.chunked(5).forEach { row ->
                 Row(
@@ -192,7 +202,7 @@ internal fun AppearanceSection(
                                     role = Role.RadioButton,
                                     onClick = { onAccentChange(item.id) },
                                 )
-                                .semantics { contentDescription = item.label }
+                                .semantics { contentDescription = tr(item.label) }
                                 .padding(5.dp)
                                 .border(
                                     width = if (selected) 2.dp else 1.dp,
@@ -217,7 +227,7 @@ internal fun AppearanceSection(
                 }
             }
             Text(
-                text = "选中行、进度条与主要按钮会换用强调色；文字对比度按浅色 / 深色 / 深灰分别校正。",
+                text = tr("选中行、进度条与主要按钮会换用强调色；文字对比度按浅色 / 深色 / 深灰分别校正。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.subtle,
             )
@@ -234,7 +244,7 @@ internal fun AppearanceSection(
                 options = UiScale.entries,
                 selected = values.uiScale,
                 onSelect = onUiScaleChange,
-                label = { it.label },
+                label = { tr(it.label) },
             )
             Column(
                 modifier = Modifier
@@ -244,20 +254,20 @@ internal fun AppearanceSection(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text("示例", style = MaterialTheme.typography.labelSmall, color = c.muted)
+                Text(tr("示例"), style = MaterialTheme.typography.labelSmall, color = c.muted)
                 Text(
-                    text = "2026 旅行照片",
+                    text = tr("2026 旅行照片"),
                     style = MaterialTheme.typography.bodyLarge,
                     color = c.ink,
                 )
                 Text(
-                    text = "2.4 MB · 2026年12月20日",
+                    text = tr("2.4 MB · 2026年12月20日"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                 )
             }
             Text(
-                text = "相对系统字体大小缩放（小 85% · 标准 100% · 大 115% · 特大 130%）；只改文字，图标与间距保持不变。",
+                text = tr("相对系统字体大小缩放（小 85% · 标准 100% · 大 115% · 特大 130%）；只改文字，图标与间距保持不变。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.subtle,
             )
@@ -269,15 +279,35 @@ internal fun AppearanceSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ArkeCardHeading("列表密度 · ${values.listDensity.label}")
+            ArkeCardHeading(tr("列表密度") + " · " + tr(values.listDensity.label))
             ArkeSegmented(
                 options = ListDensity.entries,
                 selected = values.listDensity,
                 onSelect = onListDensityChange,
-                label = { it.label },
+                label = { tr(it.label) },
             )
             Text(
-                text = "调整列表的行高、图标大小与网格列宽；紧凑更密，舒适留白更多。",
+                text = tr("调整列表的行高、图标大小与网格列宽；紧凑更密，舒适留白更多。"),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.subtle,
+            )
+        }
+    }
+
+    ArkeCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ArkeCardHeading(tr("语言"))
+            ArkeSegmented(
+                options = AppLanguage.entries,
+                selected = values.language,
+                onSelect = onLanguageChange,
+                label = { if (UiLang.english) it.enLabel else it.zhLabel },
+            )
+            Text(
+                text = tr("初步英文适配覆盖主界面、设置、压缩与 APK 预览等常用页面；其余页面会逐步补齐。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.subtle,
             )
@@ -292,6 +322,7 @@ internal fun BrowsingSection(
     onDefaultViewChange: (ViewMode) -> Unit,
     onShowHiddenChange: (Boolean) -> Unit,
     onShowThumbnailsChange: (Boolean) -> Unit,
+    onShowFolderSizesChange: (Boolean) -> Unit,
     onTabletAutoDualChange: (Boolean) -> Unit,
     onToolbarActionsChange: (List<ToolbarAction>) -> Unit,
 ) {
@@ -301,38 +332,49 @@ internal fun BrowsingSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            ArkeCardHeading("默认视图")
+            ArkeCardHeading(tr("默认视图"))
             ArkeSegmented(
                 options = ViewMode.entries,
                 selected = values.defaultView,
                 onSelect = onDefaultViewChange,
-                label = { it.label },
+                label = { tr(it.label) },
             )
             Text(
-                text = "没有单独记住视图的文件夹沿用默认视图；在文件夹的「更多」菜单里切换视图只影响那个文件夹。",
+                text = tr("没有单独记住视图的文件夹沿用默认视图；在文件夹的「更多」菜单里切换视图只影响那个文件夹。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.subtle,
             )
             ArkeHairline(modifier = Modifier.padding(vertical = 2.dp))
             ArkeSettingRow(
-                title = "显示隐藏文件",
-                description = "显示以「.」开头的文件与文件夹",
+                title = tr("显示隐藏文件"),
+                description = tr("显示以「.」开头的文件与文件夹"),
                 trailing = {
                     ArkeSwitch(
                         checked = values.showHidden,
                         onCheckedChange = onShowHiddenChange,
-                        contentDescription = "显示隐藏文件",
+                        contentDescription = tr("显示隐藏文件"),
                     )
                 },
             )
             ArkeSettingRow(
-                title = "显示缩略图",
-                description = "为图片、视频、PDF 与文件夹生成缩略图；关闭可省去解码开销",
+                title = tr("显示缩略图"),
+                description = tr("为图片、视频、PDF 与文件夹生成缩略图；关闭可省去解码开销"),
                 trailing = {
                     ArkeSwitch(
                         checked = values.showThumbnails,
                         onCheckedChange = onShowThumbnailsChange,
-                        contentDescription = "显示缩略图",
+                        contentDescription = tr("显示缩略图"),
+                    )
+                },
+            )
+            ArkeSettingRow(
+                title = tr("显示文件夹大小"),
+                description = tr("在列表与网格中异步统计并显示文件夹总大小；首次进入目录时会稍慢，默认关闭"),
+                trailing = {
+                    ArkeSwitch(
+                        checked = values.showFolderSizes,
+                        onCheckedChange = onShowFolderSizesChange,
+                        contentDescription = tr("显示文件夹大小"),
                     )
                 },
             )
@@ -345,20 +387,20 @@ internal fun BrowsingSection(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ArkeCardHeading("平板布局")
+                ArkeCardHeading(tr("平板布局"))
                 ArkeSettingRow(
-                    title = "平板默认双栏",
-                    description = "开启后平板启动时进入双栏；手动切换后会被会话记住，不会反复打开。",
+                    title = tr("平板默认双栏"),
+                    description = tr("开启后平板启动时进入双栏；手动切换后会被会话记住，不会反复打开。"),
                     trailing = {
                         ArkeSwitch(
                             checked = values.tabletAutoDual,
                             onCheckedChange = onTabletAutoDualChange,
-                            contentDescription = "平板默认双栏",
+                            contentDescription = tr("平板默认双栏"),
                         )
                     },
                 )
                 Text(
-                    text = "双栏在宽屏下左右并排，手机竖屏上下分栏；宽屏下设置页也会改为左侧导航、右侧内容。",
+                    text = tr("双栏在宽屏下左右并排，手机竖屏上下分栏；宽屏下设置页也会改为左侧导航、右侧内容。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.subtle,
                 )
@@ -433,7 +475,7 @@ private fun ToolbarSettingsCard(
                                 }
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = action.label,
+                                    text = tr(action.label),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (canToggle) c.ink else c.disabled,
                                     maxLines = 1,
@@ -464,15 +506,15 @@ internal fun ToolsSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            ArkeCardHeading("PDF 阅读器")
+            ArkeCardHeading(tr("PDF 阅读器"))
             ArkeSegmented(
                 options = PdfReaderChoice.entries,
                 selected = values.pdfReader,
                 onSelect = onPdfReaderChange,
-                label = { it.label },
+                label = { tr(it.label) },
             )
             Text(
-                text = values.pdfReader.description + "。选择后，下次打开 PDF 时生效。",
+                text = tr(values.pdfReader.description) + tr("。选择后，下次打开 PDF 时生效。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.subtle,
             )
@@ -484,20 +526,20 @@ internal fun ToolsSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            ArkeCardHeading("全盘索引")
+            ArkeCardHeading(tr("全盘索引"))
             ArkeSettingRow(
-                title = if (values.indexScanning) "正在建立索引…" else "全盘搜索索引",
-                description = values.indexStatus.ifEmpty { "索引准备中…" },
+                title = if (values.indexScanning) tr("正在建立索引…") else tr("全盘搜索索引"),
+                description = values.indexStatus.ifEmpty { tr("索引准备中…") },
                 trailing = {
                     ArkeSecondaryButton(
-                        text = "重建",
+                        text = tr("重建"),
                         onClick = onRebuildIndex,
                         enabled = !values.indexScanning,
                     )
                 },
             )
             Text(
-                text = "索引由系统后台定期维护；新建或移动大量文件后可手动重建，重建期间旧索引仍可搜索。",
+                text = tr("索引由系统后台定期维护；新建或移动大量文件后可手动重建，重建期间旧索引仍可搜索。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.subtle,
             )
@@ -509,21 +551,21 @@ internal fun ToolsSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            ArkeCardHeading("存储与网络")
+            ArkeCardHeading(tr("存储与网络"))
             ArkeSettingRow(
-                title = "授权文件夹",
-                description = "通过系统文件选择器授权一个 SAF 目录，只在授权范围内读写",
-                trailing = { ArkeSecondaryButton(text = "选择…", onClick = onOpenTree) },
+                title = tr("授权文件夹"),
+                description = tr("通过系统文件选择器授权一个 SAF 目录，只在授权范围内读写"),
+                trailing = { ArkeSecondaryButton(text = tr("选择…"), onClick = onOpenTree) },
             )
             ArkeHairline()
             ArkeSettingRow(
-                title = "网络位置",
+                title = tr("网络位置"),
                 description = if (values.remoteCount > 0) {
                     "已保存 ${values.remoteCount} 个连接（SFTP / WebDAV / FTP）"
                 } else {
-                    "SFTP / WebDAV / FTP，连接与密码只保存在本机"
+                    tr("SFTP / WebDAV / FTP，连接与密码只保存在本机")
                 },
-                trailing = { ArkeSecondaryButton(text = "管理…", onClick = onOpenRemotes) },
+                trailing = { ArkeSecondaryButton(text = tr("管理…"), onClick = onOpenRemotes) },
             )
         }
     }
@@ -541,7 +583,7 @@ internal fun AboutSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ArkeCardHeading("版本")
+            ArkeCardHeading(tr("版本"))
             Text(
                 text = "${Branding.APP_NAME} ${values.versionName}",
                 style = MaterialTheme.typography.bodyLarge,
@@ -549,13 +591,17 @@ internal fun AboutSection(
             )
             Text(
                 text = "${Branding.APP_NAME}：Unofficial Android port of Arke. 配色、字体规则、文件图标与界面图标来自 Koimsurai/Arke（AGPL-3.0）；" +
-                    "轻阅版 PDF 阅读器来自 sslongxx/qingyue（MIT）。",
+                    tr("轻阅版 PDF 阅读器来自 sslongxx/qingyue（MIT）。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
             Spacer(Modifier.height(2.dp))
             Row {
-                ArkeSecondaryButton(text = "更新说明", onClick = onOpenAbout)
+                ArkeSecondaryButton(text = tr("更新说明"), onClick = onOpenAbout)
+                Spacer(Modifier.width(8.dp))
+                var showGuide by remember { mutableStateOf(false) }
+                ArkeSecondaryButton(text = tr("使用指南"), onClick = { showGuide = true })
+                if (showGuide) GuideDialog(onDismiss = { showGuide = false })
             }
         }
     }
@@ -565,9 +611,9 @@ internal fun AboutSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ArkeCardHeading("开源许可")
+            ArkeCardHeading(tr("开源许可"))
             Text(
-                text = "本应用以 AGPL-3.0-only 发布；上游 Arke 内核与素材保留原许可。详见仓库的 LICENSE、NOTICE 与 THIRD_PARTY_NOTICES.md。",
+                text = tr("本应用以 AGPL-3.0-only 发布；上游 Arke 内核与素材保留原许可。详见仓库的 LICENSE、NOTICE 与 THIRD_PARTY_NOTICES.md。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
@@ -589,9 +635,9 @@ private fun WallpaperCard(
     val custom = path != null
     val hasDefault = Branding.HAS_DEFAULT_WALLPAPER
     val heading = when {
-        custom -> "背景图 · 自定义"
-        hasDefault -> "背景图 · 默认"
-        else -> "背景图"
+        custom -> tr("背景图 · 自定义")
+        hasDefault -> tr("背景图 · 默认")
+        else -> tr("背景图")
     }
     ArkeCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -610,7 +656,7 @@ private fun WallpaperCard(
                 if (preview != null) {
                     Image(
                         bitmap = preview,
-                        contentDescription = "当前背景图预览",
+                        contentDescription = tr("当前背景图预览"),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -621,7 +667,7 @@ private fun WallpaperCard(
                             .background(c.paper.copy(alpha = scrim.alpha)),
                     )
                     Text(
-                        text = "列表区域预览 · ${scrim.label}",
+                        text = tr("列表区域预览") + " · " + tr(scrim.label),
                         style = MaterialTheme.typography.labelSmall,
                         color = c.ink,
                         modifier = Modifier
@@ -645,30 +691,30 @@ private fun WallpaperCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ArkeSecondaryButton(text = if (custom) "更换图片" else "选择图片", onClick = onPick)
+                ArkeSecondaryButton(text = if (custom) tr("更换图片") else tr("选择图片"), onClick = onPick)
                 if (custom) {
-                    ArkeTextButton(text = if (hasDefault) "恢复默认" else "移除", danger = true, onClick = onRemove)
+                    ArkeTextButton(text = if (hasDefault) tr("恢复默认") else tr("移除"), danger = true, onClick = onRemove)
                 }
             }
             if (preview != null) {
-                ArkeCardHeading("背景明显度 · ${scrim.label}")
+                ArkeCardHeading(tr("背景明显度") + " · " + tr(scrim.label))
                 ArkeSegmented(
                     options = WallpaperScrim.entries,
                     selected = scrim,
                     onSelect = onScrimChange,
-                    label = { it.label },
+                    label = { tr(it.label) },
                 )
             }
             Text(
                 text = when {
                     custom && hasDefault ->
-                        "可随时换成自己的图片：图片会复制到应用私有目录，不会上传。仅显示在文件列表区域，不影响顶部工具栏与底部操作栏；恢复默认后回到内置背景。"
+                        tr("可随时换成自己的图片：图片会复制到应用私有目录，不会上传。仅显示在文件列表区域，不影响顶部工具栏与底部操作栏；恢复默认后回到内置背景。")
                     custom ->
-                        "可随时换成自己的图片：图片会复制到应用私有目录，不会上传。「明显」更容易看到图片，「柔和」更多保留纸面底色，文字始终压在遮罩之上。仅显示在文件列表区域，不影响顶部工具栏与底部操作栏；移除后恢复纯纸面。"
+                        tr("可随时换成自己的图片：图片会复制到应用私有目录，不会上传。「明显」更容易看到图片，「柔和」更多保留纸面底色，文字始终压在遮罩之上。仅显示在文件列表区域，不影响顶部工具栏与底部操作栏；移除后恢复纯纸面。")
                     hasDefault ->
-                        "当前是内置默认背景；也可以换成自己的图片（复制到应用私有目录，不会上传）。「明显」更容易看到图片，「柔和」更多保留纸面底色，文字始终压在遮罩之上。仅显示在文件列表区域，不影响顶部工具栏与底部操作栏。"
+                        tr("当前是内置默认背景；也可以换成自己的图片（复制到应用私有目录，不会上传）。「明显」更容易看到图片，「柔和」更多保留纸面底色，文字始终压在遮罩之上。仅显示在文件列表区域，不影响顶部工具栏与底部操作栏。")
                     else ->
-                        "给文件列表选一张背景图，图片会复制到应用私有目录，不会上传；不影响顶部工具栏与底部操作栏。"
+                        tr("给文件列表选一张背景图，图片会复制到应用私有目录，不会上传；不影响顶部工具栏与底部操作栏。")
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = c.subtle,

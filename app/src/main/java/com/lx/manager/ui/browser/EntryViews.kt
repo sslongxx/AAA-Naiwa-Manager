@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lx.manager.R
 import com.lx.manager.core.files.FileKind
+import com.lx.manager.core.files.FolderSizes
 import com.lx.manager.core.files.fileKindOf
 import com.lx.manager.core.files.isImageFile
 import com.lx.manager.core.files.isVideoFile
@@ -135,8 +136,11 @@ private fun EntryRow(
     onLongClick: () -> Unit,
 ) {
     val c = Arke.colors
+    val context = LocalContext.current
     val highlightColor = c.signal
     val showThumbs = Arke.showThumbnails
+    val showFolderSizes = Arke.showFolderSizes
+    val folderSize = rememberFolderSize(entry, showFolderSizes)
     val nameText = remember(entry.name, highlightTokens, highlightColor) {
         buildHighlighted(entry.name, highlightTokens, highlightColor)
     }
@@ -173,9 +177,19 @@ private fun EntryRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            (entry.subtitle ?: entrySubtitle(entry))?.let { subtitle ->
+            val subtitle = if (entry.isDirectory) {
+                if (showFolderSizes) {
+                    val sizeText = folderSize?.let { Formatter.formatShortFileSize(context, it) } ?: "正在计算…"
+                    "文件夹 · $sizeText"
+                } else {
+                    null
+                }
+            } else {
+                entry.subtitle ?: entrySubtitle(entry)
+            }
+            subtitle?.let {
                 Text(
-                    text = subtitle,
+                    text = it,
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = c.muted,
                     maxLines = 1,
@@ -453,6 +467,19 @@ private fun GridTile(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 2.dp),
             )
+            val showFolderSizes = Arke.showFolderSizes
+            if (entry.isDirectory && showFolderSizes) {
+                val context = LocalContext.current
+                val size = rememberFolderSize(entry, showFolderSizes)
+                Text(
+                    text = size?.let { Formatter.formatShortFileSize(context, it) } ?: "…",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = c.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 2.dp),
+                )
+            }
         }
     }
 }
@@ -491,6 +518,19 @@ internal fun EntryThumb(
 }
 
 
+
+/** 文件夹大小按需异步统计：只有开启设置且当前条目可见时才会计算。 */
+@Composable
+private fun rememberFolderSize(entry: Entry, enabled: Boolean): Long? {
+    val state = produceState<Long?>(
+        initialValue = if (enabled) FolderSizes.peek(entry) else null,
+        key1 = entry.node.key,
+        key2 = "${entry.modifiedAt ?: 0L}:$enabled",
+    ) {
+        value = if (enabled && entry.isDirectory) FolderSizes.sizeOf(entry) else null
+    }
+    return state.value
+}
 
 @Composable
 internal fun entrySubtitle(entry: Entry): String? {

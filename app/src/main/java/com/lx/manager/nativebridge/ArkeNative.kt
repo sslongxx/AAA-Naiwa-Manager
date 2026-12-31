@@ -405,6 +405,56 @@ object ArkeNative {
             }.getOrElse { NativeExtractStart(ok = false, error = "启动解压失败：${it.message ?: it.javaClass.simpleName}") }
         }
 
+    /** 创建压缩包（zip / 7z / tar 系列，ZIP 可 AES-256 加密，ZIP / 7Z 可分卷）；只支持本机路径。 */
+    fun archiveCreate(specJson: String): NativeArchiveCreateResult =
+        if (!loaded) {
+            NativeArchiveCreateResult(ok = false, error = "当前设备 ABI 未包含原生库", errorCode = "other")
+        } else {
+            runCatching {
+                val root = JSONObject(nativeArchiveCreate(specJson))
+                if (!root.optBoolean("ok")) {
+                    return@runCatching NativeArchiveCreateResult(
+                        ok = false,
+                        error = root.optString("error", "压缩失败"),
+                        errorCode = root.optString("code").takeIf { it.isNotEmpty() } ?: "other",
+                    )
+                }
+                val array = root.optJSONArray("files") ?: JSONArray()
+                val files = ArrayList<NativeArchiveCreatedFile>(array.length())
+                for (i in 0 until array.length()) {
+                    val item = array.getJSONObject(i)
+                    files += NativeArchiveCreatedFile(
+                        name = item.optString("name"),
+                        path = item.optString("path"),
+                        size = item.optLong("size"),
+                    )
+                }
+                NativeArchiveCreateResult(
+                    ok = true,
+                    files = files,
+                    filesCount = root.optInt("filesCount"),
+                    dirsCount = root.optInt("dirsCount"),
+                    bytes = root.optLong("bytes"),
+                )
+            }.getOrElse {
+                NativeArchiveCreateResult(ok = false, error = "压缩失败：${it.message ?: it.javaClass.simpleName}", errorCode = "other")
+            }
+        }
+
+    /** 请求取消正在进行的压缩（下一次取消检查生效）。 */
+    fun archiveCreateCancel() {
+        if (loaded) runCatching { nativeArchiveCreateCancel() }
+    }
+
+    /** 当前压缩进度（已完成原始字节 / 总字节）；原生库不可用返回 null。 */
+    fun archiveCreateProgress(): Pair<Long, Long>? {
+        if (!loaded) return null
+        return runCatching {
+            val root = JSONObject(nativeArchiveCreateProgress())
+            root.optLong("done") to root.optLong("total")
+        }.getOrNull()
+    }
+
     /** 读取解压进度；还没开始过返回 null。 */
     fun archiveExtractStatus(): NativeExtractStatus? {
         if (!loaded) return null
@@ -544,6 +594,12 @@ object ArkeNative {
     private external fun nativeArchiveEntriesPath(path: String, max: Int, password: String?): String
 
     private external fun nativeArchiveExtractStart(archivePath: String, destPath: String, password: String?): String
+
+    private external fun nativeArchiveCreate(specJson: String): String
+
+    private external fun nativeArchiveCreateCancel()
+
+    private external fun nativeArchiveCreateProgress(): String
 
     private external fun nativeArchiveExtractStatus(): String
 

@@ -1,5 +1,7 @@
 package com.lx.manager.ui.preview
 
+import com.lx.manager.core.i18n.tr
+
 import android.content.Context
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
@@ -114,7 +116,7 @@ internal fun VideoPreview(entry: Entry) {
         return
     }
     if (uri == null) {
-        MessageState("无法生成视频地址（仅支持本机文件、已授权的 SAF 文档与网络位置）")
+        MessageState(tr("无法生成视频地址（仅支持本机文件、已授权的 SAF 文档与网络位置）"))
         return
     }
 
@@ -280,7 +282,7 @@ internal fun VideoPreview(entry: Entry) {
                     ) {
                         Icon(
                             imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (playing) "暂停" else "播放",
+                            contentDescription = if (playing) tr("暂停") else tr("播放"),
                             tint = Color(0xFFF5F5F4),
                         )
                     }
@@ -309,7 +311,7 @@ internal fun AudioPreview(entry: Entry, onSubtitle: (String) -> Unit) {
         return
     }
     if (uri == null) {
-        MessageState("无法生成音频地址（仅支持本机文件、已授权的 SAF 文档与网络位置）")
+        MessageState(tr("无法生成音频地址（仅支持本机文件、已授权的 SAF 文档与网络位置）"))
         return
     }
 
@@ -336,12 +338,12 @@ internal fun AudioPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                 duration = mp.duration.coerceAtLeast(0)
                 mp.start()
                 playing = true
-                onSubtitle("正在播放")
+                onSubtitle(tr("正在播放"))
             }
             setOnCompletionListener {
                 playing = false
                 position = duration
-                onSubtitle("播放完毕")
+                onSubtitle(tr("播放完毕"))
             }
             setOnErrorListener { _, what, extra ->
                 error = "音频播放失败（$what/$extra）"
@@ -442,7 +444,7 @@ internal fun AudioPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                     if (playing) {
                         runCatching { player.pause() }
                         playing = false
-                        onSubtitle("已暂停")
+                        onSubtitle(tr("已暂停"))
                     } else {
                         runCatching {
                             if (duration > 0 && position >= duration) {
@@ -452,19 +454,19 @@ internal fun AudioPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                             player.start()
                         }
                         playing = true
-                        onSubtitle("正在播放")
+                        onSubtitle(tr("正在播放"))
                     }
                 },
                 modifier = Modifier.size(64.dp),
             ) {
                 Icon(
                     imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (playing) "暂停" else "播放",
+                    contentDescription = if (playing) tr("暂停") else tr("播放"),
                     modifier = Modifier.size(32.dp),
                 )
             }
             Text(
-                text = if (prepared) "拖动进度条可以跳转，点按钮暂停或继续" else "准备中…",
+                text = if (prepared) tr("拖动进度条可以跳转，点按钮暂停或继续") else tr("准备中…"),
                 style = MaterialTheme.typography.labelSmall,
                 color = c.muted,
             )

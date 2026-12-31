@@ -6,6 +6,7 @@
 //! 目录浏览、SAF、回收站、文件操作等平台能力都在 Android 侧，不塞进这里。
 
 mod archive;
+mod archive_create;
 mod catalog;
 mod editor;
 mod formats;
@@ -572,6 +573,44 @@ pub extern "system" fn Java_com_lx_manager_nativebridge_ArkeNative_nativeArchive
         archive::change_json(&archive_path, &ops_json, password.as_deref())
     }))
     .unwrap_or_else(|_| "{\"ok\":false,\"error\":\"修改压缩包时发生内部错误\",\"code\":\"other\"}".to_owned());
+    new_jstring(&mut env, json)
+}
+
+/// `ArkeNative.nativeArchiveCreate(specJson): String`
+///
+/// 创建压缩包（zip / 7z / tar / tar.gz / tar.xz / tar.bz2，zip 可 AES-256 加密，zip/7z 可分卷）。
+/// 只支持本机源文件与本机目标目录；返回 JSON（`ok` / `files` / 错误码）。
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_lx_manager_nativebridge_ArkeNative_nativeArchiveCreate<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    spec_json: JString<'local>,
+) -> jstring {
+    let spec_json = string_or_empty(&mut env, &spec_json);
+    let json = std::panic::catch_unwind(AssertUnwindSafe(|| {
+        archive_create::create_json(&spec_json)
+    }))
+    .unwrap_or_else(|_| "{\"ok\":false,\"error\":\"压缩时发生内部错误\",\"code\":\"other\"}".to_owned());
+    new_jstring(&mut env, json)
+}
+
+/// `ArkeNative.nativeArchiveCreateCancel(): void` —— 取消正在进行的压缩。
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_lx_manager_nativebridge_ArkeNative_nativeArchiveCreateCancel<'local>(
+    _env: JNIEnv<'local>,
+    _this: JObject<'local>,
+) {
+    archive_create::cancel();
+}
+
+/// `ArkeNative.nativeArchiveCreateProgress(): String` —— 当前压缩进度 `{"done":..,"total":..}`。
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_lx_manager_nativebridge_ArkeNative_nativeArchiveCreateProgress<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+) -> jstring {
+    let json = std::panic::catch_unwind(AssertUnwindSafe(archive_create::progress_json))
+        .unwrap_or_else(|_| "{\"done\":0,\"total\":0}".to_owned());
     new_jstring(&mut env, json)
 }
 

@@ -30,11 +30,18 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 36
-        versionCode = 39
-        versionName = "0.20.1"
+        versionCode = 40
+        versionName = "0.21.0"
 
-        ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+    }
+
+    // 按 ABI 分包：每个版本分别产出 arm64-v8a 与 x86_64 两个安装包，不再把两份原生库塞进同一个 APK。
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "x86_64")
+            isUniversalApk = false
         }
     }
 

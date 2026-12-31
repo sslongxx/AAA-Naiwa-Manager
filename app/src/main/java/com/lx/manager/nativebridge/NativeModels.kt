@@ -158,3 +158,22 @@ data class NativeRawInfo(
  *
  * 原生库加载失败时不崩溃，返回可读的降级文案 / null，界面各自有兜底。
  */
+
+
+/** 创建压缩包成功后写出的文件（普通包 1 个；分卷为 .001、.002…）。 */
+data class NativeArchiveCreatedFile(
+    val name: String,
+    val path: String,
+    val size: Long,
+)
+
+/** 创建压缩包的返回结果（`archiveCreate`）。 */
+data class NativeArchiveCreateResult(
+    val ok: Boolean,
+    val files: List<NativeArchiveCreatedFile> = emptyList(),
+    val filesCount: Int = 0,
+    val dirsCount: Int = 0,
+    val bytes: Long = 0L,
+    val error: String? = null,
+    val errorCode: String? = null,
+)

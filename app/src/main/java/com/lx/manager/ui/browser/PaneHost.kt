@@ -1,5 +1,7 @@
 package com.lx.manager.ui.browser
 
+import com.lx.manager.core.i18n.tr
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -90,7 +92,7 @@ internal fun PaneHost(
         scope.launch {
             val result = snackbarHostState.showSnackbar(
                 message = "暂不支持预览 .${entry.name.substringAfterLast('.', "未知")}",
-                actionLabel = "用其他应用打开",
+                actionLabel = tr("用其他应用打开"),
                 withDismissAction = true,
             )
             if (result == SnackbarResult.ActionPerformed) onOpenWith(entry)
@@ -108,7 +110,7 @@ internal fun PaneHost(
             entry.isDirectory -> {
                 if (entry.requiresAllFilesAccess && !ui.permissionGranted) {
                     scope.launch {
-                        snackbarHostState.showSnackbar("需要先授予「所有文件访问」权限")
+                        snackbarHostState.showSnackbar(tr("需要先授予「所有文件访问」权限"))
                     }
                     onRequestPermission()
                 } else {
@@ -170,7 +172,7 @@ internal fun PaneHost(
             if (ps.searchOpen && dualPane) {
                 PaneSearchBar(
                     query = ps.query,
-                    placeholder = if (ps.searchGlobal) "全盘搜索（即输即搜）" else "搜索当前文件夹",
+                    placeholder = if (ps.searchGlobal) tr("全盘搜索（即输即搜）") else tr("搜索当前文件夹"),
                     onQueryChange = { viewModel.setQuery(paneId, it) },
                     onSubmit = { viewModel.submitSearch(paneId) },
                     onClose = { viewModel.closeSearch(paneId) },
@@ -304,15 +306,15 @@ private fun PermissionCard(onGrant: () -> Unit, modifier: Modifier = Modifier) {
                     tint = c.signal,
                     modifier = Modifier.size(20.dp),
                 )
-                Text("需要「所有文件访问」权限", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                Text(tr("需要「所有文件访问」权限"), style = MaterialTheme.typography.titleSmall, color = c.ink)
             }
             Text(
-                text = "授权后才能浏览、修改内部存储和 SD 卡里的文件；应用专属目录不需要这个权限。\n" +
-                    "点「去授权」打开系统设置页，打开开关后返回本页自动生效。",
+                text = tr("授权后才能浏览、修改内部存储和 SD 卡里的文件；应用专属目录不需要这个权限。\n") +
+                    tr("点「去授权」打开系统设置页，打开开关后返回本页自动生效。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
-            ArkePrimaryButton(text = "去授权", onClick = onGrant)
+            ArkePrimaryButton(text = tr("去授权"), onClick = onGrant)
         }
     }
 }
@@ -320,7 +322,7 @@ private fun PermissionCard(onGrant: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun GlobalSearchCard(state: BrowserUiState, onClick: () -> Unit) {
     val c = Arke.colors
-    val roots = state.indexRootsLabel.ifEmpty { "本机存储" }
+    val roots = state.indexRootsLabel.ifEmpty { tr("本机存储") }
     ArkeCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -339,7 +341,7 @@ private fun GlobalSearchCard(state: BrowserUiState, onClick: () -> Unit) {
                 modifier = Modifier.size(20.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text("全盘搜索", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                Text(tr("全盘搜索"), style = MaterialTheme.typography.titleSmall, color = c.ink)
                 Text(
                     text = "在${roots}里即输即搜 · ${indexStatusLine(state)}",
                     style = MaterialTheme.typography.bodySmall,
@@ -372,7 +374,7 @@ private fun PinnedStrip(
             .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         Text(
-            text = "收藏置顶",
+            text = tr("收藏置顶"),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = c.muted,

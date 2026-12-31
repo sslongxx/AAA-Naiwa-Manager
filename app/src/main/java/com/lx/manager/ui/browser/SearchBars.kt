@@ -1,5 +1,7 @@
 package com.lx.manager.ui.browser
 
+import com.lx.manager.core.i18n.tr
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,13 +45,13 @@ import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeTextButton
 
 private val TYPE_CHIPS = listOf(
-    "图片" to "type:image",
-    "文档" to "type:document",
-    "视频" to "type:video",
-    "音频" to "type:audio",
-    "代码" to "type:code",
-    "压缩包" to "type:archive",
-    "文件夹" to "type:folder",
+    tr("图片") to "type:image",
+    tr("文档") to "type:document",
+    tr("视频") to "type:video",
+    tr("音频") to "type:audio",
+    tr("代码") to "type:code",
+    tr("压缩包") to "type:archive",
+    tr("文件夹") to "type:folder",
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,7 +76,7 @@ internal fun SearchTopBar(
             IconButton(onClick = onClose) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arke_arrow_left),
-                    contentDescription = "退出搜索",
+                    contentDescription = tr("退出搜索"),
                     tint = c.ink,
                 )
             }
@@ -107,7 +109,7 @@ internal fun SearchTopBar(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arke_close),
-                        contentDescription = "清空搜索词",
+                        contentDescription = tr("清空搜索词"),
                         tint = c.muted,
                         modifier = Modifier.size(18.dp),
                     )
@@ -138,7 +140,7 @@ internal fun PaneSearchBar(
         IconButton(onClick = onClose) {
             Icon(
                 painter = painterResource(R.drawable.ic_arke_arrow_left),
-                contentDescription = "退出搜索",
+                contentDescription = tr("退出搜索"),
                 tint = c.ink,
             )
         }
@@ -165,7 +167,7 @@ internal fun PaneSearchBar(
             IconButton(onClick = { onQueryChange("") }) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arke_close),
-                    contentDescription = "清空搜索词",
+                    contentDescription = tr("清空搜索词"),
                     tint = c.muted,
                     modifier = Modifier.size(18.dp),
                 )
@@ -201,14 +203,14 @@ internal fun SearchChipRow(
         FilterChip(
             selected = global,
             onClick = { onGlobalChange(!global) },
-            label = { Text("全盘搜索") },
+            label = { Text(tr("全盘搜索")) },
             colors = chipColors,
         )
         FilterChip(
             selected = recursive && !global,
             onClick = { onRecursiveChange(!recursive) },
             enabled = !global,
-            label = { Text("包含子文件夹") },
+            label = { Text(tr("包含子文件夹")) },
             colors = chipColors,
         )
         TYPE_CHIPS.forEach { (label, token) ->
@@ -244,12 +246,12 @@ internal fun SearchHistoryRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "最近搜索",
+                text = tr("最近搜索"),
                 style = MaterialTheme.typography.labelMedium,
                 color = c.muted,
                 modifier = Modifier.weight(1f),
             )
-            ArkeTextButton(text = "清空", onClick = onClear)
+            ArkeTextButton(text = tr("清空"), onClick = onClear)
         }
         Row(
             modifier = Modifier

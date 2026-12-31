@@ -1,5 +1,7 @@
 package com.lx.manager.ui.browser
 
+import com.lx.manager.core.i18n.tr
+
 import android.Manifest
 import android.content.ClipData
 import android.content.Intent
@@ -115,6 +117,7 @@ fun BrowserScreen(
     var jumpPaneId by remember { mutableStateOf<Int?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var showNewFolder by remember { mutableStateOf(false) }
+    var showCompress by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Entry?>(null) }
     var batchTargets by remember { mutableStateOf<BatchTargets?>(null) }
     var propertiesTarget by remember { mutableStateOf<Entry?>(null) }
@@ -124,6 +127,17 @@ fun BrowserScreen(
         activeState.visibleEntries.filter { !it.requiresAllFilesAccess && it.node.key in activeState.selectedKeys }
     }
     val pinnedKeys = remember(ui.pinned) { ui.pinned.mapTo(HashSet()) { it.key } }
+    val canAdvancedCompress = selectedEntries.isNotEmpty() &&
+        selectedEntries.all { it.node is LocalNode } &&
+        viewModel.currentFolder(activePaneId)?.node is LocalNode
+    val compressBaseName = remember(selectedEntries, activeState.placeName) {
+        if (selectedEntries.size == 1) {
+            val name = selectedEntries.first().name
+            name.substringBeforeLast('.', name).ifBlank { name }
+        } else {
+            activeState.placeName.takeIf { it.isNotBlank() && it != "0" } ?: tr("压缩包")
+        }
+    }
     val selectedAllPinned = selectedEntries.isNotEmpty() && selectedEntries.all { it.node.key in pinnedKeys }
     val currentFolderPinned = ui.pinned.any { it.key == viewModel.currentFolder(activePaneId)?.node?.key }
 
@@ -160,13 +174,13 @@ fun BrowserScreen(
     fun shareEntries(entries: List<Entry>) {
         val files = entries.filter { !it.isDirectory }
         if (files.isEmpty()) {
-            scope.launch { snackbarHostState.showSnackbar("文件夹暂不支持分享，请选择文件") }
+            scope.launch { snackbarHostState.showSnackbar(tr("文件夹暂不支持分享，请选择文件")) }
             return
         }
         scope.launch {
             val uris = withContext(Dispatchers.IO) { files.mapNotNull { shareUriOf(it.node) } }
             if (uris.isEmpty()) {
-                snackbarHostState.showSnackbar("无法生成分享链接")
+                snackbarHostState.showSnackbar(tr("无法生成分享链接"))
                 return@launch
             }
             val intent = Intent().apply {
@@ -194,7 +208,7 @@ fun BrowserScreen(
         scope.launch {
             val uri = withContext(Dispatchers.IO) { shareUriOf(entry.node) }
             if (uri == null) {
-                snackbarHostState.showSnackbar("无法生成文件链接")
+                snackbarHostState.showSnackbar(tr("无法生成文件链接"))
                 return@launch
             }
             val ext = entry.name.substringAfterLast('.', "").lowercase()
@@ -204,7 +218,7 @@ fun BrowserScreen(
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             runCatching {
-                context.startActivity(Intent.createChooser(intent, "用其他应用打开"))
+                context.startActivity(Intent.createChooser(intent, tr("用其他应用打开")))
             }.onFailure { err ->
                 snackbarHostState.showSnackbar("找不到能打开它的应用：${err.message.orEmpty()}")
             }
@@ -235,7 +249,7 @@ fun BrowserScreen(
         if (message != null) {
             val result = snackbarHostState.showSnackbar(
                 message = message,
-                actionLabel = if (ui.canUndo) "撤销" else null,
+                actionLabel = if (ui.canUndo) tr("撤销") else null,
                 duration = if (ui.canUndo) SnackbarDuration.Long else SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed && ui.canUndo) viewModel.undoLast()
@@ -257,7 +271,7 @@ fun BrowserScreen(
             if (!ui.dualMode && activeState.searchOpen) {
                 SearchTopBar(
                     query = activeState.query,
-                    placeholder = if (activeState.searchGlobal) "全盘搜索（即输即搜）" else "搜索当前文件夹",
+                    placeholder = if (activeState.searchGlobal) tr("全盘搜索（即输即搜）") else tr("搜索当前文件夹"),
                     onQueryChange = { viewModel.setQuery(activePaneId, it) },
                     onSubmit = { viewModel.submitSearch(activePaneId) },
                     onClose = { viewModel.closeSearch(activePaneId) },
@@ -287,7 +301,7 @@ fun BrowserScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_arke_close),
-                                        contentDescription = "退出多选",
+                                        contentDescription = tr("退出多选"),
                                         tint = c.ink,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -299,7 +313,7 @@ fun BrowserScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_arke_arrow_left),
-                                        contentDescription = "返回上一级目录",
+                                        contentDescription = tr("返回上一级目录"),
                                         tint = c.ink,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -326,7 +340,7 @@ fun BrowserScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.SelectAll,
-                                    contentDescription = "全选",
+                                    contentDescription = tr("全选"),
                                     tint = c.ink,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -423,7 +437,7 @@ fun BrowserScreen(
                     },
                     onDelete = { confirmDelete = true },
                     onShare = { shareEntries(selectedEntries) },
-                    onCompress = viewModel::compressSelected,
+                    onCompress = { showCompress = true },
                     onProperties = { propertiesTarget = selectedEntries.firstOrNull() },
                     allPinned = selectedAllPinned,
                     onTogglePin = { viewModel.togglePinSelected(activePaneId) },
@@ -452,7 +466,7 @@ fun BrowserScreen(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arke_folder_plus),
-                        contentDescription = "新建文件夹",
+                        contentDescription = tr("新建文件夹"),
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -600,11 +614,24 @@ fun BrowserScreen(
         }
     }
 
+    if (showCompress) {
+        CompressDialog(
+            defaultBaseName = compressBaseName,
+            itemCount = selectedEntries.size,
+            canAdvanced = canAdvancedCompress,
+            onDismiss = { showCompress = false },
+            onConfirm = { request ->
+                showCompress = false
+                viewModel.compressSelected(request)
+            },
+        )
+    }
+
     if (showNewFolder) {
         NameDialog(
-            title = "新建文件夹",
-            initialName = "新建文件夹",
-            confirmLabel = "创建",
+            title = tr("新建文件夹"),
+            initialName = tr("新建文件夹"),
+            confirmLabel = tr("创建"),
             onDismiss = { showNewFolder = false },
             onConfirm = { name ->
                 showNewFolder = false
@@ -615,9 +642,9 @@ fun BrowserScreen(
 
     renameTarget?.let { target ->
         NameDialog(
-            title = "重命名",
+            title = tr("重命名"),
             initialName = target.name,
-            confirmLabel = "确定",
+            confirmLabel = tr("确定"),
             onDismiss = { renameTarget = null },
             onConfirm = { name ->
                 renameTarget = null
@@ -630,16 +657,16 @@ fun BrowserScreen(
         val hasRemote = selectedEntries.any { it.node is RemoteNode }
         ArkeDialog(
             onDismissRequest = { confirmDelete = false },
-            title = if (hasRemote) "永久删除？" else "移到回收站？",
+            title = if (hasRemote) tr("永久删除？") else tr("移到回收站？"),
             subtitle = if (hasRemote) {
                 "将永久删除选中的 ${selectedEntries.size} 项。网络位置上的项目不会进入回收站，删除后无法恢复。"
             } else {
                 "将把选中的 ${selectedEntries.size} 项移到回收站。删除后可在提示条点「撤销」立即还原，也可在右上角菜单的「回收站」里找回。"
             },
             buttons = {
-                ArkeTextButton("取消", onClick = { confirmDelete = false })
+                ArkeTextButton(tr("取消"), onClick = { confirmDelete = false })
                 ArkePrimaryButton(
-                    text = if (hasRemote) "永久删除" else "移到回收站",
+                    text = if (hasRemote) tr("永久删除") else tr("移到回收站"),
                     danger = true,
                     onClick = {
                         confirmDelete = false

@@ -21,7 +21,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lx.manager.core.prefs.AppSettings
+import com.lx.manager.core.i18n.UiLang
 import com.lx.manager.core.media.Wallpaper
+import com.lx.manager.core.prefs.AppLanguage
 import com.lx.manager.core.prefs.ToolbarAction
 import com.lx.manager.core.prefs.WallpaperScrim
 import com.lx.manager.core.remote.RemoteConnection
@@ -72,9 +74,18 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
         )
     }
     var accentId by remember { mutableStateOf(ArkeAccent.byId(settings.accent).id) }
+    var language by remember { mutableStateOf(settings.language) }
+    val systemEnglish = remember { java.util.Locale.getDefault().language.equals("en", ignoreCase = true) }
+    val englishUi = when (language) {
+        AppLanguage.ENGLISH.id -> true
+        AppLanguage.CHINESE.id -> false
+        else -> systemEnglish
+    }
+    androidx.compose.runtime.SideEffect { UiLang.english = englishUi }
     var uiScale by remember { mutableStateOf(settings.uiScale) }
     var listDensity by remember { mutableStateOf(settings.listDensity) }
     var showThumbnails by remember { mutableStateOf(settings.showThumbnails) }
+    var showFolderSizes by remember { mutableStateOf(settings.showFolderSizes) }
     var toolbarActions by remember { mutableStateOf(settings.toolbarActions) }
     var tabletAutoDual by remember { mutableStateOf(settings.tabletAutoDual) }
     var wallpaperPath by remember { mutableStateOf(settings.wallpaperImage) }
@@ -181,6 +192,7 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
         uiScale = uiScale,
         listDensity = listDensity,
         showThumbnails = showThumbnails,
+        showFolderSizes = showFolderSizes,
         toolbarActions = toolbarActions,
     ) {
         val c = Arke.colors
@@ -196,12 +208,14 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
                     SettingsScreen(
                         values = SettingsValues(
                             mode = mode,
+                            language = AppLanguage.byId(language),
                             accentId = accentId,
                             uiScale = uiScale,
                             listDensity = listDensity,
                             defaultView = defaultView,
                             showHidden = ui.showHidden,
                             showThumbnails = showThumbnails,
+                            showFolderSizes = showFolderSizes,
                             tabletAutoDual = tabletAutoDual,
                             toolbarActions = toolbarActions,
                             isTablet = isTablet,
@@ -219,6 +233,10 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
                         onAccentChange = { id ->
                             accentId = id
                             settings.accent = id
+                        },
+                        onLanguageChange = { next ->
+                            language = next.id
+                            settings.language = next.id
                         },
                         onUiScaleChange = { next ->
                             uiScale = next
@@ -247,6 +265,10 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
                         onShowThumbnailsChange = { next ->
                             showThumbnails = next
                             settings.showThumbnails = next
+                        },
+                        onShowFolderSizesChange = { next ->
+                            showFolderSizes = next
+                            settings.showFolderSizes = next
                         },
                         onTabletAutoDualChange = { next ->
                             tabletAutoDual = next

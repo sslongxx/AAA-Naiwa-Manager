@@ -43,6 +43,7 @@ internal fun arkeFileLookOf(name: String, isDirectory: Boolean): ArkeFileLook {
         }
 
         FileKind.ARCHIVE -> ArkeFileLook("archive_tar")
+        FileKind.APK -> ArkeFileLook("android")
         FileKind.UNKNOWN -> {
             if (ext.length > 4) return ArkeFileLook("blank")
             val label = ext.uppercase()

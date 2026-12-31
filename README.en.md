@@ -9,7 +9,7 @@
 
 AAA Naiwa Manager (repository `AAA-Naiwa-Manager`; Chinese name 「AAA奶蛙管理器」, formerly 「LX管理器」) is an unofficial Android port of the desktop file manager [Arke](https://github.com/Koimsurai/Arke). The interface is written in Kotlin with Jetpack Compose. Core capabilities — sorting, filtering, search, persistent indexing, archive handling, text rendering, and remote access — are reused from the upstream Rust crates (`arke-core`, `arke-formats`, `arke-remote`) and linked into the app through a JNI bridge in `rust/arke-android-bridge`.
 
-- Current version: **0.20.1** (versionCode 39)
+- Current version: **0.21.0** (versionCode 40)
 - Minimum system version: Android 8.0 (API 26)
 - Architectures: arm64-v8a, x86_64
 - Downloads: [Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
@@ -24,7 +24,7 @@ Starting with **0.20.0**, every release ships two installable editions with iden
 | Naiwa (fun edition) | AAA奶蛙管理器 | `com.lx.manager` | Naiwa launcher icon, built-in default wallpaper |
 | Standard edition | LX管理器 | `com.lx.manager.standard` | No default wallpaper, legacy orange-red accent `#C2410C`, red folder launcher icon |
 
-Both editions share the same signing certificate, can be installed side by side, and keep separate data. Each release provides two APKs (`aaa-naiwa-manager-<version>-release.apk` and `lx-manager-<version>-release.apk`).
+Both editions share the same signing certificate, can be installed side by side, and keep separate data. Each edition is also split by ABI into `arm64-v8a` and `x86_64` APKs, so each release ships four packages (`aaa-naiwa-manager-<version>-arm64-v8a-release.apk`, `aaa-naiwa-manager-<version>-x86_64-release.apk`, `lx-manager-<version>-arm64-v8a-release.apk`, `lx-manager-<version>-x86_64-release.apk`).
 
 ## Contents
 
@@ -48,6 +48,7 @@ Both editions share the same signing certificate, can be installed side by side,
 - Pinned favorites: pin selected files or folders, or the current folder from the overflow menu. Pinned entries stay at the top of the list with a pin badge (and form their own group in photo view); the Storage page shows a pinned shortcuts strip to open or unpin them.
 - Staging shelf: collect files and folders across folders without moving the originals. Tap "暂存" (stage) in the selection bar, then open the shelf from the overflow menu or toolbar to copy or move everything into the current folder, remove items, clear the shelf, or jump to an item.
 - List, grid, and photo views. The photo view groups items by month and keeps their original aspect ratio; list and grid views show thumbnails by default and can be turned off in Settings.
+- Folder sizes can be enabled in Settings → Browsing → Show folder sizes (off by default): list and grid rows compute and show total folder sizes asynchronously, cached by path and modified time; network locations are skipped.
 - View mode and sort order are remembered per folder and inherited from the parent folder when not set.
 - Bookmarks, recent locations (up to 30), a hidden-files toggle, and path navigation. Path input accepts absolute paths, `内部存储/…`, volume names, relative paths, and `sftp://`, `https://`, `http://`, or `ftp://` URLs.
 - Tabs, per-pane location stacks, selections, dual-pane state, and the hidden-files toggle are persisted and restored after the process is reclaimed by the system.
@@ -101,7 +102,8 @@ Both editions share the same signing certificate, can be installed side by side,
 | Images | Sampled decoding with EXIF orientation, pinch zoom, panning, and double-tap reset; dimensions and camera details are shown at the bottom |
 | RAW | 20 formats including CR2, CR3, NEF, ARW, DNG, ORF, RW2, and RAF; the embedded JPEG preview and shooting information are shown |
 | SVG | Rendered statically in a WebView with scripts disabled |
-| Audio / video | System `VideoView` for video with autoplay; `MediaPlayer` for audio with play, pause, and seek |
+| Audio / video | Built-in `MediaPlayer` + `TextureView`: auto-play, play / pause, draggable seekbar, aspect-ratio letterboxing; failures show error codes |
+| APK | Shows app icon, label, package, version, SDK, size, SHA-256 signature, permissions, and components; invokes the system installer (allowing unknown apps required on first use) |
 | Archives | Hierarchical browsing, preview of archive entries, full extraction, and in-place zip editing (see below) |
 | PDF | Built-in "Qingyue" reader ported from [sslongxx/qingyue](https://github.com/sslongxx/qingyue) (MIT): continuous scrolling, 16%–400% pinch zoom, double-tap zoom, page overview, page jump, bookmarks, fast scroll bar, three night modes, fit-to-width, zoom lock, and keep-screen-on; the native page-by-page viewer can be selected in Settings |
 | Network locations | Remote files are downloaded to a local cache on demand (reused by size and modification time) before being passed to the matching viewer. Audio, video, sharing, and "Open with" use FileProvider URIs for the cached copy |
@@ -185,8 +187,10 @@ Upstream dependencies (cargo git, Arke v0.15.2 · a49b6f815aa33fb1c9ad2e3602560e
 
 ```bash
 ./gradlew :app:assembleNaiwaDebug :app:assembleStandardDebug
-# Output: app/build/outputs/apk/naiwa/debug/app-naiwa-debug.apk
-#         app/build/outputs/apk/standard/debug/app-standard-debug.apk
+# Output: app/build/outputs/apk/naiwa/debug/app-naiwa-arm64-v8a-debug.apk
+#         app/build/outputs/apk/naiwa/debug/app-naiwa-x86_64-debug.apk
+#         app/build/outputs/apk/standard/debug/app-standard-arm64-v8a-debug.apk
+#         app/build/outputs/apk/standard/debug/app-standard-x86_64-debug.apk
 ```
 
 ### Release build
@@ -204,8 +208,10 @@ The corresponding environment variables are `ARKE_KEYSTORE_FILE`, `ARKE_KEYSTORE
 
 ```bash
 ./gradlew :app:assembleNaiwaRelease :app:assembleStandardRelease
-# Output: app/build/outputs/apk/naiwa/release/app-naiwa-release.apk (Naiwa edition)
-#         app/build/outputs/apk/standard/release/app-standard-release.apk (standard edition)
+# Output: app/build/outputs/apk/naiwa/release/app-naiwa-arm64-v8a-release.apk (Naiwa edition)
+#         app/build/outputs/apk/naiwa/release/app-naiwa-x86_64-release.apk
+#         app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release.apk (standard edition)
+#         app/build/outputs/apk/standard/release/app-standard-x86_64-release.apk
 ```
 
 Without signing configuration `assembleNaiwaRelease` / `assembleStandardRelease` still compile but produce unsigned APKs. The official signing key is held by the maintainer. The current keystore uses PKCS12, RSA 4096, with the alias `Arke Android Key`; the same certificate outputs v1 (JAR) + v2 + v3 signatures. Debug and release builds use different signatures, so a device with the debug build installed must uninstall it before installing a release build.
@@ -225,15 +231,16 @@ The output replaces `app/src/main/jniLibs/{arm64-v8a,x86_64}/libarke_android.so`
 ### Unit tests
 
 ```bash
-./gradlew :app:testNaiwaDebugUnitTest :app:testStandardDebugUnitTest   # 117 Kotlin tests × 2 editions
-cd rust && cargo test                # 37 Rust tests (no Android dependency)
+./gradlew :app:testNaiwaDebugUnitTest :app:testStandardDebugUnitTest   # 120 Kotlin tests × 2 editions
+cd rust && cargo test                # 43 Rust tests (no Android dependency)
 ```
 
 ### Installing on a device
 
 ```bash
-adb install -r app/build/outputs/apk/standard/release/app-standard-release.apk
-# Naiwa edition: app/build/outputs/apk/naiwa/release/app-naiwa-release.apk
+adb install -r app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release.apk
+# Naiwa edition: app/build/outputs/apk/naiwa/release/app-naiwa-arm64-v8a-release.apk
+# For x86_64 devices, replace arm64-v8a with x86_64 in the file name
 ```
 
 ### Updating upstream Arke
@@ -247,7 +254,7 @@ Change the `rev` in `rust/Cargo.toml`, then run `./scripts/build-rust.sh` and `c
 | Minimum Android version | Android 8.0 (API 26) |
 | Target Android version | Android 16 (API 36) |
 | Application ID | `com.lx.manager` (Naiwa) / `com.lx.manager.standard` (standard) |
-| Current version | 0.20.1 (versionCode 39) |
+| Current version | 0.21.0 (versionCode 40) |
 | Upgrading from older versions | Naiwa keeps `com.lx.manager`, so 0.17.0+ builds update in place; the standard edition uses the new `com.lx.manager.standard` ID and installs side by side with Naiwa; builds up to 0.16.1 (`com.arke.android`) must be uninstalled first |
 | Supported ABIs | arm64-v8a, x86_64 |
 
@@ -294,7 +301,7 @@ Change the `rev` in `rust/Cargo.toml`, then run `./scripts/build-rust.sh` and `c
 
 ### Archives
 
-- Archive creation supports zip only. It chooses between stored and the default DEFLATE level from the extension and a sample test, with no manual compression level, encryption, or volume creation. 7z and tar creation are not supported.
+- Archive creation supports ZIP / 7Z / TAR / TAR.GZ / TAR.XZ / TAR.BZ2; ZIP supports AES-256 passwords and ZIP / 7Z support split volumes (`.001`…). 7Z creation has no password support; TAR variants have no encryption or splitting; RAR creation, encrypted RAR, RAR7 algorithms, and incremental zip updates are not supported.
 - Encrypted RAR, new RAR7 compression algorithms, and some RAR4 VM filters are not supported.
 - In-place editing supports zip only and rewrites the whole archive, which doubles processing time and temporary space for large archives. 7z / tar / RAR editing, writing edited entries back into an archive, moving entries to arbitrary paths, incremental updates, and edit undo are not supported.
 - Searching inside archives, image thumbnails inside archives, and selective extraction are not available. Extraction skips existing files without prompting to overwrite or rename.
@@ -336,6 +343,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the full history.
 | [docs/mt-comparison.md](docs/mt-comparison.md) | Feature comparison with MT Manager, gaps and schedule (Chinese) |
 | [docs/archive-comparison.md](docs/archive-comparison.md) | Archive feature comparison with MT Manager and WinRAR (Chinese) |
 | [README.md](README.md) | 简体中文说明 |
+| [docs/USER_GUIDE.en.md](docs/USER_GUIDE.en.md) | Full user guide (English) |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 完整使用指南（中文） |
 
 ## License and acknowledgements
 

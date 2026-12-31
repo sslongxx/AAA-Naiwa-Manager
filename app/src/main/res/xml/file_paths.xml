@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <!-- 应用缓存 / 私有目录（APK 预览缓存等） -->
+    <cache-path name="cache" path="." />
+    <files-path name="files" path="." />
     <!-- 内部存储 / SD 卡上的真实路径 -->
     <external-path name="external" path="." />
     <!-- 应用专属外部目录（示例文件、回收站） -->

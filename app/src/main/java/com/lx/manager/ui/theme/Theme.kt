@@ -122,6 +122,8 @@ private val LocalArkeListDensity = staticCompositionLocalOf { ListDensity.STANDA
 
 private val LocalArkeShowThumbnails = staticCompositionLocalOf { true }
 
+private val LocalArkeShowFolderSizes = staticCompositionLocalOf { false }
+
 private val LocalArkeToolbarActions = staticCompositionLocalOf { ToolbarAction.defaultList }
 
 object Arke {
@@ -135,6 +137,10 @@ object Arke {
     /** 是否显示图片 / 视频 / PDF 缩略图。 */
     val showThumbnails: Boolean
         @Composable get() = LocalArkeShowThumbnails.current
+
+    /** 是否在列表中异步显示文件夹总大小（设置项，默认关闭）。 */
+    val showFolderSizes: Boolean
+        @Composable get() = LocalArkeShowFolderSizes.current
 
     /** 顶栏右侧显示的工具栏动作（用户可在设置里勾选）。 */
     val toolbarActions: List<ToolbarAction>
@@ -329,6 +335,7 @@ fun ArkeTheme(
     uiScale: UiScale = UiScale.STANDARD,
     listDensity: ListDensity = ListDensity.STANDARD,
     showThumbnails: Boolean = true,
+    showFolderSizes: Boolean = false,
     toolbarActions: List<ToolbarAction> = ToolbarAction.defaultList,
     content: @Composable () -> Unit,
 ) {
@@ -361,6 +368,7 @@ fun ArkeTheme(
         LocalArkeColors provides colors,
         LocalArkeListDensity provides listDensity,
         LocalArkeShowThumbnails provides showThumbnails,
+        LocalArkeShowFolderSizes provides showFolderSizes,
         LocalArkeToolbarActions provides toolbarActions,
         LocalDensity provides density,
     ) {

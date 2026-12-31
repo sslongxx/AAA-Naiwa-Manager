@@ -1,7 +1,7 @@
 package com.lx.manager.core.files
 
 /** 按扩展名判断预览方式；真正解析仍交给 Android 解码器或 Rust 内核。 */
-enum class FileKind { TEXT, IMAGE, RAW, SVG, VIDEO, AUDIO, PDF, EPUB, OFFICE, ARCHIVE, UNKNOWN }
+enum class FileKind { TEXT, IMAGE, RAW, SVG, VIDEO, AUDIO, PDF, EPUB, OFFICE, ARCHIVE, APK, UNKNOWN }
 
 /** 可当文本预览 / 编辑的扩展名：纯文本、配置、网页与常见源码；空串表示无扩展名（如 Makefile、hosts）。 */
 private val TEXT_EXT = setOf(
@@ -27,6 +27,7 @@ private val SVG_EXT = setOf("svg")
 private val VIDEO_EXT = setOf("mp4", "m4v", "mkv", "webm", "3gp", "3g2", "mov", "ts")
 private val AUDIO_EXT = setOf("mp3", "m4a", "aac", "ogg", "oga", "opus", "flac", "wav", "amr", "mid", "midi")
 private val ARCHIVE_EXT = setOf("zip", "7z", "tar", "gz", "tgz", "xz", "txz", "bz2", "tbz", "tbz2", "zst", "tzst", "rar")
+private val APK_EXT = setOf("apk")
 private val OFFICE_EXT = setOf(
     // OOXML
     "docx", "docm", "dotx", "dotm",
@@ -54,6 +55,7 @@ fun fileKindOf(name: String): FileKind {
         ext == "pdf" -> FileKind.PDF
         ext == "epub" -> FileKind.EPUB
         ext in OFFICE_EXT -> FileKind.OFFICE
+        ext in APK_EXT -> FileKind.APK
         ext in ARCHIVE_EXT -> FileKind.ARCHIVE
         else -> FileKind.UNKNOWN
     }

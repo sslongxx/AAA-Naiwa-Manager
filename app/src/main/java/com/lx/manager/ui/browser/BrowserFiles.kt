@@ -4,7 +4,8 @@ import android.app.Application
 import android.text.format.Formatter
 import androidx.lifecycle.viewModelScope
 import com.lx.manager.core.files.RenamePlan
-import com.lx.manager.core.files.ZipCreator
+import com.lx.manager.core.files.ArchiveCompressRequest
+import com.lx.manager.core.files.ArchiveCreator
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.NodeIo
 import com.lx.manager.core.storage.RemoteNode
@@ -142,37 +143,35 @@ internal fun BrowserViewModel.copySelected() = markClipboard(move = false)
 
 internal fun BrowserViewModel.moveSelected() = markClipboard(move = true)
 
-/** 把选中的文件/文件夹压成 zip 放到当前（活动栏的）文件夹。 */
-internal fun BrowserViewModel.compressSelected() {
+/** 把选中的文件/文件夹压缩为指定格式放到当前（活动栏的）文件夹。 */
+internal fun BrowserViewModel.compressSelected(request: ArchiveCompressRequest) {
     val entries = selectedEntries()
     if (entries.isEmpty()) return
     val paneId = activePaneId()
     val folder = currentFolder(paneId) ?: return
-    val base = if (entries.size == 1) {
-        val name = entries.first().name
-        name.substringBeforeLast('.', name).ifBlank { name }
-    } else {
-        pane(paneId).state.value.placeName.takeIf { it.isNotBlank() && it != "0" } ?: "压缩包"
-    }
-    val zipName = if (base.endsWith(".zip", ignoreCase = true)) base else "$base.zip"
     submitTask(
         TaskSpec(
             kind = TaskKind.COMPRESS,
-            title = "压缩为 zip（${entries.size} 项）",
+            title = "压缩为 ${request.format.label}（${entries.size} 项）",
         ) { ctx ->
-            val outcome = ZipCreator.create(entries, folder.node, zipName) { done, total, _ ->
+            val outcome = ArchiveCreator.create(entries, folder.node, request) { done, total ->
                 ctx.bytes(done, total)
             }
             val message = buildString {
-                append("已压缩为「${outcome.name}」：${outcome.files} 个文件")
-                if (outcome.dirs > 0) append("、${outcome.dirs} 个文件夹")
-                if (outcome.bytes > 0) {
-                    append("，原始 ${Formatter.formatShortFileSize(getApplication(), outcome.bytes)}")
+                if (outcome.partCount > 1) {
+                    append("已创建分卷「${outcome.firstName}」等 ${outcome.partCount} 个文件")
+                } else {
+                    append("已创建压缩包「${outcome.firstName}」")
+                }
+                append("：${outcome.fileCount} 个文件")
+                if (outcome.dirCount > 0) append("、${outcome.dirCount} 个文件夹")
+                if (outcome.sourceBytes > 0) {
+                    append("，原始 ${Formatter.formatShortFileSize(getApplication(), outcome.sourceBytes)}")
                 }
             }
             TaskResult(
                 message = message,
-                undo = UndoOp.Zip(outcome.node),
+                undo = if (outcome.files.isNotEmpty()) UndoOp.Zip(outcome.files.first(), outcome.files.drop(1)) else null,
                 clearSelectionPaneId = paneId,
             )
         },
@@ -336,8 +335,10 @@ internal fun BrowserViewModel.undoLast() {
         }
 
         is UndoOp.Zip -> launchBusy("正在撤销") {
-            if (op.node.exists() && op.node.delete()) {
-                "已撤销：删除了压缩包「${op.node.name}」"
+            val all = listOf(op.node) + op.extras
+            val failed = all.filter { it.exists() && !it.delete() }
+            if (failed.isEmpty()) {
+                if (all.size > 1) "已撤销：删除了 ${all.size} 个分卷文件" else "已撤销：删除了压缩包「${op.node.name}」"
             } else {
                 throw IllegalStateException("无法撤销：压缩包已不存在或无法删除")
             }

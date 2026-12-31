@@ -3,6 +3,28 @@
 本项目的显著变更记录在此文件中。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循语义化版本（`0.x` 阶段 API 与界面仍可能变化）。
 
+## [0.21.0] — 2026-12-31
+
+功能扩展版：文件夹大小显示、APK 查看与安装、压缩创建/解析深化（多格式、加密、分卷）、ABI 分包、初步英文界面与独立中英使用指南。
+
+### 新增
+- **文件夹大小显示**（默认关闭）：设置 → 浏览 → 「显示文件夹大小」。开启后列表 / 网格中的文件夹异步统计总大小（最多 20 万项），按「路径 + 修改时间」缓存，显示「正在计算…」后替换为实际大小；网络位置跳过，不改默认性能表现。
+- **APK 查看与安装**：新增 `FileKind.APK` 与 `ApkPreview`。解析并显示应用图标、名称、包名、版本名 / 版本号、最低 / 目标 SDK、大小、签名者数量与证书 SHA-256、权限列表、Activity / Service / Receiver / Provider 组件（每类最多 120 项）。「安装」调用系统安装器（`REQUEST_INSTALL_PACKAGES`，未授权时跳转「安装未知应用」设置并回前台刷新）；「用其他应用打开」交给其他应用。不做反编译、重打包与签名。
+- **压缩包创建深化**：多选「压缩」打开设置对话框，可选 ZIP / 7Z / TAR / TAR.GZ / TAR.XZ / TAR.BZ2、填写名称、ZIP 可选 AES-256 密码、ZIP / 7Z 可选 10 / 50 / 100 / 500 MB 分卷（生成 `.001`、`.002`…）。Rust 新增 `archive_create` 模块与 3 个 JNI 接口（`nativeArchiveCreate` / `Cancel` / `Progress`），支持进度轮询与取消清理临时文件 / 半成品分卷；本机路径走 Rust，SAF / 网络位置仍支持普通 ZIP 流式创建。完成后可撤销删除生成的压缩包或全部分卷。
+- **压缩包解析深化**：验证并支持读取新创建的分卷 ZIP / 7Z（打开 `.001` 即可浏览、解压与单文件提取）、AES 加密 ZIP 与各 TAR 变体；保留原有 zip / 7z / RAR / tar 系列与密码流程。
+- **ABI 分包**：Gradle `splits.abi` 按 `arm64-v8a` / `x86_64` 分别产出 APK（两版本 × 两 ABI 共四个安装包），单个 APK 不再包含两份原生库。
+- **语言设置与初步英文**：新增 `AppLanguage` 设置（跟随系统 / 简体中文 / English）与轻量 `UiLang` / `tr()` 映射表（245 条）。英文覆盖主界面、设置、压缩、APK 预览与常用预览控件；部分深层面板后续补齐，未收录文案回退中文。
+- **使用指南**：新增独立的中英双语详细文档 `docs/USER_GUIDE.md` 与 `docs/USER_GUIDE.en.md`（按总览 → 常用 → 进阶编排），并内置于应用 `assets/guide/`，关于页新增「使用指南」入口全屏阅读。
+- 新增单测：`ArchiveCreatorTest`（文件名清理与格式能力）、`UiTextTest`（中英切换与回退）；`FileKindsTest` 将 `.apk` 更新为 `FileKind.APK`。
+
+### 变更
+- 关于页、欢迎示例、README / README.en、使用指南版本号统一 0.21.0（versionCode 40）；JNI 函数 38 → 41。
+- 依赖：桥接层新增/转为正式依赖 `zip`（aes-crypto）、`flate2`、`sevenz-rust2`（compress）。
+
+### 验证
+- Rust 单测 43 项通过（新增 6 项：ZIP 创建读取、AES 加密密码校验、分卷 ZIP、7Z / 分卷 7Z、TAR 四格式、非法组合拒绝）。
+- Kotlin 单测 120 项 × 两个风味通过；两个风味 × 两个 ABI 的 Release 构建成功，JNI 符号 41 个。
+
 ## [0.20.1] — 2026-12-31
 
 修复外部用户反馈（Issue #1）中的三个 Bug，两个版本同步更新。

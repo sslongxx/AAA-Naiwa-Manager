@@ -87,6 +87,19 @@ enum class ToolbarAction(val id: String, val label: String, val description: Str
     }
 }
 
+/** 界面语言：跟随系统 / 简体中文 / English。 */
+enum class AppLanguage(val id: String, val zhLabel: String, val enLabel: String) {
+    SYSTEM("system", "跟随系统", "System"),
+    CHINESE("zh", "简体中文", "简体中文"),
+    ENGLISH("en", "English", "English"),
+    ;
+
+    companion object {
+        val default: AppLanguage = SYSTEM
+        fun byId(id: String?): AppLanguage = entries.firstOrNull { it.id == id } ?: default
+    }
+}
+
 /** 背景图遮罩浓度：数值越大，遮罩越浓，图片越淡。 */
 enum class WallpaperScrim(val id: String, val label: String, val alpha: Float) {
     CLEAR("clear", "明显", 0.32f),
@@ -129,6 +142,13 @@ class AppSettings(context: Context) {
             sp.edit().putString(KEY_ACCENT, value).apply()
         }
 
+    /** 界面语言（system / zh / en）；默认跟随系统语言。 */
+    var language: String
+        get() = sp.getString(KEY_LANGUAGE, AppLanguage.default.id) ?: AppLanguage.default.id
+        set(value) {
+            sp.edit().putString(KEY_LANGUAGE, value).apply()
+        }
+
     /** 界面字号档位（默认标准 100%）。 */
     var uiScale: UiScale
         get() = UiScale.fromPercent(sp.getInt(KEY_UI_SCALE, UiScale.default.percent))
@@ -155,6 +175,13 @@ class AppSettings(context: Context) {
         get() = sp.getBoolean(KEY_SHOW_THUMBNAILS, true)
         set(value) {
             sp.edit().putBoolean(KEY_SHOW_THUMBNAILS, value).apply()
+        }
+
+    /** 是否在列表 / 网格里显示文件夹总大小（默认关闭；开启后按需异步统计并缓存）。 */
+    var showFolderSizes: Boolean
+        get() = sp.getBoolean(KEY_SHOW_FOLDER_SIZES, false)
+        set(value) {
+            sp.edit().putBoolean(KEY_SHOW_FOLDER_SIZES, value).apply()
         }
 
     /** 平板设备启动时是否自动进入双栏（默认关闭，可在设置开启；手动切换后会被会话记住）。 */
@@ -217,10 +244,12 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_HISTORY = "search_history"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_ACCENT = "accent"
+        private const val KEY_LANGUAGE = "language"
         private const val KEY_UI_SCALE = "ui_scale"
         private const val KEY_LIST_DENSITY = "list_density"
         private const val KEY_SHOW_HIDDEN = "show_hidden"
         private const val KEY_SHOW_THUMBNAILS = "show_thumbnails"
+        private const val KEY_SHOW_FOLDER_SIZES = "show_folder_sizes"
         private const val KEY_TABLET_AUTO_DUAL = "tablet_auto_dual"
         private const val KEY_TOOLBAR_ACTIONS = "toolbar_actions"
         private const val KEY_EDITOR_WRAP = "editor_wrap_lines"

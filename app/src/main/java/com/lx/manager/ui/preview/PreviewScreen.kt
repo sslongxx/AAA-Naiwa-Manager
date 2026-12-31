@@ -1,5 +1,7 @@
 package com.lx.manager.ui.preview
 
+import com.lx.manager.core.i18n.tr
+
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -114,7 +116,7 @@ fun PreviewScreen(
                     IconButton(onClick = onClose) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arke_arrow_left),
-                            contentDescription = "返回",
+                            contentDescription = tr("返回"),
                             tint = c.ink,
                         )
                     }
@@ -141,7 +143,7 @@ fun PreviewScreen(
                     if (kind == FileKind.TEXT && onEdit != null) {
                         TextButton(onClick = { onEdit(entry) }) {
                             Text(
-                                text = "编辑",
+                                text = tr("编辑"),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = c.signal,
                             )
@@ -201,6 +203,8 @@ fun PreviewScreen(
 
                 FileKind.ARCHIVE -> ArchiveScreen(entry = entry, onClose = onClose)
 
+                FileKind.APK -> ApkPreview(entry = entry, onSubtitle = { subtitle = it })
+
                 FileKind.UNKNOWN -> UnsupportedPreview(entry = entry)
             }
         }
@@ -223,7 +227,7 @@ private fun HtmlPreview(entry: Entry, render: (String, ByteArray) -> String) {
                 return@LaunchedEffect
             }
             val bytes = withContext(Dispatchers.IO) {
-                entry.node.openInput()?.use { it.readBytes() } ?: error("无法打开文件")
+                entry.node.openInput()?.use { it.readBytes() } ?: error(tr("无法打开文件"))
             }
             withContext(Dispatchers.Default) { render(entry.name, bytes) }
         }.onSuccess { html = it }
@@ -275,13 +279,13 @@ private fun EpubPreview(entry: Entry, onSubtitle: (String) -> Unit) {
     LaunchedEffect(entry.node.key) {
         runCatching {
             val bytes = withContext(Dispatchers.IO) {
-                entry.node.openInput()?.use { it.readBytes() } ?: error("无法打开文件")
+                entry.node.openInput()?.use { it.readBytes() } ?: error(tr("无法打开文件"))
             }
             val coverBytes = withContext(Dispatchers.Default) { ArkeNative.epubCover(bytes) }
             coverBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
         }.onSuccess { image ->
             cover = image
-            onSubtitle(if (image != null) "EPUB 封面" else "EPUB")
+            onSubtitle(if (image != null) tr("EPUB 封面") else "EPUB")
         }.onFailure { error = it.message ?: it.javaClass.simpleName }
         done = true
     }
@@ -293,7 +297,7 @@ private fun EpubPreview(entry: Entry, onSubtitle: (String) -> Unit) {
 
         error != null -> MessageState("读取 EPUB 失败：$error")
 
-        cover == null -> MessageState("没有找到这本书的封面图\n\n正文阅读后续接入")
+        cover == null -> MessageState(tr("没有找到这本书的封面图\n\n正文阅读后续接入"))
 
         else -> Box(Modifier.fillMaxSize().background(Color.Black)) {
             ZoomableImage(bitmap = cover!!, modifier = Modifier.fillMaxSize())
@@ -305,7 +309,7 @@ private fun EpubPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                 color = Color(0xCC1C1917),
             ) {
                 Text(
-                    text = "EPUB 封面预览 · 正文阅读后续接入",
+                    text = tr("EPUB 封面预览 · 正文阅读后续接入"),
                     color = Color(0xFFF5F5F4),
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -325,12 +329,12 @@ private fun UnsupportedPreview(entry: Entry) {
     val message = remember(ext) {
         when (ext) {
             "doc", "xls", "ppt" -> "旧版 Office 二进制格式（.$ext）暂不支持预览。\n可以交给其他应用打开。"
-            "" -> "暂不支持预览这种文件，可以交给其他应用打开。"
+            "" -> tr("暂不支持预览这种文件，可以交给其他应用打开。")
             else -> "暂不支持预览 .$ext 文件，可以交给其他应用打开。"
         }
     }
     MessageState(message) {
-        ArkePrimaryButton(text = "用其他应用打开", onClick = {
+        ArkePrimaryButton(text = tr("用其他应用打开"), onClick = {
             scope.launch {
                 // 网络位置要先取缓存副本，放到 IO 线程
                 val uri = withContext(Dispatchers.IO) { entry.node.contentUri(context) } ?: return@launch
@@ -339,7 +343,7 @@ private fun UnsupportedPreview(entry: Entry) {
                     setDataAndType(uri, mime)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                runCatching { context.startActivity(Intent.createChooser(intent, "用其他应用打开")) }
+                runCatching { context.startActivity(Intent.createChooser(intent, tr("用其他应用打开"))) }
             }
         })
     }

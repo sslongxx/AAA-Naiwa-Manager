@@ -27,7 +27,7 @@ arke-remote.workspace = true
 ureq.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-
-[dev-dependencies]
-# 只在测试里构造最小 zip / tar 样例
+# 压缩创建：ZIP（AES-256 加密）、7z（LZMA2）、tar / tar.gz / tar.xz / tar.bz2
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs", "aes-crypto"] }
+flate2 = "1"
+sevenz-rust2 = { version = "0.25", features = ["compress"] }

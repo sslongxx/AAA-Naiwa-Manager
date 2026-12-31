@@ -21,7 +21,8 @@ class FileKindsTest {
 
     @Test
     fun leavesBinaryExtensionsUnknown() {
-        for (name in listOf("app.apk", "game.obb", "data.bin", "image.psd")) {
+        assertEquals(FileKind.APK, fileKindOf("app.apk"))
+        for (name in listOf("game.obb", "data.bin", "image.psd")) {
             assertEquals(name, FileKind.UNKNOWN, fileKindOf(name))
         }
     }

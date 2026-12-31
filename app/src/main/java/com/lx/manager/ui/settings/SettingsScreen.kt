@@ -1,5 +1,7 @@
 package com.lx.manager.ui.settings
 
+import com.lx.manager.core.i18n.tr
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,6 +49,7 @@ import com.lx.manager.core.prefs.ToolbarAction
 import com.lx.manager.core.prefs.UiScale
 import com.lx.manager.core.prefs.ViewMode
 import com.lx.manager.core.Branding
+import com.lx.manager.core.prefs.AppLanguage
 import com.lx.manager.core.prefs.WallpaperScrim
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkePaper
@@ -69,6 +72,7 @@ fun SettingsScreen(
     values: SettingsValues,
     onModeChange: (ThemeMode) -> Unit,
     onAccentChange: (String) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onUiScaleChange: (UiScale) -> Unit,
     onListDensityChange: (ListDensity) -> Unit,
     onPickWallpaper: () -> Unit,
@@ -77,6 +81,7 @@ fun SettingsScreen(
     onDefaultViewChange: (ViewMode) -> Unit,
     onShowHiddenChange: (Boolean) -> Unit,
     onShowThumbnailsChange: (Boolean) -> Unit,
+    onShowFolderSizesChange: (Boolean) -> Unit,
     onTabletAutoDualChange: (Boolean) -> Unit,
     onToolbarActionsChange: (List<ToolbarAction>) -> Unit,
     onPdfReaderChange: (PdfReaderChoice) -> Unit,
@@ -119,14 +124,14 @@ fun SettingsScreen(
                         IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_arke_arrow_left),
-                                contentDescription = "返回",
+                                contentDescription = tr("返回"),
                                 tint = c.ink,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "设置",
+                            text = tr("设置"),
                             style = MaterialTheme.typography.titleLarge,
                             color = c.ink,
                         )
@@ -154,7 +159,7 @@ fun SettingsScreen(
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                text = item.label,
+                                text = tr(item.label),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (selected) c.ink else c.muted,
@@ -185,6 +190,7 @@ fun SettingsScreen(
                             systemDark = systemDark,
                             onModeChange = onModeChange,
                             onAccentChange = onAccentChange,
+                            onLanguageChange = onLanguageChange,
                             onUiScaleChange = onUiScaleChange,
                             onListDensityChange = onListDensityChange,
                             onPickWallpaper = onPickWallpaper,
@@ -193,6 +199,7 @@ fun SettingsScreen(
                             onDefaultViewChange = onDefaultViewChange,
                             onShowHiddenChange = onShowHiddenChange,
                             onShowThumbnailsChange = onShowThumbnailsChange,
+                            onShowFolderSizesChange = onShowFolderSizesChange,
                             onTabletAutoDualChange = onTabletAutoDualChange,
                             onToolbarActionsChange = onToolbarActionsChange,
                             onPdfReaderChange = onPdfReaderChange,
@@ -225,12 +232,12 @@ fun SettingsScreen(
                     IconButton(onClick = onClose) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arke_arrow_left),
-                            contentDescription = "返回",
+                            contentDescription = tr("返回"),
                             tint = c.ink,
                         )
                     }
                     Text(
-                        text = "设置",
+                        text = tr("设置"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = c.ink,
@@ -248,6 +255,7 @@ fun SettingsScreen(
                         systemDark = systemDark,
                         onModeChange = onModeChange,
                         onAccentChange = onAccentChange,
+                        onLanguageChange = onLanguageChange,
                         onUiScaleChange = onUiScaleChange,
                         onListDensityChange = onListDensityChange,
                         onPickWallpaper = onPickWallpaper,
@@ -256,6 +264,7 @@ fun SettingsScreen(
                         onDefaultViewChange = onDefaultViewChange,
                         onShowHiddenChange = onShowHiddenChange,
                         onShowThumbnailsChange = onShowThumbnailsChange,
+                        onShowFolderSizesChange = onShowFolderSizesChange,
                         onTabletAutoDualChange = onTabletAutoDualChange,
                         onToolbarActionsChange = onToolbarActionsChange,
                         onPdfReaderChange = onPdfReaderChange,
@@ -282,6 +291,7 @@ private fun SettingsContent(
     systemDark: Boolean,
     onModeChange: (ThemeMode) -> Unit,
     onAccentChange: (String) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onUiScaleChange: (UiScale) -> Unit,
     onListDensityChange: (ListDensity) -> Unit,
     onPickWallpaper: () -> Unit,
@@ -290,6 +300,7 @@ private fun SettingsContent(
     onDefaultViewChange: (ViewMode) -> Unit,
     onShowHiddenChange: (Boolean) -> Unit,
     onShowThumbnailsChange: (Boolean) -> Unit,
+    onShowFolderSizesChange: (Boolean) -> Unit,
     onTabletAutoDualChange: (Boolean) -> Unit,
     onToolbarActionsChange: (List<ToolbarAction>) -> Unit,
     onPdfReaderChange: (PdfReaderChoice) -> Unit,
@@ -304,7 +315,7 @@ private fun SettingsContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (only == null || only == SettingsTab.APPEARANCE) {
-            SettingsSectionTitle(SettingsTab.APPEARANCE.label)
+            SettingsSectionTitle(tr(SettingsTab.APPEARANCE.label))
             AppearanceSection(
                 values = values,
                 systemDark = systemDark,
@@ -315,21 +326,23 @@ private fun SettingsContent(
                 onPickWallpaper = onPickWallpaper,
                 onRemoveWallpaper = onRemoveWallpaper,
                 onWallpaperScrimChange = onWallpaperScrimChange,
+                onLanguageChange = onLanguageChange,
             )
         }
         if (only == null || only == SettingsTab.BROWSING) {
-            SettingsSectionTitle(SettingsTab.BROWSING.label)
+            SettingsSectionTitle(tr(SettingsTab.BROWSING.label))
             BrowsingSection(
                 values = values,
                 onDefaultViewChange = onDefaultViewChange,
                 onShowHiddenChange = onShowHiddenChange,
                 onShowThumbnailsChange = onShowThumbnailsChange,
+                onShowFolderSizesChange = onShowFolderSizesChange,
                 onTabletAutoDualChange = onTabletAutoDualChange,
                 onToolbarActionsChange = onToolbarActionsChange,
             )
         }
         if (only == null || only == SettingsTab.TOOLS) {
-            SettingsSectionTitle(SettingsTab.TOOLS.label)
+            SettingsSectionTitle(tr(SettingsTab.TOOLS.label))
             ToolsSection(
                 values = values,
                 onPdfReaderChange = onPdfReaderChange,
@@ -339,7 +352,7 @@ private fun SettingsContent(
             )
         }
         if (only == null || only == SettingsTab.ABOUT) {
-            SettingsSectionTitle(SettingsTab.ABOUT.label)
+            SettingsSectionTitle(tr(SettingsTab.ABOUT.label))
             AboutSection(values = values, onOpenAbout = onOpenAbout)
         }
         Spacer(Modifier.heightIn(min = 8.dp))

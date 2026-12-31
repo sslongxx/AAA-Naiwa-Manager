@@ -1,5 +1,7 @@
 package com.lx.manager.ui.browser
 
+import com.lx.manager.core.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -109,7 +111,7 @@ internal fun TabStrip(
                         IconButton(onClick = { onClose(tab.id) }, modifier = Modifier.size(22.dp)) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_arke_close),
-                                contentDescription = "关闭标签页",
+                                contentDescription = tr("关闭标签页"),
                                 tint = c.muted,
                                 modifier = Modifier.size(10.dp),
                             )
@@ -120,7 +122,7 @@ internal fun TabStrip(
             IconButton(onClick = onAdd, modifier = Modifier.size(30.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arke_plus),
-                    contentDescription = "新建标签页",
+                    contentDescription = tr("新建标签页"),
                     tint = c.muted,
                     modifier = Modifier.size(15.dp),
                 )
@@ -129,7 +131,7 @@ internal fun TabStrip(
         IconButton(onClick = onToggleDual, modifier = Modifier.size(32.dp)) {
             Icon(
                 painter = painterResource(R.drawable.ic_arke_split),
-                contentDescription = if (dualMode) "退出双栏模式" else "双栏模式",
+                contentDescription = if (dualMode) tr("退出双栏模式") else tr("双栏模式"),
                 tint = if (dualMode) c.signal else c.muted,
                 modifier = Modifier.size(16.dp),
             )
@@ -164,7 +166,7 @@ internal fun PaneHeader(
                 state.selectedKeys.isNotEmpty() -> IconButton(onClick = onClearSelection, modifier = Modifier.size(30.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arke_close),
-                        contentDescription = "退出多选",
+                        contentDescription = tr("退出多选"),
                         tint = c.ink,
                         modifier = Modifier.size(15.dp),
                     )
@@ -173,7 +175,7 @@ internal fun PaneHeader(
                 state.canGoUp -> IconButton(onClick = onBack, modifier = Modifier.size(30.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arke_arrow_left),
-                        contentDescription = "返回上一级目录",
+                        contentDescription = tr("返回上一级目录"),
                         tint = if (active) c.ink else c.muted,
                         modifier = Modifier.size(17.dp),
                     )
@@ -207,7 +209,7 @@ internal fun PaneHeader(
             IconButton(onClick = onJump, modifier = Modifier.size(30.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arke_copy_path),
-                    contentDescription = "跳转路径",
+                    contentDescription = tr("跳转路径"),
                     modifier = Modifier.size(15.dp),
                     tint = c.muted,
                 )
@@ -253,24 +255,24 @@ internal fun PlacesSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "书签与最近",
+                    text = tr("书签与最近"),
                     style = MaterialTheme.typography.titleMedium,
                     color = c.ink,
                     modifier = Modifier.weight(1f),
                 )
                 ArkeTextButton(
-                    text = "添加当前文件夹",
+                    text = tr("添加当前文件夹"),
                     onClick = onAddCurrent,
                     enabled = canBookmarkCurrent,
                 )
             }
             LazyColumn(modifier = Modifier.heightIn(max = 460.dp)) {
                 item(key = "section:bookmarks") {
-                    SectionLabel("书签")
+                    SectionLabel(tr("书签"))
                 }
                 if (bookmarks.isEmpty()) {
                     item(key = "empty:bookmarks") {
-                        EmptyHint("还没有书签。点右上角「添加当前文件夹」，或进入常用文件夹后在书签面板里添加。")
+                        EmptyHint(tr("还没有书签。点右上角「添加当前文件夹」，或进入常用文件夹后在书签面板里添加。"))
                     }
                 }
                 items(bookmarks, key = { "b:${it.key}" }) { ref ->
@@ -280,7 +282,7 @@ internal fun PlacesSheet(
                         location = location,
                         leading = R.drawable.ic_arke_pin,
                         trailingIcon = R.drawable.ic_arke_close,
-                        trailingDesc = "移除书签",
+                        trailingDesc = tr("移除书签"),
                         onClick = { onOpen(ref) },
                         onTrailing = { onRemoveBookmark(ref.key) },
                     )
@@ -293,20 +295,20 @@ internal fun PlacesSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "最近",
+                            text = tr("最近"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                             color = c.muted,
                             modifier = Modifier.weight(1f),
                         )
                         if (recents.isNotEmpty()) {
-                            ArkeTextButton(text = "清空", onClick = onClearRecents)
+                            ArkeTextButton(text = tr("清空"), onClick = onClearRecents)
                         }
                     }
                 }
                 if (recents.isEmpty()) {
                     item(key = "empty:recents") {
-                        EmptyHint("还没有访问记录。")
+                        EmptyHint(tr("还没有访问记录。"))
                     }
                 }
                 items(recents, key = { "r:${it.key}" }) { ref ->
@@ -316,7 +318,7 @@ internal fun PlacesSheet(
                         location = location,
                         leading = R.drawable.ic_arke_history,
                         trailingIcon = R.drawable.ic_arke_pin,
-                        trailingDesc = "加入书签",
+                        trailingDesc = tr("加入书签"),
                         onClick = { onOpen(ref) },
                         onTrailing = { onPin(ref) },
                     )
@@ -430,11 +432,11 @@ internal fun PathJumpDialog(
 
     ArkeDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = "跳转路径",
+        title = tr("跳转路径"),
         buttons = {
-            ArkeTextButton(text = "取消", onClick = onDismiss, enabled = !busy)
+            ArkeTextButton(text = tr("取消"), onClick = onDismiss, enabled = !busy)
             ArkePrimaryButton(
-                text = if (busy) "跳转中…" else "跳转",
+                text = if (busy) tr("跳转中…") else tr("跳转"),
                 onClick = submit,
                 enabled = !busy && text.isNotBlank(),
             )
@@ -454,7 +456,7 @@ internal fun PathJumpDialog(
                 error = null
             },
             singleLine = true,
-            label = { Text("路径") },
+            label = { Text(tr("路径")) },
             isError = error != null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { submit() }),
@@ -468,7 +470,7 @@ internal fun PathJumpDialog(
             )
         }
         Text(
-            text = "支持 /storage/emulated/0/DCIM、内部存储/Download、应用专属目录/LX，或相对当前目录的 ../文件夹。",
+            text = tr("支持 /storage/emulated/0/DCIM、内部存储/Download、应用专属目录/LX，或相对当前目录的 ../文件夹。"),
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
         )

@@ -9,7 +9,7 @@
 
 AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器」）是桌面文件管理器 [Arke](https://github.com/Koimsurai/Arke) 的非官方 Android 移植版本。界面使用 Kotlin 与 Jetpack Compose 重写；排序、筛选、搜索、持久索引、压缩包处理、文本渲染、远程访问等核心能力复用上游 Rust crate（`arke-core`、`arke-formats`、`arke-remote`），由 `rust/arke-android-bridge` 以 JNI 形式链接到应用中。
 
-- 当前版本：**0.20.1**（versionCode 39）
+- 当前版本：**0.21.0**（versionCode 40）
 - 系统要求：Android 8.0（API 26）及以上
 - 处理器架构：arm64-v8a、x86_64
 - 安装包：[Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
@@ -24,7 +24,7 @@ AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器
 | 奶蛙版（抽象版） | AAA奶蛙管理器 | `com.lx.manager` | 奶蛙启动图标、内置默认背景图 |
 | 标准版（正经版） | LX管理器 | `com.lx.manager.standard` | 无默认背景、旧版橙红配色 `#C2410C` 与红色文件夹图标 |
 
-两个版本使用同一张签名证书，可同时安装、数据各自独立；每次发版同时提供两个 APK（`aaa-naiwa-manager-<版本>-release.apk` 与 `lx-manager-<版本>-release.apk`）。
+两个版本使用同一张签名证书，可同时安装、数据各自独立；每个版本再按 ABI 分包为 `arm64-v8a` 与 `x86_64` 两个 APK，因此每次发版提供四个安装包（`aaa-naiwa-manager-<版本>-arm64-v8a-release.apk`、`aaa-naiwa-manager-<版本>-x86_64-release.apk`、`lx-manager-<版本>-arm64-v8a-release.apk`、`lx-manager-<版本>-x86_64-release.apk`）。
 
 ## 目录
 
@@ -48,6 +48,7 @@ AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器
 - 收藏置顶：多选后点「置顶」，或在「更多」菜单里收藏当前文件夹；置顶项始终排在列表最前并带图钉（照片视图单独成组），「存储位置」首页显示「收藏置顶」快捷条，可一键打开或取消置顶。
 - 暂存架：跨目录收集待处理的文件与文件夹，不移动原文件；多选后点「暂存」，在「更多 → 暂存架」或工具栏里打开底部面板，可「复制到此 / 移动到此」、逐项移除或清空，点条目可直接定位。
 - 提供列表、网格、照片三种视图。照片视图按月分组并保持原始比例；列表和网格默认显示缩略图，可在设置关闭。
+- 文件夹大小可在设置 → 浏览 → 「显示文件夹大小」开启（默认关闭）：开启后列表 / 网格异步统计并显示文件夹总大小，按路径与修改时间缓存，网络位置不统计。
 - 每个文件夹独立记忆视图模式与排序方式，未单独设置的文件夹继承上级设置。
 - 支持书签、最近访问（最多 30 条）、隐藏文件开关与路径跳转。路径跳转接受绝对路径、`内部存储/…`、卷名、相对路径，以及 `sftp://`、`https://`、`http://`、`ftp://` 地址。
 - 标签页、每栏位置栈、选中项、双栏状态和隐藏文件开关会持续保存，进程被系统回收后可恢复。
@@ -58,7 +59,8 @@ AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器
 
 - 顶栏为 48dp 紧凑布局：单栏时左上角是「返回上一级」箭头（多选时变为关闭），中间是文件夹名称与路径两行小字，右侧是工具栏与「更多」；双栏时每栏头部自带返回键与名称路径，顶栏收为 40dp 只留工具栏。标签条与双栏标题条同步收紧高度。
 - 配色、字体规则、圆角与界面图标沿用原版 Arke：frame / paper / overlay 三层底色、强调色选中淡底、彩色文件类型图标与线框界面图标；设置内可选浅色 / 深色 / 深灰 / 跟随系统主题与 10 种强调色。应用启动图标与内置默认背景图为自备图片。
-- 背景图：默认使用内置背景图；也可在设置 → 外观里换成自己的图片（复制到应用私有目录，不上传），铺在文件列表区域并叠加纸色遮罩；遮罩分明显 / 适中 / 柔和三档，可随时更换或恢复默认。
+- 背景图：奶蛙版默认使用内置背景图，标准版默认无背景；两版都可在设置 → 外观里换成自己的图片（复制到应用私有目录，不上传），铺在文件列表区域并叠加纸色遮罩；遮罩分明显 / 适中 / 柔和三档，可随时更换 / 恢复默认。
+- 语言：设置 → 外观 → 语言可选跟随系统 / 简体中文 / English；英文为初步适配，覆盖主界面、设置、压缩、APK 预览与常用预览控件，部分深层面板仍为中文。
 - 界面字号提供小（85%）、标准（100%）、大（115%）、特大（130%）四档，只缩放文字并叠加在系统字体大小之上；列表密度提供紧凑 / 标准 / 舒适三档，调整列表行高、图标大小与网格列宽；列表与网格的缩略图可关闭，默认视图可选列表 / 网格 / 照片。
 - 顶栏工具栏可自定义：在设置 → 浏览 → 顶栏工具栏里勾选最多 4 个按钮（默认搜索、书签与最近、回到存储位置、刷新；可选新建文件夹、跳转路径、双栏模式、隐藏文件、排序、任务、回收站、设置）；「更多」始终保留，菜单包含新建标签页、新建文件夹、跳转路径、回到存储位置、添加书签、固定到桌面、刷新、双栏模式、关闭当前标签页、视图、显示隐藏文件、排序，以及任务 / 回收站 / 设置。
 - 默认视图、缩略图开关、平板默认双栏、工具栏按钮、全盘索引重建、授权文件夹（SAF）、网络位置管理与关于 / 更新说明收进设置页；显示隐藏文件在菜单与设置页两处都可切换。
@@ -74,7 +76,7 @@ AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器
 
 ### 文件操作
 
-- 支持新建文件夹、重命名、批量重命名（序号 / 查找替换，实时预览）、复制、移动、移入回收站、分享、用其他应用打开、属性查看（SHA-256、文件夹统计）以及压缩为 zip。
+- 支持新建文件夹、重命名、批量重命名（序号 / 查找替换，实时预览）、复制、移动、移入回收站、分享、用其他应用打开、属性查看（SHA-256、文件夹统计）以及压缩为 ZIP / 7Z / TAR / TAR.GZ / TAR.XZ / TAR.BZ2（ZIP 支持 AES-256 密码，ZIP / 7Z 支持分卷）。
 - 自建回收站支持还原、永久删除和清空。删除、重命名、新建、粘贴和压缩操作可撤销最近一次。
 - 复制、移动、删除、压缩和解压统一进入应用级串行任务队列，由 `dataSync` 前台服务保活；通知栏显示进度并支持取消，任务面板可查看进行中和最近的任务。
 - 遇到同名文件时逐项询问保留两者、覆盖或跳过，可勾选应用到后续所有冲突。
@@ -101,7 +103,8 @@ AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器
 | 图片 | 采样解码并处理 EXIF 方向，支持双指缩放、拖动和双击复位，底部显示尺寸与相机信息 |
 | RAW | 支持 CR2、CR3、NEF、ARW、DNG、ORF、RW2、RAF 等 20 种格式，显示内嵌 JPEG 预览与拍摄信息 |
 | SVG | 在禁用脚本的 WebView 中静态渲染 |
-| 音频 / 视频 | 系统 `VideoView` 自动播放；`MediaPlayer` 支持播放、暂停与进度控制 |
+| 音频 / 视频 | `MediaPlayer` + `TextureView` 内置播放：自动播放、播放 / 暂停、可拖动进度条、按比例居中；失败显示错误码 |
+| APK | 展示应用图标、名称、包名、版本、SDK、大小、签名 SHA-256、权限与组件；可调用系统安装器安装（首次需允许安装未知应用） |
 | 压缩包 | 支持逐层浏览、预览内部文件、整包解压与 zip 包内编辑，详见下文 |
 | PDF | 内置「轻阅版」阅读器（移植自 [sslongxx/qingyue](https://github.com/sslongxx/qingyue)，MIT），支持连续滚动、16%–400% 双指缩放、双击缩放、页面总览、跳页、书签、快速滚动条、三档夜间模式、适应宽度、锁定倍率与阅读常亮；可在设置中切回 Arke 原生逐页预览 |
 | 网络位置 | 远程文件按需下载到本机缓存（按大小与修改时间复用），再交给对应预览器；音视频、分享和「用其他应用打开」使用缓存副本的 FileProvider 地址 |
@@ -168,7 +171,7 @@ rust/arke-android-bridge/
   arke-core、arke-formats、arke-remote
 ```
 
-- Kotlin 与 Rust 之间通过 38 个 JNI 函数通信，返回 JSON 字符串；错误以稳定错误码和中文文案区分。
+- Kotlin 与 Rust 之间通过 41 个 JNI 函数通信，返回 JSON 字符串；错误以稳定错误码和中文文案区分。
 - 搜索采用快照轮询：Rust 后台线程遍历目录并写入快照，Kotlin 每 120 ms 读取一次，通过 `generation` 丢弃过期结果，避免在 JNI 回调线程中跨线程调用 Java。
 - 主题与图标依据上游 `crates/ui/assets`、`crates/ui/src/theme.rs`、`file_art.rs`、`crates/core/src/file_look.rs` 的设计规范转换而来（SVG 转为 Android VectorDrawable），未复制上游 Rust 界面源码。
 - 两个 ABI 的预编译库 `libarke_android.so` 已提交在 `app/src/main/jniLibs/`，仅构建 APK 时不需要安装 Rust 与 NDK。
@@ -185,8 +188,10 @@ rust/arke-android-bridge/
 
 ```bash
 ./gradlew :app:assembleNaiwaDebug :app:assembleStandardDebug
-# 产物：app/build/outputs/apk/naiwa/debug/app-naiwa-debug.apk
-#       app/build/outputs/apk/standard/debug/app-standard-debug.apk
+# 产物：app/build/outputs/apk/naiwa/debug/app-naiwa-arm64-v8a-debug.apk
+#       app/build/outputs/apk/naiwa/debug/app-naiwa-x86_64-debug.apk
+#       app/build/outputs/apk/standard/debug/app-standard-arm64-v8a-debug.apk
+#       app/build/outputs/apk/standard/debug/app-standard-x86_64-debug.apk
 ```
 
 ### 构建正式签名包
@@ -204,8 +209,10 @@ keyPassword=...
 
 ```bash
 ./gradlew :app:assembleNaiwaRelease :app:assembleStandardRelease
-# 产物：app/build/outputs/apk/naiwa/release/app-naiwa-release.apk（奶蛙版）
-#       app/build/outputs/apk/standard/release/app-standard-release.apk（标准版）
+# 产物：app/build/outputs/apk/naiwa/release/app-naiwa-arm64-v8a-release.apk（奶蛙版）
+#       app/build/outputs/apk/naiwa/release/app-naiwa-x86_64-release.apk
+#       app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release.apk（标准版）
+#       app/build/outputs/apk/standard/release/app-standard-x86_64-release.apk
 ```
 
 没有提供签名配置时，`assembleNaiwaRelease` / `assembleStandardRelease` 仍然可以完成编译，但产物为未签名包。正式密钥由项目维护者保管，当前密钥库使用 PKCS12、RSA 4096 位、别名 `Arke Android Key`，同一张证书同时输出 v1（JAR）+ v2 + v3 签名。调试签名与正式签名不同，已安装调试版的设备需要先卸载才能安装正式签名包。
@@ -225,15 +232,16 @@ export ANDROID_NDK_HOME=/path/to/android-ndk
 ### 单元测试
 
 ```bash
-./gradlew :app:testNaiwaDebugUnitTest :app:testStandardDebugUnitTest   # Kotlin 117 项 × 2 个版本
-cd rust && cargo test                # Rust 37 项（不依赖 Android）
+./gradlew :app:testNaiwaDebugUnitTest :app:testStandardDebugUnitTest   # Kotlin 120 项 × 2 个版本
+cd rust && cargo test                # Rust 43 项（不依赖 Android）
 ```
 
 ### 安装到设备
 
 ```bash
-adb install -r app/build/outputs/apk/standard/release/app-standard-release.apk
-# 奶蛙版：app/build/outputs/apk/naiwa/release/app-naiwa-release.apk
+adb install -r app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release.apk
+# 奶蛙版：app/build/outputs/apk/naiwa/release/app-naiwa-arm64-v8a-release.apk
+# x86_64 设备请把文件名中的 arm64-v8a 换成 x86_64
 ```
 
 ### 升级上游 Arke
@@ -247,7 +255,7 @@ adb install -r app/build/outputs/apk/standard/release/app-standard-release.apk
 | 最低系统版本 | Android 8.0（API 26） |
 | 目标系统版本 | Android 16（API 36） |
 | 应用包名 | `com.lx.manager`（奶蛙版）/ `com.lx.manager.standard`（标准版） |
-| 当前版本 | 0.20.1（versionCode 39） |
+| 当前版本 | 0.21.0（versionCode 40） |
 | 旧版升级 | 奶蛙版沿用 `com.lx.manager`，0.17.0 起的老用户可直接覆盖升级；标准版使用全新包名 `com.lx.manager.standard`，可作为独立应用与奶蛙版共存；0.16.1 及更早版本（`com.arke.android`）需先卸载 |
 | 支持架构 | arm64-v8a、x86_64 |
 
@@ -294,7 +302,7 @@ adb install -r app/build/outputs/apk/standard/release/app-standard-release.apk
 
 ### 压缩包
 
-- 创建压缩包仅支持 zip：按扩展名与样本试压自动选择存储或默认级别 DEFLATE，不能手动选择压缩级别，不支持加密与分卷创建；不支持 7z 与 tar 系列创建。
+- 压缩创建：支持 ZIP / 7Z / TAR / TAR.GZ / TAR.XZ / TAR.BZ2；ZIP 支持 AES-256 密码，ZIP / 7Z 支持分卷（`.001` 起）；7Z 创建不支持密码，TAR 系列不支持加密与分卷；不支持 RAR 创建、加密 RAR、RAR7 新算法与 zip 增量更新。
 - 不支持加密 RAR、RAR7 新压缩算法和部分 RAR4 VM 过滤器。
 - 包内编辑仅支持 zip，且为整包重写，大包耗时与临时空间翻倍；不支持 7z / tar / RAR 修改、包内文件编辑回写、任意路径移动、增量更新和编辑撤销。
 - 不支持压缩包内搜索、图片缩略图和勾选部分解压；解压遇到同名文件统一跳过，不提供覆盖或重命名选项。
@@ -330,6 +338,8 @@ adb install -r app/build/outputs/apk/standard/release/app-standard-release.apk
 
 | 文档 | 内容 |
 | --- | --- |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 完整功能使用指南（中文） |
+| [docs/USER_GUIDE.en.md](docs/USER_GUIDE.en.md) | Full user guide (English) |
 | [CHANGELOG.md](CHANGELOG.md) | 各版本新增、变更与限制 |
 | [NOTICE](NOTICE) | 上游 Arke 版权声明与修改说明 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方组件与开源许可清单 |

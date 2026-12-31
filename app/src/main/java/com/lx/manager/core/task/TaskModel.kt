@@ -59,7 +59,7 @@ sealed interface UndoOp {
     data class Rename(val nodeAfter: StorageNode, val oldName: String) : UndoOp
     data class CreateFolder(val node: StorageNode) : UndoOp
     data class Paste(val created: List<PasteCreated>, val move: Boolean) : UndoOp
-    data class Zip(val node: StorageNode) : UndoOp
+    data class Zip(val node: StorageNode, val extras: List<StorageNode> = emptyList()) : UndoOp
 }
 
 /** 任务完成时交回给界面的结果：提示文案、撤销凭据与需要清理的界面状态。 */
