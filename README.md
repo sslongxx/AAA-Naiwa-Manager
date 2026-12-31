@@ -9,7 +9,7 @@
 
 AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器」）是桌面文件管理器 [Arke](https://github.com/Koimsurai/Arke) 的非官方 Android 移植版本。界面使用 Kotlin 与 Jetpack Compose 重写；排序、筛选、搜索、持久索引、压缩包处理、文本渲染、远程访问等核心能力复用上游 Rust crate（`arke-core`、`arke-formats`、`arke-remote`），由 `rust/arke-android-bridge` 以 JNI 形式链接到应用中。
 
-- 当前版本：**0.21.1**（versionCode 41）
+- 当前版本：**0.21.2**（versionCode 42）
 - 系统要求：Android 8.0（API 26）及以上
 - 处理器架构：arm64-v8a、x86_64
 - 安装包：[Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
@@ -255,7 +255,7 @@ adb install -r app/build/outputs/apk/standard/release/app-standard-arm64-v8a-rel
 | 最低系统版本 | Android 8.0（API 26） |
 | 目标系统版本 | Android 16（API 36） |
 | 应用包名 | `com.lx.manager`（奶蛙版）/ `com.lx.manager.standard`（标准版） |
-| 当前版本 | 0.21.1（versionCode 41） |
+| 当前版本 | 0.21.2（versionCode 42） |
 | 旧版升级 | 奶蛙版沿用 `com.lx.manager`，0.17.0 起的老用户可直接覆盖升级；标准版使用全新包名 `com.lx.manager.standard`，可作为独立应用与奶蛙版共存；0.16.1 及更早版本（`com.arke.android`）需先卸载 |
 | 支持架构 | arm64-v8a、x86_64 |
 

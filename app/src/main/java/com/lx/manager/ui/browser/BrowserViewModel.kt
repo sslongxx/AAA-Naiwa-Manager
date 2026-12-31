@@ -129,11 +129,27 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     /** 首次启动时放一份示例 Markdown，用来验证 Rust 预览管线。 */
     private fun seedSamples(root: File) {
-        if (root.listFiles()?.isNotEmpty() == true) return
         runCatching {
+            root.mkdirs()
             val app = getApplication<Application>()
-            val bytes = app.assets.open("samples/欢迎使用.md").use { it.readBytes() }
-            File(root, "欢迎使用.md").writeBytes(bytes)
+            // 首次启动（应用专属目录为空）时放入欢迎示例，连同使用指南一起。
+            if (root.listFiles().isNullOrEmpty()) {
+                copyAsset(app, "samples/欢迎使用.md", File(root, "欢迎使用.md"))
+            }
+            // 使用指南与欢迎示例放在一起；升级上来的老用户目录已有文件，单独补写一次，
+            // 之后不再重复写入（用户删掉后不会自己回来）。
+            if (!settings.guideSeeded) {
+                copyAsset(app, "guide/guide_zh.md", File(root, "使用指南.md"))
+                copyAsset(app, "guide/guide_en.md", File(root, "User Guide.md"))
+                settings.guideSeeded = true
+            }
+        }
+    }
+
+    private fun copyAsset(app: Application, asset: String, target: File) {
+        if (target.exists()) return
+        app.assets.open(asset).use { input ->
+            target.outputStream().use { output -> input.copyTo(output) }
         }
     }
 

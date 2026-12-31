@@ -3,6 +3,15 @@
 本项目的显著变更记录在此文件中。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循语义化版本（`0.x` 阶段 API 与界面仍可能变化）。
 
+## [0.21.2] — 2026-12-31
+
+把使用指南随应用放到应用专属目录，并清理指南中的敏感信息。
+
+### 变更
+- **使用指南随机释放到应用专属目录**（`ui/browser/BrowserViewModel.kt`、`core/prefs/AppSettings.kt`）：启动时在应用专属目录 `LX/` 写入 `使用指南.md`（中文）与 `User Guide.md`（英文），和 `欢迎使用.md` 放在一起；首次启动与从旧版本升级都会补齐。用 `arke_settings` 的 `guide_seeded` 标记只写一次，用户删除后不会再次出现；已存在的同名文件不覆盖。
+- **去除指南中的内部信息**（`docs/USER_GUIDE.md`、`docs/USER_GUIDE.en.md`、应用内 `assets/guide/` 两份）：删除签名证书主题里的密钥标识（`CN=…`），改为中性的「两版共用同一签名证书，可互相覆盖安装」描述。
+- 欢迎示例补充了使用指南在应用专属目录中的位置说明；关于页、README、使用指南版本统一到 0.21.2（versionCode 42）。
+
 ## [0.21.1] — 2026-12-31
 
 修复 0.20.1 改为覆盖层预览后，Markdown 与 PDF 等预览页面无法正常滑动且明显卡顿的问题。

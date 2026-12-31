@@ -1,6 +1,6 @@
 # AAA Naiwa Manager / LX Manager User Guide
 
-> Applies to version **0.21.1** (versionCode 41) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
+> Applies to version **0.21.2** (versionCode 42) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
 >
 > This guide covers every feature in order from overview → daily use → advanced → rarely used. It applies to both editions.
 
@@ -20,7 +20,7 @@ Starting with 0.20.0, every release ships two installable editions with identica
 | Default accent | Amber orange `#C2410C` | Amber orange `#C2410C` (legacy palette) |
 | Updates | Updates in place over 0.17.0+ | Fresh ID; can be installed side by side with Naiwa, with separate data |
 
-Both editions share one signing certificate (`CN=Arke Android Key`). Each edition is split by ABI into `arm64-v8a` and `x86_64` APKs; most modern phones should install **arm64-v8a**, while emulators / x86 devices use `x86_64`.
+Both editions share the same signing certificate, so either one can be installed over the other. Each edition is split by ABI into `arm64-v8a` and `x86_64` APKs; most modern phones should install **arm64-v8a**, while emulators / x86 devices use `x86_64`.
 
 ### 1.2 First Launch
 

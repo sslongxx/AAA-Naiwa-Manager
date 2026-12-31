@@ -142,6 +142,13 @@ class AppSettings(context: Context) {
             sp.edit().putString(KEY_ACCENT, value).apply()
         }
 
+    /** 使用指南是否已写入应用专属目录（写入过一次后不再重复写入，用户删除也不会再加回来）。 */
+    var guideSeeded: Boolean
+        get() = sp.getBoolean(KEY_GUIDE_SEEDED, false)
+        set(value) {
+            sp.edit().putBoolean(KEY_GUIDE_SEEDED, value).apply()
+        }
+
     /** 界面语言（system / zh / en）；默认跟随系统语言。 */
     var language: String
         get() = sp.getString(KEY_LANGUAGE, AppLanguage.default.id) ?: AppLanguage.default.id
@@ -245,6 +252,7 @@ class AppSettings(context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_ACCENT = "accent"
         private const val KEY_LANGUAGE = "language"
+        private const val KEY_GUIDE_SEEDED = "guide_seeded"
         private const val KEY_UI_SCALE = "ui_scale"
         private const val KEY_LIST_DENSITY = "list_density"
         private const val KEY_SHOW_HIDDEN = "show_hidden"
