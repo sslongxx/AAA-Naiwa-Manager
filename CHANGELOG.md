@@ -11,6 +11,7 @@
 - **使用指南随机释放到应用专属目录**（`ui/browser/BrowserViewModel.kt`、`core/prefs/AppSettings.kt`）：启动时在应用专属目录 `LX/` 写入 `使用指南.md`（中文）与 `User Guide.md`（英文），和 `欢迎使用.md` 放在一起；首次启动与从旧版本升级都会补齐。用 `arke_settings` 的 `guide_seeded` 标记只写一次，用户删除后不会再次出现；已存在的同名文件不覆盖。
 - **去除指南中的内部信息**（`docs/USER_GUIDE.md`、`docs/USER_GUIDE.en.md`、应用内 `assets/guide/` 两份）：删除签名证书主题里的密钥标识（`CN=…`），改为中性的「两版共用同一签名证书，可互相覆盖安装」描述。
 - 欢迎示例补充了使用指南在应用专属目录中的位置说明；关于页、README、使用指南版本统一到 0.21.2（versionCode 42）。
+- **结构与文档整理**：README / README.en 技术架构区块更新为 `com.lx.manager` 包路径、补充 i18n / 压缩创建 / 背景图 / 置顶暂存架等模块，JNI 符号数更正为 41；`THIRD_PARTY_NOTICES.md` 的 PDF 阅读器路径同步为新包名；`docs/{mt-comparison,archive-comparison,ui-parity}.md` 基线刷新到 0.21.2，补记 0.20–0.21 的双版本、预览覆盖层修复、APK 预览、压缩创建与英文适配进展；使用指南补充应用专属目录内三份文件的说明；移除 `ApkPreview` 中弃用的 `LocalLifecycleOwner` 引用。
 
 ## [0.21.1] — 2026-12-31
 

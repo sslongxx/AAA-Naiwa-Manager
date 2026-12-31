@@ -132,38 +132,41 @@ AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器
 
 ### 系统集成
 
-- 其他应用分享文件、多文件或纯文本时可以选择 Arke，内容保存到 `下载/Arke`（未获得存储权限时保存到应用专属目录），并由任务中心处理。
+- 其他应用分享文件、多文件或纯文本时可以选择本应用，内容保存到 `下载/LX`（未获得存储权限时保存到应用专属目录），并由任务中心处理。
 - 可设为系统「打开方式」：支持预览的类型直接打开；不支持的类型中，`content://` 会保存到接收目录，`file://` 会定位到所在文件夹。
 - 可将本机文件夹固定为桌面快捷方式，点击后直接进入对应目录。
 
 ## 技术架构
 
 ```
-app/src/main/java/com/arke/android/
+app/src/main/java/com/lx/manager/
   MainActivity.kt            单 Activity：Intent 路由、权限复查、会话保存
   ui/                        界面层（Jetpack Compose）
-    browser/                 浏览页：标签 / 双栏、导航、选择、菜单、搜索、网络位置流程
-    preview/                 预览分派与文档、图片、音视频、RAW / SVG、压缩包预览
+    browser/                 浏览页：标签 / 双栏、导航、选择、菜单、搜索、暂存架、压缩对话框、网络位置流程
+    preview/                 预览分派：文本 / Markdown、Office、图片、RAW / SVG、音视频、EPUB、PDF、压缩包、APK
     preview/pdf/             轻阅版 PDF 阅读器
     editor/                  文本 / 代码编辑器、行号、语法高亮、查找替换
-    settings/ theme/ icons/  trash/ tasks/
+    settings/                设置页与内置使用指南
+    theme/ icons/ trash/ tasks/
   core/
-    storage/                 StorageNode（本地 / SAF / RemoteNode）、卷枚举与热插拔、回收站
+    storage/                 StorageNode（本地 / SAF / RemoteNode）、卷枚举与热插拔、回收站、NodeIo
     remote/                  网络位置 URL 工具、连接存储与 Keystore 加密、原生调用封装
-    files/                   文件名与类型、搜索词解析、批量重命名、ZipCreator、
-                             文本编解码、语法分词、查找替换、撤销重做
-    prefs/                   设置、每文件夹视图记忆、书签、最近访问、会话
-    index/ media/ intent/ task/  后台索引、缩略图、系统入口、任务中心
+    files/                   文件名与类型、搜索词解析、批量重命名、压缩创建（ArchiveCreator / ZipCreator）、
+                             文件夹统计、文本编解码、语法分词、查找替换、撤销重做
+    prefs/                   设置、语言、背景图、置顶与暂存架、每文件夹视图记忆、书签、最近访问、会话
+    index/ media/ intent/ task/  后台索引、缩略图与背景图、系统入口、任务中心
+    i18n/                    轻量中英文映射（tr）
   nativebridge/              ArkeNative（JNI 封装与 JSON 解析）、NativeModels
 
 rust/arke-android-bridge/
-  src/lib.rs                 JNI 导出（共 38 个符号）
+  src/lib.rs                 JNI 导出（共 41 个符号）
   src/catalog.rs             排序、筛选、搜索
   src/index.rs               全盘持久索引
-  src/preview.rs             文本 / 代码预览 HTML
+  src/preview.rs             文本 / 代码预览与 Markdown HTML
   src/editor.rs              编辑器语法高亮分词（UTF-16 下标）
   src/formats.rs             Office / EPUB 封面 / 压缩包目录 HTML / 图片信息 / RAW
   src/archive.rs             压缩包列目录、解压、单文件读取、zip 包内修改
+  src/archive_create.rs      压缩创建（ZIP / 7Z / TAR 系列、AES-256 加密、分卷）
   src/archive/extra.rs       tar.xz / bz2 / zst 与 RAR4 / RAR5 解码、分卷
   src/remote.rs              网络位置会话、WebDAV / FTP 传输、known_hosts、错误码
 

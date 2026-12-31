@@ -131,38 +131,41 @@ Both editions share the same signing certificate, can be installed side by side,
 
 ### System integration
 
-- Files, multiple files, or plain text shared from other apps can be sent to Arke and saved to `下载/Arke` (or the app-specific directory when storage permission is not granted) through the task center.
-- Arke can be chosen as an "Open with" target: supported types open directly in the viewer; for unsupported types, `content://` URIs are saved to the receive directory and `file://` URIs open the containing folder.
+- Files, multiple files, or plain text shared from other apps can be sent to this app and saved to `下载/LX` (or the app-specific directory when storage permission is not granted) through the task center.
+- The app can be chosen as an "Open with" target: supported types open directly in the viewer; for unsupported types, `content://` URIs are saved to the receive directory and `file://` URIs open the containing folder.
 - Local folders can be pinned as home screen shortcuts that open the folder directly.
 
 ## Architecture
 
 ```
-app/src/main/java/com/arke/android/
+app/src/main/java/com/lx/manager/
   MainActivity.kt            Single activity: intent routing, permission checks, session saving
   ui/                        Jetpack Compose UI
-    browser/                 Tabs / dual pane, navigation, selection, menus, search, remote flow
-    preview/                 Preview dispatch and document, image, media, RAW / SVG, archive views
+    browser/                 Tabs / dual pane, navigation, selection, menus, search, shelf, compress dialog, remote flow
+    preview/                 Preview dispatch: text / Markdown, Office, images, RAW / SVG, audio/video, EPUB, PDF, archives, APK
     preview/pdf/             Qingyue PDF reader
     editor/                  Text / code editor, line numbers, highlighting, find and replace
-    settings/ theme/ icons/ trash/ tasks/
+    settings/                Settings screen and built-in user guide
+    theme/ icons/ trash/ tasks/
   core/
-    storage/                 StorageNode (local / SAF / RemoteNode), volume hot-plug, trash
+    storage/                 StorageNode (local / SAF / RemoteNode), volume hot-plug, trash, NodeIo
     remote/                  Remote URL helpers, connection store and Keystore encryption, native wrapper
-    files/                   File names and types, search queries, batch rename, ZipCreator,
-                             text codec, syntax tokens, find / replace, undo / redo
-    prefs/                   Settings, per-folder view memory, bookmarks, recent, session
-    index/ media/ intent/ task/  Background index, thumbnails, system intents, task center
+    files/                   File names and types, search queries, batch rename, archive creation
+                             (ArchiveCreator / ZipCreator), folder sizes, text codec, syntax tokens, find / replace, undo / redo
+    prefs/                   Settings, language, wallpaper, pins and shelf, per-folder view memory, bookmarks, recent, session
+    index/ media/ intent/ task/  Background index, thumbnails and wallpaper, system intents, task center
+    i18n/                    Lightweight Chinese / English string map (tr)
   nativebridge/              ArkeNative (JNI wrapper and JSON parsing), NativeModels
 
 rust/arke-android-bridge/
-  src/lib.rs                 JNI exports (38 symbols in total)
+  src/lib.rs                 JNI exports (41 symbols in total)
   src/catalog.rs             Sorting, filtering, search
   src/index.rs               Persistent full-device index
-  src/preview.rs             Text / code preview HTML
+  src/preview.rs             Text / code preview and Markdown HTML
   src/editor.rs              Editor syntax highlighting (UTF-16 offsets)
   src/formats.rs             Office / EPUB cover / archive listing HTML / image info / RAW
   src/archive.rs             Archive listing, extraction, single-file reads, zip edits
+  src/archive_create.rs      Archive creation (ZIP / 7Z / TAR family, AES-256 encryption, split volumes)
   src/archive/extra.rs       tar.xz / bz2 / zst and RAR4 / RAR5 decoding, volumes
   src/remote.rs              Remote sessions, WebDAV / FTP transport, known_hosts, error codes
 
@@ -170,7 +173,7 @@ Upstream dependencies (cargo git, Arke v0.15.2 · a49b6f815aa33fb1c9ad2e3602560e
   arke-core, arke-formats, arke-remote
 ```
 
-- Kotlin and Rust communicate through 38 JNI functions that return JSON strings. Failures are reported with stable error codes and localized messages.
+- Kotlin and Rust communicate through 41 JNI functions that return JSON strings. Failures are reported with stable error codes and localized messages.
 - Search uses snapshot polling: a Rust background thread walks the tree and writes a snapshot, and Kotlin polls it every 120 ms, discarding stale results via a `generation` counter. This avoids calling Java from JNI callback threads.
 - Theme values and icons are derived from the upstream design specifications in `crates/ui/assets`, `crates/ui/src/theme.rs`, `file_art.rs`, and `crates/core/src/file_look.rs` (SVG converted to Android VectorDrawable). No upstream Rust UI source code is copied.
 - Prebuilt `libarke_android.so` binaries for both ABIs are committed under `app/src/main/jniLibs/`, so building the APK does not require Rust or the NDK.

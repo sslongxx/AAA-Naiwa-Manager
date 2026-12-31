@@ -21,7 +21,7 @@ AGPL-3.0 要求分发修改版本时保留版权声明、注明修改并附完�
 - 上游：<https://github.com/sslongxx/qingyue>
 - 版权：Copyright (c) 2026 sslongxx
 - 许可：MIT
-- 涉及文件：`app/src/main/java/com/arke/android/ui/preview/pdf/` 下的 `QingYuePdfView.kt`、`PdfZoomScrollView.kt`、`QingYuePdfOverviewView.kt`、`PdfOverviewSupport.kt`、`PdfFastScroll.kt`、`NightFilter.kt`、`PdfBookmarks.kt`、`QingYuePdfPrefs.kt`、`QingYuePdfReader.kt`
+- 涉及文件：`app/src/main/java/com/lx/manager/ui/preview/pdf/` 下的 `QingYuePdfView.kt`、`PdfZoomScrollView.kt`、`QingYuePdfOverviewView.kt`、`PdfOverviewSupport.kt`、`PdfFastScroll.kt`、`NightFilter.kt`、`PdfBookmarks.kt`、`QingYuePdfPrefs.kt`、`QingYuePdfReader.kt`
 
 AAA奶蛙管理器的「轻阅版」PDF 阅读器移植并改写了轻阅的阅读实现，涉及 `PdfPageView`、`ZoomScrollView`、`PageOverviewView`、`PageOverviewGeometry`、`PageOverviewPainter`、`ThumbCache`、`FastScrollGeometry`、`FastScrollPainter`、`NightFilter`、`RenderWindow`、`Bookmarks` 与 `QuickSteps` 等模块。自 0.9.0 起，Compose 界面外壳与原生绘制配色已改写为跟随 Arke 主题与强调色；手势、渲染和阅读逻辑仍来自轻阅。
 

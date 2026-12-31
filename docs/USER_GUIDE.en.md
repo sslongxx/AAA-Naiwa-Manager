@@ -24,7 +24,7 @@ Both editions share the same signing certificate, so either one can be installed
 
 ### 1.2 First Launch
 
-1. The **Storage** page lists internal storage, removable SD cards / USB drives, the app-specific folder (`LX`), and saved network locations.
+1. The **Storage** page lists internal storage, removable SD cards / USB drives, the app-specific folder (`LX`), and saved network locations. The app-specific folder ships with `欢迎使用.md` (welcome), `使用指南.md` (Chinese guide), and `User Guide.md` (this guide); they are written once on first launch or upgrade and are not restored after you delete them.
 2. On Android 11+, grant **All files access** in system settings to read and write internal storage and SD cards. A permission card appears at the top of the Storage page; tap **Grant access**, enable the switch, and come back.
 3. Without that permission, the app-specific folder and folders authorized through SAF are still usable.
 4. If the permission is revoked later, panes showing protected locations fall back to the Storage page, and invalid clipboard / preview state is cleared.
