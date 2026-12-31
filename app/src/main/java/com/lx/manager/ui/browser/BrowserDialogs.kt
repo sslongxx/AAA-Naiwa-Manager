@@ -192,7 +192,7 @@ internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
             modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("版本 0.21.3（${Branding.EDITION_LABEL}）", fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text("版本 0.21.4（${Branding.EDITION_LABEL}）", fontWeight = FontWeight.SemiBold, color = c.ink)
             Text(
                 text = nativeVersion,
                 style = MaterialTheme.typography.bodySmall,
@@ -200,7 +200,7 @@ internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
             )
             Text(
                 editionNote +
-                "0.21.3：按用户反馈——压缩包浏览页右下角新增「解压」浮动按钮（一键解压到压缩包所在目录）；压缩包内文件的菜单新增「用其他应用打开」；所有预览页顶栏新增「用其他应用打开」按钮（本机 / SAF / 网络位置 / 压缩包内文件均可交给外部应用）。\\n" +
+                "0.21.4：按用户反馈——压缩包浏览页右下角新增「解压」浮动按钮（一键解压到压缩包所在目录）；压缩包内文件的菜单新增「用其他应用打开」；所有预览页顶栏新增「用其他应用打开」按钮（本机 / SAF / 网络位置 / 压缩包内文件均可交给外部应用）。\\n" +
                 "0.21.2：使用指南随应用写入应用专属目录（中文「使用指南.md」、英文「User Guide.md」，与「欢迎使用.md」放在一起）；指南中不再出现签名证书的密钥标识等内部信息。\n" +
                 "0.21.1：修复 Markdown / PDF 预览在覆盖层下无法正常滑动且明显卡顿——覆盖层不再拦截触摸事件（此前会向 WebView / PDF 视图发送 ACTION_CANCEL），预览打开时下层浏览器挂起不绘制、不参与命中测试；WebView 仅在内容变化时重新加载。\n" +
                 "0.21.0：文件夹大小显示（默认关闭）；APK 预览与系统安装；压缩创建支持 ZIP / 7Z / TAR / TAR.GZ / TAR.XZ / TAR.BZ2，ZIP 支持 AES-256 加密，ZIP / 7Z 支持分卷创建并读取分卷；按 ABI 分包（arm64-v8a / x86_64）；设置新增语言切换与初步英文界面；新增独立的中英双语使用指南。\n" +
