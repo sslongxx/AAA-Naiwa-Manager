@@ -46,6 +46,8 @@ internal fun SelectionBar(
     onDelete: () -> Unit,
     onShare: () -> Unit,
     onCompress: () -> Unit,
+    canExtract: Boolean = false,
+    onExtract: () -> Unit = {},
     onProperties: () -> Unit,
     allPinned: Boolean,
     onTogglePin: () -> Unit,
@@ -73,6 +75,7 @@ internal fun SelectionBar(
                 SelectionAction(tr("重命名"), R.drawable.ic_arke_rename, onClick = onRename, modifier = Modifier.width(68.dp))
                 SelectionAction(tr("删除"), R.drawable.ic_arke_trash, danger = true, onClick = onDelete, modifier = Modifier.width(68.dp))
                 SelectionAction(tr("分享"), R.drawable.ic_arke_open_with, onClick = onShare, modifier = Modifier.width(68.dp))
+                SelectionAction(tr("解压"), R.drawable.ic_arke_restore, enabled = canExtract, onClick = onExtract, modifier = Modifier.width(68.dp))
                 SelectionAction(tr("压缩"), R.drawable.ic_arke_zip, onClick = onCompress, modifier = Modifier.width(68.dp))
                 SelectionAction(tr("属性"), R.drawable.ic_arke_info, enabled = singleSelected, onClick = onProperties, modifier = Modifier.width(68.dp))
             }

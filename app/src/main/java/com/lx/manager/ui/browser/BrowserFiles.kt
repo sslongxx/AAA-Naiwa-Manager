@@ -7,11 +7,15 @@ import com.lx.manager.core.files.RenamePlan
 import com.lx.manager.core.files.ArchiveCompressRequest
 import com.lx.manager.core.files.ArchiveCreator
 import com.lx.manager.core.storage.Entry
+import com.lx.manager.core.storage.LocalNode
 import com.lx.manager.core.storage.NodeIo
 import com.lx.manager.core.storage.RemoteNode
 import com.lx.manager.core.task.TaskFinished
 import com.lx.manager.core.task.TaskKind
 import com.lx.manager.core.task.TaskResult
+import com.lx.manager.core.task.TaskOperations
+import com.lx.manager.core.task.TaskCancelledException
+import com.lx.manager.core.storage.StorageNode
 import com.lx.manager.core.task.TaskSpec
 import com.lx.manager.core.task.UndoOp
 import java.io.IOException
@@ -172,6 +176,87 @@ internal fun BrowserViewModel.compressSelected(request: ArchiveCompressRequest) 
             TaskResult(
                 message = message,
                 undo = if (outcome.files.isNotEmpty()) UndoOp.Zip(outcome.files.first(), outcome.files.drop(1)) else null,
+                clearSelectionPaneId = paneId,
+            )
+        },
+    )
+}
+
+/**
+ * 批量解压选中的本机压缩包（多选栏「解压」）。
+ * 目标：当前目录（每包一个同名文件夹）/ 当前目录下的指定文件夹（flat）/ 另一栏当前目录；
+ * 「解压后删除源文件」= 解压成功后把源压缩包移入回收站。
+ */
+internal fun BrowserViewModel.extractSelected(
+    paneId: Int,
+    targets: List<Entry>,
+    options: ExtractOptions,
+) {
+    if (targets.isEmpty()) return
+    val folder = currentFolder(paneId)?.node as? LocalNode ?: return
+    val destParent: StorageNode = if (options.useOtherPane) {
+        val otherId = otherPaneOf(paneId)
+        val other = otherId?.let { currentFolder(it)?.node as? LocalNode }
+        if (other == null) {
+            _state.update { it.copy(message = "另一栏当前不在本机文件夹上，无法解压过去", canUndo = false) }
+            return
+        }
+        other
+    } else {
+        folder
+    }
+    val title = if (targets.size == 1) "解压「${targets.first().name}」" else "解压 ${targets.size} 个压缩包"
+    submitTask(
+        TaskSpec(
+            kind = TaskKind.EXTRACT,
+            title = title,
+        ) { ctx ->
+            var extractedFiles = 0
+            val okNames = mutableListOf<String>()
+            val failed = mutableListOf<String>()
+            for (entry in targets) {
+                try {
+                    val message = TaskOperations.extractOne(
+                        entry = entry,
+                        destParent = destParent,
+                        destFolderName = if (options.useCustomFolder && !options.useOtherPane) options.folderName else null,
+                        flat = options.useCustomFolder && !options.useOtherPane,
+                        password = null,
+                        ctx = ctx,
+                    )
+                    okNames += entry.name
+                    extractedFiles += message.substringAfter("已解压 ").substringBefore(" 个文件").toIntOrNull() ?: 0
+                } catch (e: TaskCancelledException) {
+                    throw e
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed += "${entry.name}：${e.message ?: "解压失败"}"
+                }
+            }
+            if (okNames.isEmpty()) {
+                throw IOException(failed.firstOrNull() ?: "解压失败")
+            }
+            if (options.moveToTrashAfter && failed.isEmpty()) {
+                val outcome = repo.moveToTrash(targets, onProgress = { progress ->
+                    ctx.detail(progress)
+                })
+                if (outcome.moved > 0) ctx.detail("源压缩包已移入回收站")
+            }
+            val message = buildString {
+                append("已解压 ")
+                append(extractedFiles)
+                append(" 个文件")
+                if (okNames.size == 1) append("（${okNames.first()}）") else append("（${okNames.size} 个压缩包）")
+                if (options.moveToTrashAfter && failed.isEmpty()) append("，源文件已移入回收站")
+                if (failed.isNotEmpty()) {
+                    append("；${failed.size} 个失败：")
+                    append(failed.take(3).joinToString("；"))
+                    if (failed.size > 3) append(" 等")
+                }
+            }
+            TaskResult(
+                message = message,
                 clearSelectionPaneId = paneId,
             )
         },

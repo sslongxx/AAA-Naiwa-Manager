@@ -64,6 +64,8 @@ import androidx.core.content.FileProvider
 import com.lx.manager.R
 import com.lx.manager.core.prefs.ToolbarAction
 import com.lx.manager.core.prefs.WallpaperScrim
+import com.lx.manager.core.files.FileKind
+import com.lx.manager.core.files.fileKindOf
 import com.lx.manager.core.storage.AllFilesAccess
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.LocalNode
@@ -118,6 +120,7 @@ fun BrowserScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var showNewFolder by remember { mutableStateOf(false) }
     var showCompress by remember { mutableStateOf(false) }
+    var showExtractOptions by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Entry?>(null) }
     var batchTargets by remember { mutableStateOf<BatchTargets?>(null) }
     var propertiesTarget by remember { mutableStateOf<Entry?>(null) }
@@ -130,6 +133,10 @@ fun BrowserScreen(
     val canAdvancedCompress = selectedEntries.isNotEmpty() &&
         selectedEntries.all { it.node is LocalNode } &&
         viewModel.currentFolder(activePaneId)?.node is LocalNode
+    val canExtractArchives = selectedEntries.isNotEmpty() &&
+        selectedEntries.all { fileKindOf(it.name) == FileKind.ARCHIVE && it.node is LocalNode }
+    val otherPaneIsLocal = ui.dualMode && viewModel.otherPaneOf(activePaneId)
+        ?.let { viewModel.currentFolder(it)?.node is LocalNode } == true
     val compressBaseName = remember(selectedEntries, activeState.placeName) {
         if (selectedEntries.size == 1) {
             val name = selectedEntries.first().name
@@ -438,6 +445,8 @@ fun BrowserScreen(
                     onDelete = { confirmDelete = true },
                     onShare = { shareEntries(selectedEntries) },
                     onCompress = { showCompress = true },
+                    canExtract = canExtractArchives,
+                    onExtract = { showExtractOptions = true },
                     onProperties = { propertiesTarget = selectedEntries.firstOrNull() },
                     allPinned = selectedAllPinned,
                     onTogglePin = { viewModel.togglePinSelected(activePaneId) },
@@ -623,6 +632,20 @@ fun BrowserScreen(
             onConfirm = { request ->
                 showCompress = false
                 viewModel.compressSelected(request)
+            },
+        )
+    }
+
+    if (showExtractOptions) {
+        ExtractOptionsDialog(
+            defaultFolderName = selectedEntries.firstOrNull()?.name?.substringBeforeLast('.')
+                ?.takeIf { it.isNotBlank() } ?: "已解压",
+            archiveCount = selectedEntries.size,
+            hasOtherPane = otherPaneIsLocal,
+            onDismiss = { showExtractOptions = false },
+            onConfirm = { options ->
+                showExtractOptions = false
+                viewModel.extractSelected(activePaneId, selectedEntries, options)
             },
         )
     }

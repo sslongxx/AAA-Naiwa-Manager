@@ -43,11 +43,30 @@ object TaskOperations {
         destParent: StorageNode?,
         password: String?,
         ctx: TaskScope,
-    ): TaskResult {
+    ): TaskResult = TaskResult(message = extractOne(entry, destParent, destFolderName = null, flat = false, password = password, ctx = ctx))
+
+    /**
+     * 解压单个压缩包（供整包解压与多选批量解压共用）。
+     * [destFolderName] + [flat]：解到 destParent 下名为 destFolderName 的文件夹内，不再额外套「包名」层；
+     * 否则保持原行为：在 destParent 下新建「包名」文件夹后解压。
+     * 返回结果消息；失败抛 IOException / TaskCancelledException。
+     */
+    internal suspend fun extractOne(
+        entry: Entry,
+        destParent: StorageNode?,
+        destFolderName: String?,
+        flat: Boolean,
+        password: String?,
+        ctx: TaskScope,
+    ): String {
         val localFile = (entry.node as? LocalNode)?.file
             ?: throw IOException("只能解压本机文件")
         val parent = destParent ?: entry.node.parent() ?: throw IOException("找不到压缩包所在文件夹")
-        val folderName = NodeIo.uniqueName(parent, FileNames.archiveFolderName(entry.name))
+        val folderName = if (flat && !destFolderName.isNullOrBlank()) {
+            NodeIo.uniqueName(parent, destFolderName)
+        } else {
+            NodeIo.uniqueName(parent, FileNames.archiveFolderName(entry.name))
+        }
         val destNode = parent.createDirectory(folderName)
         val destFile = (destNode as? LocalNode)?.file
         if (destFile == null) {
@@ -73,12 +92,11 @@ object TaskOperations {
                         )
                     }
                     ctx.detail("已解压 ${status.files} 个文件")
-                    val message = buildString {
+                    return buildString {
                         append("已解压 ${status.files} 个文件到「$folderName」")
                         if (status.skippedExisting > 0) append("，跳过已存在 ${status.skippedExisting} 项")
                         if (status.skippedUnsafe > 0) append("，跳过不安全/不支持 ${status.skippedUnsafe} 项")
                     }
-                    return TaskResult(message = message)
                 }
                 ctx.bytes(status.done, if (status.total > 0) status.total else null)
             }
