@@ -24,7 +24,7 @@ object ArkeNative {
             runCatching { nativePreviewMarkdown(name, bytes) }
                 .getOrElse { fallbackError("原生预览失败：${it.message ?: it.javaClass.simpleName}") }
         } else {
-            fallbackError("当前设备 ABI 未包含原生库（毛坯版只编了 arm64-v8a 与 x86_64）")
+            fallbackError("当前设备 ABI 未包含原生库（仅包含 arm64-v8a 与 x86_64）")
         }
 
     /** docx / xlsx / pptx → 整页 HTML（走 arke-formats::office）。 */

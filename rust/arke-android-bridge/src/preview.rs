@@ -10,7 +10,7 @@ use arke_formats::highlight::{self, Token, lang_for};
 use arke_formats::markdown::{self, Align, Block, Inline, Item};
 use arke_formats::text::decode_text;
 
-const BRIDGE_LABEL: &str = concat!("Arke Android 毛坯 ", env!("CARGO_PKG_VERSION"));
+const BRIDGE_LABEL: &str = concat!("AAA奶蛙管理器 内核 ", env!("CARGO_PKG_VERSION"));
 
 /// arke-formats 不认识系统旧代码页；Android 上先按 UTF-8 有损解码兜底。
 fn legacy_decode(bytes: &[u8]) -> String {
@@ -28,7 +28,7 @@ pub fn markdown_to_html(name: &str, bytes: &[u8]) -> String {
             (blocks, Some(encoding.label()))
         }
         None => (
-            "<div class=\"notice\">这个文件看起来是二进制内容，当前毛坯版只预览文本。</div>"
+            "<div class=\"notice\">这个文件看起来是二进制内容，当前版本只预览文本。</div>"
                 .to_owned(),
             None,
         ),
@@ -55,7 +55,7 @@ pub fn code_to_html(name: &str, bytes: &[u8]) -> String {
             (html, Some(encoding.label()))
         }
         None => (
-            "<div class=\"notice\">这个文件看起来是二进制内容，当前毛坯版只预览文本。</div>"
+            "<div class=\"notice\">这个文件看起来是二进制内容，当前版本只预览文本。</div>"
                 .to_owned(),
             None,
         ),
@@ -380,7 +380,21 @@ mod tests {
         assert!(html.contains("<pre><code class=\"language-rust\">"));
         assert!(html.contains("<blockquote>"));
         assert!(html.contains("<hr>"));
-        assert!(html.contains("UTF-8 · Arke Android 毛坯"));
+        assert!(html.contains("UTF-8 · AAA奶蛙管理器 内核"));
+    }
+
+    #[test]
+    fn renders_long_markdown_to_the_end() {
+        // 上游 v0.15.2 修复了长 Markdown 只渲染开头的问题；这里确认桥接层拿到的是全文。
+        let mut md = String::from("# 长文档\n\n");
+        for i in 0..3000 {
+            md.push_str(&format!("- 第 {i} 项：用来把 Markdown 撑长，验证预览不会截断。\n"));
+        }
+        md.push_str("\nTAIL-MARKDOWN-OK\n");
+        let html = markdown_to_html("long.md", md.as_bytes());
+        assert!(html.contains("长文档"), "缺少开头标题");
+        assert!(html.contains("TAIL-MARKDOWN-OK"), "长 Markdown 预览被截断（HTML 长度 {}）", html.len());
+        assert!(html.contains("第 2999 项"), "末尾条目应完整渲染");
     }
 
     #[test]

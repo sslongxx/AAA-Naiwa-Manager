@@ -24,7 +24,8 @@
 
 ### 构建与验证
 - Rust 单测 36 项通过；`arm64-v8a` / `x86_64` 两份 `libarke_android.so` 均导出 38 个 `com.lx.manager` 前缀 JNI 符号，0 个旧符号。
-- 版本号 `0.19.0`（versionCode 37）；Kotlin 单测 117 项通过。
+- 欢迎示例 `欢迎使用.md` 扩充为完整使用指南（首次启动 / 浏览 / 选择与操作 / 置顶与暂存架 / 搜索 / 预览与编辑 / 压缩包 / 网络位置 / 外观 / 数据与限制）；预览页与关于页中残留的「Arke Android 毛坯」旧称谓替换为「AAA奶蛙管理器 内核」。
+- 新增 `renders_long_markdown_to_the_end` 测试确认长 Markdown 通过桥接层完整渲染；`maps_errors_to_stable_codes` 补充 `old_host_key` 断言。Rust 单测 37 项、Kotlin 单测 117 项通过。
 
 ## [0.18.3] — 2026-12-26
 

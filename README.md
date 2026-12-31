@@ -215,7 +215,7 @@ export ANDROID_NDK_HOME=/path/to/android-ndk
 
 ```bash
 ./gradlew :app:testDebugUnitTest     # Kotlin 117 项
-cd rust && cargo test                # Rust 36 项（不依赖 Android）
+cd rust && cargo test                # Rust 37 项（不依赖 Android）
 ```
 
 ### 安装到设备

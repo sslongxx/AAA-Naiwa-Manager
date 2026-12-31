@@ -215,7 +215,7 @@ The output replaces `app/src/main/jniLibs/{arm64-v8a,x86_64}/libarke_android.so`
 
 ```bash
 ./gradlew :app:testDebugUnitTest     # 117 Kotlin tests
-cd rust && cargo test                # 36 Rust tests (no Android dependency)
+cd rust && cargo test                # 37 Rust tests (no Android dependency)
 ```
 
 ### Installing on a device

@@ -116,7 +116,7 @@ pub extern "system" fn Java_com_lx_manager_nativebridge_ArkeNative_nativeVersion
     let rev = ARKE_REV.get(..8).unwrap_or(ARKE_REV);
     new_jstring(
         &mut env,
-        format!("Arke Android 毛坯 {BRIDGE_VERSION} · arke-formats @ {rev}"),
+        format!("AAA奶蛙管理器 内核 {BRIDGE_VERSION} · 上游 Arke @ {rev}"),
     )
 }
 
