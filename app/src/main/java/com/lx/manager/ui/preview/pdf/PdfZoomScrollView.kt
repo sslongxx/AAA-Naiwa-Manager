@@ -233,7 +233,9 @@ abstract class PdfZoomScrollView @JvmOverloads constructor(
     }
 
     fun setFastBarInset(px: Int) {
-        fastBarInset = maxOf(0, px)
+        val value = maxOf(0, px)
+        if (value == fastBarInset) return
+        fastBarInset = value
         invalidateFastBar()
     }
 

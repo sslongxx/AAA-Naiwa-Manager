@@ -260,10 +260,21 @@ internal fun HtmlWebView(html: String, modifier: Modifier = Modifier) {
                 settings.displayZoomControls = false
                 settings.loadWithOverviewMode = true
                 isVerticalScrollBarEnabled = false
+                tag = html
+                loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
             }
         },
         update = { webView ->
-            webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+            // 只有 html 真的变化时才重新加载：否则每次重组都会重载整页，
+            // 导致滚动位置被重置、页面持续重排而卡顿。
+            if (webView.tag != html) {
+                webView.tag = html
+                webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+            }
+        },
+        onRelease = { webView ->
+            webView.stopLoading()
+            webView.destroy()
         },
     )
 }

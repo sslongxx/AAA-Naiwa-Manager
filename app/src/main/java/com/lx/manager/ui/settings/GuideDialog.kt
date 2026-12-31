@@ -85,11 +85,15 @@ internal fun GuideDialog(onDismiss: () -> Unit) {
                                     settings.domStorageEnabled = false
                                     settings.builtInZoomControls = true
                                     settings.displayZoomControls = false
+                                    tag = page
                                     loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
                                 }
                             },
                             update = { webView ->
-                                webView.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
+                                if (webView.tag != page) {
+                                    webView.tag = page
+                                    webView.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
+                                }
                             },
                         )
                     }

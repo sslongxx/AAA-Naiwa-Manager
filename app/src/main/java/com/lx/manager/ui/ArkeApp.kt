@@ -16,8 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lx.manager.core.prefs.AppSettings
@@ -305,16 +304,23 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
                 else -> {
                     // 浏览器始终留在组合树里；预览 / 编辑器以覆盖层显示，
                     // 关闭后列表的滚动位置、展开状态与选择上下文都不会被重置。
-                    BrowserScreen(
-                        viewModel = viewModel,
-                        wallpaperPath = wallpaperPath,
-                        wallpaperScrim = wallpaperScrim,
-                        onPreview = { previewEntry = it },
-                        onOpenTrash = { showTrash = true },
-                        onOpenSettings = { showSettings = true },
-                        onOpenTasks = { showTasks = true },
-                        onRequestRemote = { showRemotes = true },
-                    )
+                    // 覆盖层显示期间把浏览器挂起（保留状态但不绘制、不参与命中测试），
+                    // 避免它继续被重绘拖慢 WebView / PDF，也避免 AndroidView 与下层抢事件。
+                    val overlayVisible = entry != null || editing != null
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier.suspendWhen(overlayVisible)) {
+                            BrowserScreen(
+                                viewModel = viewModel,
+                                wallpaperPath = wallpaperPath,
+                                wallpaperScrim = wallpaperScrim,
+                                onPreview = { previewEntry = it },
+                                onOpenTrash = { showTrash = true },
+                                onOpenSettings = { showSettings = true },
+                                onOpenTasks = { showTasks = true },
+                                onRequestRemote = { showRemotes = true },
+                            )
+                        }
+                    }
                     when {
                         editing != null -> ModalLayer {
                             EditorScreen(
@@ -407,21 +413,32 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
     }
 }
 
-/** 全屏覆盖层：拦截所有触摸，避免点透到下层浏览器；下层保持组合以保留滚动位置。 */
+/**
+ * 全屏覆盖层。下层浏览器此时已被 [suspendWhen] 挂起（不参与命中测试），
+ * 所以这里不再需要消费指针事件——此前的 Final-pass 消费会在同层命中测试里
+ * 让 AndroidView（WebView / PDF）收到 ACTION_CANCEL，导致触摸滚动失效。
+ */
 @Composable
 private fun ModalLayer(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Arke.colors.ground)
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(PointerEventPass.Final).changes.forEach { it.consume() }
-                    }
-                }
-            },
+            .background(Arke.colors.ground),
     ) {
         content()
     }
 }
+
+/**
+ * 覆盖层打开时挂起下层内容：保留组合与布局状态（滚动位置、展开状态都在），
+ * 但不放置子节点，因此不绘制、不参与命中测试、不抢触摸事件。
+ */
+private fun Modifier.suspendWhen(hidden: Boolean): Modifier =
+    if (!hidden) {
+        this
+    } else {
+        this.layout { measurable, constraints ->
+            measurable.measure(constraints)
+            layout(0, 0) {}
+        }
+    }

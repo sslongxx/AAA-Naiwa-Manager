@@ -3,6 +3,17 @@
 本项目的显著变更记录在此文件中。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循语义化版本（`0.x` 阶段 API 与界面仍可能变化）。
 
+## [0.21.1] — 2026-12-31
+
+修复 0.20.1 改为覆盖层预览后，Markdown 与 PDF 等预览页面无法正常滑动且明显卡顿的问题。
+
+### 修复
+- **覆盖层不再拦截触摸**（`ui/ArkeApp.kt`）：`ModalLayer` 原先在 `PointerEventPass.Final` 无条件 `consume()` 所有指针事件；AndroidView（WebView、PDF 视图）的互操作过滤器在同一 pass 看到事件已被消费，会向内嵌视图发送 `ACTION_CANCEL`，滚动刚起步就被取消，表现为「滑不动、很卡」。现已移除该触摸消费。
+- **预览打开时挂起下层浏览器**（`ui/ArkeApp.kt`）：不再只靠触摸消费挡住下层，而是用 `Modifier.layout` 把浏览器置为「已测量但不放置」：保留组合与列表滚动状态，但不绘制、不参与命中测试，避免下层列表在预览滚动时持续重绘拖慢 GPU，也防止 AndroidView 因 `shareWithSiblings` 把触摸传递给下层。
+- **WebView 不再在每次重组时重载**（`ui/preview/PreviewScreen.kt`、`ui/settings/GuideDialog.kt`）：`AndroidView.update` 改为仅当 HTML 内容变化（对比 `tag`）时才 `loadDataWithBaseURL`，并在 `onRelease` 中停止加载与销毁 WebView；此前任何状态更新都会重载整页，导致滚动位置回到顶部并反复重排。
+- **PDF 视图减少无谓重绘**（`ui/preview/pdf/PdfZoomScrollView.kt`）：`setFastBarInset` 改为幂等，值未变时不 `invalidate`。
+- 版本号 `0.21.1`（versionCode 41）；功能与 0.21.0 相同。
+
 ## [0.21.0] — 2026-12-31
 
 功能扩展版：文件夹大小显示、APK 查看与安装、压缩创建/解析深化（多格式、加密、分卷）、ABI 分包、初步英文界面与独立中英使用指南。
