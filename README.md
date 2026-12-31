@@ -1,18 +1,18 @@
 # AAA奶蛙管理器
 
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-c2410c)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/sslongxx/LxManager)](https://github.com/sslongxx/LxManager/releases)
-[![CI](https://github.com/sslongxx/LxManager/actions/workflows/ci.yml/badge.svg)](https://github.com/sslongxx/LxManager/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/sslongxx/AAA-Naiwa-Manager)](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
+[![CI](https://github.com/sslongxx/AAA-Naiwa-Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/sslongxx/AAA-Naiwa-Manager/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3ddc84)](https://developer.android.com)
 
 简体中文 | [English](README.en.md)
 
-AAA奶蛙管理器（仓库 `LxManager`，曾用名「LX管理器」）是桌面文件管理器 [Arke](https://github.com/Koimsurai/Arke) 的非官方 Android 移植版本。界面使用 Kotlin 与 Jetpack Compose 重写；排序、筛选、搜索、持久索引、压缩包处理、文本渲染、远程访问等核心能力复用上游 Rust crate（`arke-core`、`arke-formats`、`arke-remote`），由 `rust/arke-android-bridge` 以 JNI 形式链接到应用中。
+AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器」）是桌面文件管理器 [Arke](https://github.com/Koimsurai/Arke) 的非官方 Android 移植版本。界面使用 Kotlin 与 Jetpack Compose 重写；排序、筛选、搜索、持久索引、压缩包处理、文本渲染、远程访问等核心能力复用上游 Rust crate（`arke-core`、`arke-formats`、`arke-remote`），由 `rust/arke-android-bridge` 以 JNI 形式链接到应用中。
 
 - 当前版本：**0.19.0**（versionCode 37）
 - 系统要求：Android 8.0（API 26）及以上
 - 处理器架构：arm64-v8a、x86_64
-- 安装包：[Releases](https://github.com/sslongxx/LxManager/releases)
+- 安装包：[Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
 - 许可协议：AGPL-3.0-only
 
 本项目与 Arke 官方无关，是社区维护的非官方移植项目。

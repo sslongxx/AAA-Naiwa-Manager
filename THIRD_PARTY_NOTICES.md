@@ -122,4 +122,4 @@ Apache-2.0 全文：<https://www.apache.org/licenses/LICENSE-2.0>
 
 ## 联系
 
-如对许可或归属有疑问，请通过 GitHub Issue 联系维护者：<https://github.com/sslongxx/LxManager/issues>
+如对许可或归属有疑问，请通过 GitHub Issue 联系维护者：<https://github.com/sslongxx/AAA-Naiwa-Manager/issues>

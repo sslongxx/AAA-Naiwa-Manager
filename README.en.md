@@ -1,18 +1,18 @@
 # AAA Naiwa Manager
 
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-c2410c)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/sslongxx/LxManager)](https://github.com/sslongxx/LxManager/releases)
-[![CI](https://github.com/sslongxx/LxManager/actions/workflows/ci.yml/badge.svg)](https://github.com/sslongxx/LxManager/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/sslongxx/AAA-Naiwa-Manager)](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
+[![CI](https://github.com/sslongxx/AAA-Naiwa-Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/sslongxx/AAA-Naiwa-Manager/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3ddc84)](https://developer.android.com)
 
 [简体中文](README.md) | English
 
-AAA Naiwa Manager (repository `LxManager`; Chinese name 「AAA奶蛙管理器」, formerly 「LX管理器」) is an unofficial Android port of the desktop file manager [Arke](https://github.com/Koimsurai/Arke). The interface is written in Kotlin with Jetpack Compose. Core capabilities — sorting, filtering, search, persistent indexing, archive handling, text rendering, and remote access — are reused from the upstream Rust crates (`arke-core`, `arke-formats`, `arke-remote`) and linked into the app through a JNI bridge in `rust/arke-android-bridge`.
+AAA Naiwa Manager (repository `AAA-Naiwa-Manager`; Chinese name 「AAA奶蛙管理器」, formerly 「LX管理器」) is an unofficial Android port of the desktop file manager [Arke](https://github.com/Koimsurai/Arke). The interface is written in Kotlin with Jetpack Compose. Core capabilities — sorting, filtering, search, persistent indexing, archive handling, text rendering, and remote access — are reused from the upstream Rust crates (`arke-core`, `arke-formats`, `arke-remote`) and linked into the app through a JNI bridge in `rust/arke-android-bridge`.
 
 - Current version: **0.19.0** (versionCode 37)
 - Minimum system version: Android 8.0 (API 26)
 - Architectures: arm64-v8a, x86_64
-- Downloads: [Releases](https://github.com/sslongxx/LxManager/releases)
+- Downloads: [Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
 - License: AGPL-3.0-only
 
 This project is not affiliated with the upstream Arke project and is maintained independently as a community port.

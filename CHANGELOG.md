@@ -581,13 +581,13 @@ P2 体验项：深灰主题、自定义背景图、收藏置顶与跨目录暂�
 
 ---
 
-[0.13.0]: https://github.com/sslongxx/LxManager/releases/tag/v0.13.0
-[0.12.0]: https://github.com/sslongxx/LxManager/releases/tag/v0.12.0
-[0.11.1]: https://github.com/sslongxx/LxManager/releases/tag/v0.11.1
-[0.11.0]: https://github.com/sslongxx/LxManager/releases/tag/v0.11.0
-[0.10.3]: https://github.com/sslongxx/LxManager/releases/tag/v0.10.3
-[0.10.2]: https://github.com/sslongxx/LxManager/releases/tag/v0.10.2
-[0.10.1]: https://github.com/sslongxx/LxManager/releases/tag/v0.10.1
-[0.10.0]: https://github.com/sslongxx/LxManager/releases/tag/v0.10.0
-[0.9.1]: https://github.com/sslongxx/LxManager/releases/tag/v0.9.1
-[0.9.0]: https://github.com/sslongxx/LxManager/releases/tag/v0.9.0
+[0.13.0]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.13.0
+[0.12.0]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.12.0
+[0.11.1]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.11.1
+[0.11.0]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.11.0
+[0.10.3]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.10.3
+[0.10.2]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.10.2
+[0.10.1]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.10.1
+[0.10.0]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.10.0
+[0.9.1]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.9.1
+[0.9.0]: https://github.com/sslongxx/AAA-Naiwa-Manager/releases/tag/v0.9.0
