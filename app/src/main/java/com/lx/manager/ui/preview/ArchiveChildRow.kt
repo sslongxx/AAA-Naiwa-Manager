@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lx.manager.R
+import com.lx.manager.core.i18n.tr
 import com.lx.manager.core.files.ArchiveChild
 import com.lx.manager.ui.icons.ArkeNameIcon
 import com.lx.manager.ui.theme.Arke
@@ -37,6 +38,7 @@ internal fun ArchiveChildRow(
     onMenuDismiss: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    onOpenExternal: () -> Unit,
 ) {
     val context = LocalContext.current
     val c = Arke.colors
@@ -72,7 +74,7 @@ internal fun ArchiveChildRow(
                 color = c.muted,
             )
         }
-        if (editable) {
+        if (editable || !child.isDir) {
             Box {
                 IconButton(onClick = onMenuOpen, modifier = Modifier.size(36.dp)) {
                     Icon(
@@ -83,8 +85,17 @@ internal fun ArchiveChildRow(
                     )
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = onMenuDismiss) {
-                    DropdownMenuItem(text = { Text("重命名") }, onClick = onRename)
-                    DropdownMenuItem(text = { Text("删除") }, onClick = onDelete)
+                    DropdownMenuItem(
+                        text = { Text(tr("用其他应用打开")) },
+                        onClick = {
+                            onMenuDismiss()
+                            onOpenExternal()
+                        },
+                    )
+                    if (editable) {
+                        DropdownMenuItem(text = { Text(tr("重命名")) }, onClick = onRename)
+                        DropdownMenuItem(text = { Text(tr("删除")) }, onClick = onDelete)
+                    }
                 }
             }
         }

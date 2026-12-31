@@ -85,7 +85,7 @@ data class SettingsValues(
     val remoteCount: Int = 0,
     val wallpaperPath: String? = null,
     val wallpaperScrim: WallpaperScrim = WallpaperScrim.default,
-    val versionName: String = "0.21.2",
+    val versionName: String = "0.21.3",
 )
 
 @Composable

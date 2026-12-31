@@ -2,6 +2,7 @@ package com.lx.manager.ui.preview
 
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.content.Intent
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lx.manager.R
+import com.lx.manager.core.i18n.tr
 import com.lx.manager.core.files.ArchiveChild
 import com.lx.manager.core.files.FileNames
 import com.lx.manager.core.files.archiveChildren
@@ -252,6 +254,72 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
             return
         }
         startExtractNow(destParent, null)
+    }
+
+    /** 把包内文件提取到缓存后交给外部应用打开（预览页里的「用其他应用打开」也走这条路）。 */
+    fun openChildWithExternal(child: ArchiveChild, pwd: String? = password) {
+        val archiveFile = currentArchiveFile()
+        if (archiveFile == null) {
+            scope.launch { snackbar.showSnackbar("无法打开压缩包") }
+            return
+        }
+        if (child.size > MAX_INNER_PREVIEW_BYTES) {
+            val size = Formatter.formatShortFileSize(context, child.size)
+            scope.launch { snackbar.showSnackbar("「${child.name}」太大（$size），请先解压后再打开") }
+            return
+        }
+        val current = listing
+        if (child.encrypted && current != null && !current.passwordSupported) {
+            scope.launch { snackbar.showSnackbar("这个文件已加密，当前格式暂不支持输入密码") }
+            return
+        }
+        if (child.encrypted && pwd == null) {
+            promptPassword("这个文件已加密，请输入压缩包密码", "") { next ->
+                scope.launch { openChildWithExternal(child, next) }
+            }
+            return
+        }
+        scope.launch {
+            innerBusy = child.name
+            val (result, dir) = extractInnerFile(archiveFile, child, pwd, context)
+            innerBusy = null
+            val filePath = result.file
+            if (!result.ok || filePath == null) {
+                runCatching { dir.deleteRecursively() }
+                if (result.errorCode == "wrong_password" || result.errorCode == "encrypted") {
+                    password = null
+                    val wrong = result.errorCode == "wrong_password"
+                    promptPassword(if (wrong) "密码不正确，请重试" else "这个文件已加密，请输入压缩包密码", "") { next ->
+                        scope.launch { openChildWithExternal(child, next) }
+                    }
+                } else {
+                    snackbar.showSnackbar("无法打开「${child.name}」：${result.error ?: "未知错误"}")
+                }
+                return@launch
+            }
+            if (pwd != null) password = pwd
+            runCatching { tempDir?.deleteRecursively() }
+            tempDir = dir
+            val file = File(filePath)
+            val uri = runCatching {
+                androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            }.getOrNull()
+            if (uri == null) {
+                snackbar.showSnackbar("无法生成文件链接")
+                return@launch
+            }
+            val ext = child.name.substringAfterLast('.', "").lowercase()
+            val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runCatching {
+                context.startActivity(Intent.createChooser(intent, tr("用其他应用打开")))
+            }.onFailure {
+                snackbar.showSnackbar("找不到能打开它的应用")
+            }
+        }
     }
 
     fun openChild(child: ArchiveChild, pwd: String? = password) {
@@ -470,6 +538,22 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
     Scaffold(
         containerColor = c.ground,
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            if (currentListing?.ok == true && localFile != null) {
+                androidx.compose.material3.ExtendedFloatingActionButton(
+                    onClick = { startExtract(null) },
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arke_restore),
+                            contentDescription = null,
+                            tint = Arke.colors.onSignal,
+                        )
+                    },
+                    text = { Text(tr("解压"), color = Arke.colors.onSignal) },
+                    containerColor = Arke.colors.signal,
+                )
+            }
+        },
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -507,7 +591,7 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                 },
                 actions = {
                     ArkeTextButton(
-                        text = "解压",
+                        text = tr("解压"),
                         onClick = { startExtract(null) },
                         enabled = currentListing?.ok == true,
                         modifier = Modifier.padding(end = 2.dp),
@@ -682,6 +766,7 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                                         rowMenuPath = null
                                         deleteChild = child
                                     },
+                                    onOpenExternal = { openChildWithExternal(child) },
                                 )
                             }
                         }

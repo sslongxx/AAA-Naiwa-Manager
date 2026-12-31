@@ -66,6 +66,7 @@ import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkePrimaryButton
 import java.io.ByteArrayOutputStream
 import java.util.Date
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -149,6 +150,13 @@ fun PreviewScreen(
                             )
                         }
                     }
+                    IconButton(onClick = { onOpenExternally(context, entry) }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arke_open_with),
+                            contentDescription = tr("用其他应用打开"),
+                            tint = c.ink,
+                        )
+                    }
                 },
             )
         },
@@ -207,6 +215,30 @@ fun PreviewScreen(
 
                 FileKind.UNKNOWN -> UnsupportedPreview(entry = entry)
             }
+        }
+    }
+}
+
+/** 预览页顶栏的「用其他应用打开」：本机 / SAF / 远程直接取地址，交给系统选择器。 */
+private fun onOpenExternally(context: android.content.Context, entry: Entry) {
+    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+        val uri = withContext(Dispatchers.IO) {
+            runCatching { entry.node.contentUri(context) }.getOrNull()
+        }
+        if (uri == null) {
+            android.widget.Toast.makeText(context, tr("无法生成文件链接"), android.widget.Toast.LENGTH_SHORT).show()
+            return@launch
+        }
+        val ext = extensionOf(entry.name)
+        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mime)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching {
+            context.startActivity(Intent.createChooser(intent, tr("用其他应用打开")))
+        }.onFailure {
+            android.widget.Toast.makeText(context, tr("找不到能打开它的应用"), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 }
