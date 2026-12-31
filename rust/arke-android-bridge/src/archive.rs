@@ -466,6 +466,7 @@ pub fn extract_start(archive_path: &str, dest_path: &str, password: Option<&str>
                     local_time: &|_| None,
                     password: password_owned.as_deref(),
                     workers: extract_workers(kind),
+                    taken: None,
                 };
                 archive::extract(
                     Path::new(&archive_owned),
@@ -570,6 +571,7 @@ pub fn extract_one_json(
         local_time: &|_| None,
         password,
         workers: 1,
+        taken: None,
     };
     let dest = PathBuf::from(dest_dir);
     if let Err(err) = std::fs::create_dir_all(&dest) {

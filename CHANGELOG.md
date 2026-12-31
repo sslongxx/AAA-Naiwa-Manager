@@ -3,6 +3,29 @@
 本项目的显著变更记录在此文件中。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循语义化版本（`0.x` 阶段 API 与界面仍可能变化）。
 
+## [0.19.0] — 2026-12-31
+
+升级上游 Arke 内核依赖：`5336b7c2`（0.14.0+3，2026-12-19）→ v0.15.2（`a49b6f81`，2026-12-28），并重编两个 ABI 的原生库。
+
+### 上游内核带来的修复
+- **搜索**：PDF 内容搜索补充读取字体的 ToUnicode 映射；内容搜索不再跳过大文本文件与长 PDF，并统计未搜索文件；「代码」类型筛选覆盖 notebook、项目文件、构建配置及更多脚本类型；搜索中不再因索引重建反复重来。
+- **预览**：长 Markdown 全文渲染不再截断；压缩包内长文本预览完整；JPEG XL 透明背景与 DNG 缩略图修复。RAW 内嵌预览现在可能是未压缩 TIFF，Android 端只解码 JPEG，TIFF 会在预览页提示无法解码。
+- **压缩包**：zip 加密包密码额外尝试系统代码页；RAR 损坏 / 缺文件报错更准确；解压与粘贴并发时的路径冲突修复；RAR 保护与校验错误区分。
+- **网络位置**：FTP 大目录完整列出、FTP 只读授权与时间解析修复；WebDAV 只补斜杠的重定向；SFTP 服务器只提供 RSA 主机密钥时给出明确结果；网络复制保留修改时间。
+- 桌面端 0.15 新增的标签、工作区、收藏夹分组等界面功能属于桌面应用层，不在本次依赖升级范围内，后续按移动端交互另行评估。
+
+### 桥接适配（`rust/arke-android-bridge`）
+- `archive.rs`：`ExtractOptions` 新增 `taken: None`（两处解压调用）。
+- `index.rs`：`IndexOptions` 补齐 `defaults`（Android 用空的 `DefaultExclusions`，不套用 Windows 系统目录规则）、`private_bytes`、`searches`。
+- `formats.rs`：`RawPreview.jpeg` → `picture`。
+- `remote.rs`：`download_file` 增加修改时间参数（传 `None`）；新增 `RemoteError::OldHostKey` 映射（提示「只支持已过时的 SHA-1 主机密钥」，错误码 `old_host_key`）。
+- `lib.rs`：`ARKE_REV` 更新为 `a49b6f81`。
+- **Android 编译兼容**：v0.15.2 的 `arke-core` 只在 `target_os = "linux"` 下声明 `libc`，而 Android 同属 unix，`vcs/sqlite.rs` 的 `dlopen` 分支会因缺少 `libc` 编译失败。`scripts/build-rust.sh` 在交叉编译前为本机 cargo 缓存中的固定提交 Cargo.toml 追加 `[target.'cfg(target_os = "android")'.dependencies] libc.workspace = true`（不改上游仓库，上游修复后可删）。
+
+### 构建与验证
+- Rust 单测 36 项通过；`arm64-v8a` / `x86_64` 两份 `libarke_android.so` 均导出 38 个 `com.lx.manager` 前缀 JNI 符号，0 个旧符号。
+- 版本号 `0.19.0`（versionCode 37）；Kotlin 单测 117 项通过。
+
 ## [0.18.3] — 2026-12-26
 
 发布包签名方案升级，功能与 0.18.2 相同。

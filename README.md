@@ -9,7 +9,7 @@
 
 AAA奶蛙管理器（仓库 `LxManager`，曾用名「LX管理器」）是桌面文件管理器 [Arke](https://github.com/Koimsurai/Arke) 的非官方 Android 移植版本。界面使用 Kotlin 与 Jetpack Compose 重写；排序、筛选、搜索、持久索引、压缩包处理、文本渲染、远程访问等核心能力复用上游 Rust crate（`arke-core`、`arke-formats`、`arke-remote`），由 `rust/arke-android-bridge` 以 JNI 形式链接到应用中。
 
-- 当前版本：**0.18.3**（versionCode 36）
+- 当前版本：**0.19.0**（versionCode 37）
 - 系统要求：Android 8.0（API 26）及以上
 - 处理器架构：arm64-v8a、x86_64
 - 安装包：[Releases](https://github.com/sslongxx/LxManager/releases)
@@ -155,7 +155,7 @@ rust/arke-android-bridge/
   src/archive/extra.rs       tar.xz / bz2 / zst 与 RAR4 / RAR5 解码、分卷
   src/remote.rs              网络位置会话、WebDAV / FTP 传输、known_hosts、错误码
 
-上游依赖（cargo git，固定 rev 5336b7c2c0c8b4e9ecea9019e949df6c61feb747）：
+上游依赖（cargo git，Arke v0.15.2 · a49b6f815aa33fb1c9ad2e3602560ee473d2afd4）：
   arke-core、arke-formats、arke-remote
 ```
 
@@ -235,7 +235,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 | 最低系统版本 | Android 8.0（API 26） |
 | 目标系统版本 | Android 16（API 36） |
 | 应用包名 | `com.lx.manager` |
-| 当前版本 | 0.18.3（versionCode 36） |
+| 当前版本 | 0.19.0（versionCode 37） |
 | 旧版升级 | 0.17.0 起包名改为 `com.lx.manager`，需先卸载 0.16.1 及更早版本；0.17.0 / 0.18.0 可直接覆盖安装 |
 | 支持架构 | arm64-v8a、x86_64 |
 

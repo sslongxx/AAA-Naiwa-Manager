@@ -6,7 +6,7 @@ AAA奶蛙管理器以 **AGPL-3.0-only** 分发，完整许可文本见仓库根�
 
 - 上游：<https://github.com/Koimsurai/Arke>
 - 版权：Copyright (C) 2026 Koimsurai 及 Arke 贡献者
-- 固定提交：`5336b7c2c0c8b4e9ecea9019e949df6c61feb747`（见 `rust/Cargo.toml`）
+- 固定版本：v0.15.2，提交 `a49b6f815aa33fb1c9ad2e3602560ee473d2afd4`（见 `rust/Cargo.toml`）
 - 许可：GNU Affero General Public License, version 3 only
 
 复用方式：

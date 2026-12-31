@@ -137,16 +137,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "arke-channel"
+version = "0.0.0"
+source = "git+https://github.com/Koimsurai/Arke?rev=a49b6f815aa33fb1c9ad2e3602560ee473d2afd4#a49b6f815aa33fb1c9ad2e3602560ee473d2afd4"
+dependencies = [
+ "flume",
+]
+
+[[package]]
 name = "arke-core"
 version = "0.0.0"
-source = "git+https://github.com/Koimsurai/Arke?rev=5336b7c2c0c8b4e9ecea9019e949df6c61feb747#5336b7c2c0c8b4e9ecea9019e949df6c61feb747"
+source = "git+https://github.com/Koimsurai/Arke?rev=a49b6f815aa33fb1c9ad2e3602560ee473d2afd4#a49b6f815aa33fb1c9ad2e3602560ee473d2afd4"
 dependencies = [
  "aho-corasick",
+ "arke-channel",
  "arke-formats",
  "crc32fast",
  "flate2",
- "flume",
  "hashbrown 0.16.1",
+ "ignore",
  "image",
  "jiff",
  "jpeg-decoder",
@@ -165,6 +174,8 @@ dependencies = [
  "serde",
  "serde_json",
  "sevenz-rust2",
+ "sha1",
+ "sha2",
  "tar",
  "thiserror 2.0.21",
  "windows",
@@ -174,7 +185,7 @@ dependencies = [
 [[package]]
 name = "arke-formats"
 version = "0.0.0"
-source = "git+https://github.com/Koimsurai/Arke?rev=5336b7c2c0c8b4e9ecea9019e949df6c61feb747#5336b7c2c0c8b4e9ecea9019e949df6c61feb747"
+source = "git+https://github.com/Koimsurai/Arke?rev=a49b6f815aa33fb1c9ad2e3602560ee473d2afd4#a49b6f815aa33fb1c9ad2e3602560ee473d2afd4"
 dependencies = [
  "jiff",
  "log",
@@ -187,12 +198,12 @@ dependencies = [
 [[package]]
 name = "arke-remote"
 version = "0.0.0"
-source = "git+https://github.com/Koimsurai/Arke?rev=5336b7c2c0c8b4e9ecea9019e949df6c61feb747#5336b7c2c0c8b4e9ecea9019e949df6c61feb747"
+source = "git+https://github.com/Koimsurai/Arke?rev=a49b6f815aa33fb1c9ad2e3602560ee473d2afd4#a49b6f815aa33fb1c9ad2e3602560ee473d2afd4"
 dependencies = [
+ "arke-channel",
  "arke-core",
  "base64 0.22.1",
  "encoding_rs",
- "flume",
  "jiff",
  "log",
  "num-bigint",
@@ -612,6 +623,16 @@ checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
 dependencies = [
  "getrandom 0.4.4",
  "hybrid-array",
+ "rand_core",
+]
+
+[[package]]
+name = "crypto-primes"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3633a51a39c69ebbaa4feaa694bd83d241e4093901c84a0963b19d9bb3f0cf8f"
+dependencies = [
+ "crypto-bigint",
  "rand_core",
 ]
 
@@ -1170,6 +1191,9 @@ name = "hashbrown"
 version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100"
+dependencies = [
+ "foldhash",
+]
 
 [[package]]
 name = "hashbrown"
@@ -1975,6 +1999,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
+name = "pkcs1"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6250dd7321adbe93d12b750aee0ced159fd13e77f625edcdf1cb6f83cd99f650"
+dependencies = [
+ "der",
+ "spki",
+]
+
+[[package]]
 name = "pkcs5"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2270,6 +2304,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsa"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "23e77fd77e0dea28b3011fd62d15445b7de7959333b0276d930e03be0f755699"
+dependencies = [
+ "const-oid",
+ "crypto-bigint",
+ "crypto-common",
+ "crypto-primes",
+ "digest",
+ "hmac",
+ "pkcs1",
+ "pkcs8",
+ "rand_core",
+ "sha2",
+ "signature",
+ "spki",
+ "zeroize",
+]
+
+[[package]]
 name = "russh"
 version = "0.65.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2311,12 +2366,14 @@ dependencies = [
  "p521",
  "pageant",
  "pbkdf2",
+ "pkcs1",
  "pkcs5",
  "pkcs8",
  "polyval",
  "rand",
  "rand_core",
  "ring",
+ "rsa",
  "russh-cryptovec",
  "russh-util",
  "salsa20",
@@ -2818,6 +2875,7 @@ checksum = "7b54d0ed0498daf3f78d82e00e28c8eec9d75a067c4cfbcc7a0f7d0f4077749e"
 dependencies = [
  "base64ct",
  "bytes",
+ "crypto-bigint",
  "ctutils",
  "digest",
  "pem-rfc7468",
@@ -2840,6 +2898,7 @@ dependencies = [
  "p384",
  "p521",
  "rand_core",
+ "rsa",
  "sec1",
  "sha1",
  "sha2",

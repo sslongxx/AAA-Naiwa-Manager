@@ -12,8 +12,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use arke_core::fs::{Fs, RealFs};
+use arke_core::index::DefaultExclusions;
 use arke_core::index_query::{Clock, NameMatch};
-use arke_core::index_service::{IndexOptions, IndexService};
+use arke_core::index_service::{IndexOptions, IndexService, OpenSearches};
 
 /// 距离上次整盘遍历超过这个时间，下一次启动会重新走一遍（平时只做增量刷新）。
 const REFRESH_AFTER: Duration = Duration::from_secs(12 * 60 * 60);
@@ -96,8 +97,13 @@ pub(crate) fn index_start(cache_path: &str, roots: &[String], max_items: u32) ->
         skip_build_dirs: true,
         passive: false,
         excluded: Vec::new(),
+        // 默认排除规则是桌面端按 Windows 系统目录定义的，Android 不需要。
+        defaults: DefaultExclusions::default(),
         max_items: (max_items > 0).then_some(max_items as usize),
         incremental: true,
+        // Android 桥接层按需查询，不注册实时打开的搜索。
+        private_bytes: || None,
+        searches: Arc::new(OpenSearches::default()),
     };
     let fs: Arc<dyn Fs> = Arc::new(RealFs);
     let service = Arc::new(IndexService::start(fs, options, || {}));

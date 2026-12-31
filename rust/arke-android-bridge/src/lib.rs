@@ -21,7 +21,7 @@ use jni::sys::{jboolean, jbyteArray, jint, jintArray, jlong, jstring};
 
 const BRIDGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// 与 `rust/Cargo.toml` 中固定的 Arke 提交保持一致，方便界面上展示。
-const ARKE_REV: &str = "5336b7c2c0c8b4e9ecea9019e949df6c61feb747";
+const ARKE_REV: &str = "a49b6f815aa33fb1c9ad2e3602560ee473d2afd4";
 
 fn new_jstring(env: &mut JNIEnv, text: String) -> jstring {
     match env.new_string(text) {

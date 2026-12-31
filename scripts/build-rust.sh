@@ -22,6 +22,25 @@ fi
 
 cd "$ROOT/rust"
 
+# 上游 v0.15.2 的 arke-core 只在 target_os = "linux" 下声明 libc，而 Android 同属 unix，
+# vcs/sqlite.rs 的 dlopen 分支在 Android 目标会因找不到 libc 而编译失败。这里给 cargo 拉取的
+# 固定提交的 Cargo.toml 追加 Android 的 libc 依赖（只改本机 cargo 缓存，不改上游仓库；上游修复后可删）。
+REV="$(sed -n 's/.*rev = "\([0-9a-f]\{40\}\)".*/\1/p' Cargo.toml | head -1)"
+if [[ -n "$REV" ]]; then
+  cargo fetch --locked >/dev/null 2>&1 || cargo fetch >/dev/null 2>&1 || true
+  while IFS= read -r manifest; do
+    [[ -z "$manifest" ]] && continue
+    if ! grep -q 'target_os = "android"' "$manifest"; then
+      cat >> "$manifest" <<'TOML'
+
+# 本仓库构建补丁：Android 同属 unix，vcs/sqlite.rs 的 dlopen 分支需要 libc（上游只为 Linux 声明）。
+[target.'cfg(target_os = "android")'.dependencies]
+libc.workspace = true
+TOML
+    fi
+  done < <(find "${CARGO_HOME:-$HOME/.cargo}/git/checkouts" -path "*/${REV:0:7}/crates/core/Cargo.toml" 2>/dev/null)
+fi
+
 for abi in "${ABIS[@]}"; do
   case "$abi" in
     arm64-v8a)

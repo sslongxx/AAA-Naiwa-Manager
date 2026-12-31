@@ -402,6 +402,10 @@ fn map_error(err: &RemoteError) -> Failure {
             code: "host_changed",
             host_key: Some(key.clone()),
         },
+        RemoteError::OldHostKey => Failure::new(
+            "服务器只支持已过时的 SHA-1 主机密钥（ssh-rsa），当前版本暂不支持连接；请改用较新的主机密钥算法",
+            "old_host_key",
+        ),
         RemoteError::Insecure => Failure::new(
             "该连接不加密（FTP / 纯 HTTP），密码会以明文传输；请先确认允许明文连接",
             "insecure",
@@ -692,7 +696,7 @@ pub fn download(url: &str, local_path: &str) -> String {
         Ok(url) => url,
         Err(failure) => return failure_json(&failure),
     };
-    match remotes.download_file(&url, Path::new(local_path), &NoProgress) {
+    match remotes.download_file(&url, Path::new(local_path), None, &NoProgress) {
         Ok(()) => ok_json(),
         Err(err) => failure_json(&map_error(&err)),
     }
@@ -731,6 +735,7 @@ mod tests {
         assert_eq!(map_error(&RemoteError::Timeout).code, "timeout");
         assert_eq!(map_error(&RemoteError::LoginFailed).code, "login_failed");
         assert_eq!(map_error(&RemoteError::Insecure).code, "insecure");
+        assert_eq!(map_error(&RemoteError::OldHostKey).code, "old_host_key");
         assert_eq!(map_error(&RemoteError::NotFound).code, "not_found");
         let failure = map_error(&RemoteError::HostKeyUnknown(HostKey {
             host: "nas".to_owned(),

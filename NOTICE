@@ -32,7 +32,7 @@ THIRD_PARTY_NOTICES.md, and the git history. The main changes are summarized bel
 
 1. Rust core reuse and bridge
    Added rust/arke-android-bridge, a cdylib that links arke-core, arke-formats, and arke-remote at a
-   pinned upstream revision (5336b7c2c0c8b4e9ecea9019e949df6c61feb747) and exposes 38 JNI functions
+   pinned upstream revision (a49b6f815aa33fb1c9ad2e3602560ee473d2afd4) and exposes 38 JNI functions
    for sorting, filtering, search, persistent indexing, archive listing and extraction, zip editing,
    text preview and syntax highlighting, Office and EPUB metadata, image information, RAW preview,
    and remote access over SFTP, WebDAV, and FTP. No upstream Rust source code is modified.

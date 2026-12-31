@@ -301,11 +301,13 @@ fn human_size(bytes: u64) -> String {
 
 // ───────────────────────── 相机 RAW 嵌入预览 ─────────────────────────
 
-/// 读取相机 RAW（CR2/NEF/ARW/DNG/ORF/RW2/RAF/CR3 等）内嵌的 JPEG 预览；没有返回 None。
+/// 读取相机 RAW（CR2/NEF/ARW/DNG/ORF/RW2/RAF/CR3 等）内嵌的预览图；没有返回 None。
+/// 上游 0.15 起 `picture` 可能是 JPEG，也可能是未压缩预览的 TIFF 文件；Android 端 BitmapFactory
+/// 只解码 JPEG，TIFF 会在界面层给出「无法解码」提示。
 #[must_use]
 pub fn raw_preview(path: &str) -> Option<Vec<u8>> {
     let mut file = std::fs::File::open(path).ok()?;
-    arke_formats::raw::embedded_preview(&mut file).map(|preview| preview.jpeg)
+    arke_formats::raw::embedded_preview(&mut file).map(|preview| preview.picture)
 }
 
 /// RAW 预览的方向与拍摄信息 JSON：`{"ok":true,"orientation":1,"width":6000,"height":4000,"lines":["..."]}`。
