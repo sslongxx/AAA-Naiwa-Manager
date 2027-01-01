@@ -300,15 +300,26 @@ The compression dialog offers format, name, password, and volume size:
 
 ## 14. Known Limitations and FAQ
 
-- **Upgrading**: builds up to 0.16.1 (`com.arke.android`) must be uninstalled first; Standard edition has a new ID and installs as an independent app; Naiwa keeps `com.lx.manager` and updates in place from 0.17.0+.
-- **Archives**: no password creation for 7Z; TAR has no encryption or splitting; no RAR creation, encrypted RAR, RAR7 algorithms, in-archive search / thumbnails / partial extraction; listings cap at 20,000 entries.
-- **Network**: no SMB / FTPS / SFTP key login / cloud storage; transfers cannot be cancelled or resumed; SHA-1-only SFTP host keys are rejected.
-- **Previews**: EPUB cover only; legacy Office not supported; PDF has no text selection / search / reflow; RAW previews are JPEG only; video relies on system decoders and shows error codes for unsupported codecs.
-- **Editor**: no multi-tab, hex mode, or files over 4 MB; legacy code pages (Big5, Shift-JIS, etc.) are not supported.
-- **Language**: English is an initial adaptation, not every screen; on an English system the first frame may briefly show Chinese before switching.
-- **Folder sizes**: off by default; large folders can be slow on first calculation; network locations are skipped.
-- **APK**: viewing and installing only; no decompiling, repackaging, signing, or modifying; up to 120 component names are shown per category.
-- **Index**: local volumes only, no SAF or network locations; up to 300,000 items.
+### 14.1 Known Limitations
+
+- **Upgrading**: builds up to 0.16.1 (`com.arke.android`) must be uninstalled first (data is not migrated). Standard edition uses `com.lx.manager.standard` and can coexist with Naiwa; Naiwa keeps `com.lx.manager` and upgrades in place from 0.17.0 onward. Debug and release signatures are not interchangeable.
+- **Archives**: no RAR creation, encrypted RAR, RAR7 codecs, or some RAR4 VM filters; in-archive editing is zip-only (atomic whole-archive rewrite, slower for big files), with no 7z/tar/RAR editing or edit undo; 7Z creation has no passwords, TAR formats support neither encryption nor splitting; whole-archive extraction skips existing files (Extract selected renames duplicates to `name (1).ext` instead); no in-archive image thumbnails, streaming listings, or incremental zip updates; listings cap at 20,000 entries and inner-file previews at 128 MB.
+- **Network**: SFTP (password login), WebDAV (HTTPS/HTTP), and FTP only — no SMB, FTPS, SFTP key login, or cloud drives. A single file upload/download cannot be cancelled mid-stream (tasks can skip remaining files), progress is reported per file, and transfers do not resume. Remote deletion is permanent (bypasses Trash); remote archives are read-only (they can be extracted to local storage from the cached copy, but editing requires downloading first); SFTP servers offering only SHA-1 host keys cannot be connected to; remote search matches names only.
+- **Previews**: EPUB shows its cover only; legacy binary Office (.doc/.xls/.ppt) is not parsed; PDF (including Qingyue) has no text selection or full-text search, and Qingyue lacks internal-link navigation; RAW shows the embedded JPEG only; SVG is static; video uses system decoders and shows error codes for unsupported codecs.
+- **Editor**: no multi-tab or hex editing, and files over 4 MB are not opened (syntax highlighting turns off above 120,000 characters or 4,000 tokens); legacy code pages (Big5, Shift-JIS, etc.) are unsupported; find/replace has no all-matches highlight (regex times out at 600 ms and returns up to 2,000 matches); undo/redo lasts only while the editor page is open (up to 100 steps / 400,000 characters), and unsaved edits are lost if the process is killed.
+- **Interface and language**: interface strings, operation results, task notifications, previews, and the editor are covered in English (the version-history text in About remains in Chinese); on an English system the first frame may briefly show Chinese; text-size scaling affects text only, and 130% may ellipsize fixed-height bars; density and text size do not affect image, PDF, or video display sizes.
+- **Folder sizes**: off by default; measuring large folders on first entry can be slow; network locations are skipped.
+- **APK**: viewing and installing only — no decompiling, repackaging, signing, or modifying; component lists show up to 120 names per category.
+- **Indexing and search**: the global index covers local volumes only (not SAF or network locations) up to 300,000 items and does not support `content:` searches (use **Include subfolders** in a local folder for content search); recursive search returns up to 500 hits from at most 200,000 scanned entries; SAF and network locations lack fuzzy ranking; background indexing can be delayed by battery saving and Doze.
+- **Background tasks**: tasks run one at a time and do not resume after the app is force-stopped or killed (interrupted tasks are reported on next launch); tasks waiting for a filename-conflict decision keep the queue occupied.
+- **Storage and system limits**: `Android/data` and `Android/obb` remain unreadable even with All Files Access; SAF folders cannot be pinned to the home screen; SAF archives over 64 MB cannot be browsed directly; external `content://` directory URIs cannot be opened directly; session restore brings back tabs, paths, selection, dual-pane, and hidden-file state only (not search state, dialogs, or previews); SHA-256 and folder size calculations can take time on large folders.
+
+### 14.2 FAQ
+
+- **What is the difference between Naiwa and LX Manager (Standard)?** Same features and Rust core, different appearance (mascot icon and default wallpaper vs classic orange-red colors and red folder icons). They have different package IDs, share one signing certificate, can be installed side by side without affecting each other's data, and most people only need one.
+- **Where do deleted files go? Can I get them back?** Local and SAF files go to the in-app Trash: tap **Undo** on the snackbar right after deleting, or restore them later from **More → Trash**. Deletion on network locations is permanent and bypasses Trash, with a separate confirmation before deleting.
+- **Will my settings and Trash survive an update?** Installing a release APK with the same signature on top (via `adb install -r` or the system installer) keeps settings, bookmarks, tabs, Trash, and index caches. Debug and release builds have different signatures and cannot overwrite one another.
+- **Will uninstalling delete my files?** Files you created, extracted, or downloaded in storage are untouched, but data inside the app's private directory — settings, bookmarks, search history, index caches, and the **in-app Trash** — is removed. Restore anything you still want from Trash before uninstalling.
 
 ## 15. Licenses and Credits
 
