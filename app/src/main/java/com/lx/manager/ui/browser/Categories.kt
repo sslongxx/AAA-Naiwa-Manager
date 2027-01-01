@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +57,7 @@ import com.lx.manager.core.files.fileKindOf
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.LocalNode
 import com.lx.manager.core.storage.Place
+import com.lx.manager.core.storage.RemoteNode
 import com.lx.manager.nativebridge.ArkeNative
 import com.lx.manager.ui.icons.ArkeEntryIcon
 import com.lx.manager.ui.theme.Arke
@@ -70,14 +73,20 @@ import kotlinx.coroutines.withContext
  * 上游索引对「只带过滤器、不带名称」的查询默认按修改时间从新到旧排列，
  * 所以「最近文件」就是 `file:` 一个条件，不用额外接口。
  */
-enum class CategoryKind(val id: String, val title: String, val query: String, val iconRes: Int) {
-    IMAGES("images", "图片", "ext:jpg;jpeg;png;webp;gif;bmp;heic;heif", R.drawable.ic_arke_view_photos),
-    VIDEOS("videos", "视频", "ext:mp4;mkv;avi;mov;webm;3gp;3g2;m4v;ts", R.drawable.ic_arke_f_video_l),
-    AUDIO("audio", "音频", "ext:mp3;flac;wav;ogg;oga;m4a;aac;opus;amr;wma", R.drawable.ic_arke_f_audio_l),
-    DOCS("docs", "文档", "ext:pdf;doc;docx;xls;xlsx;ppt;pptx;odt;ods;odp;epub;md;csv;rtf", R.drawable.ic_arke_f_doc_l),
-    APKS("apks", "安装包", "ext:apk", R.drawable.ic_arke_f_app_l),
-    ARCHIVES("archives", "压缩包", "ext:zip;7z;rar;tar;gz;tgz;xz;bz2;tbz2;zst;tzst", R.drawable.ic_arke_zip),
-    RECENT("recent", "最近文件", "file:", R.drawable.ic_arke_history),
+enum class CategoryKind(
+    val id: String,
+    val title: String,
+    val query: String,
+    val iconRes: Int,
+    val iconTint: Color,
+) {
+    IMAGES("images", "图片", "ext:jpg;jpeg;png;webp;gif;bmp;heic;heif", R.drawable.ic_arke_cat_image, Color(0xFFE0668F)),
+    VIDEOS("videos", "视频", "ext:mp4;mkv;avi;mov;webm;3gp;3g2;m4v;ts", R.drawable.ic_arke_cat_video, Color(0xFF8A6CF0)),
+    AUDIO("audio", "音频", "ext:mp3;flac;wav;ogg;oga;m4a;aac;opus;amr;wma", R.drawable.ic_arke_cat_audio, Color(0xFFE8A33D)),
+    DOCS("docs", "文档", "ext:pdf;doc;docx;xls;xlsx;ppt;pptx;odt;ods;odp;epub;md;csv;rtf", R.drawable.ic_arke_cat_doc, Color(0xFF4E8DE8)),
+    APKS("apks", "安装包", "ext:apk", R.drawable.ic_arke_cat_apk, Color(0xFF3CB179)),
+    ARCHIVES("archives", "压缩包", "ext:zip;7z;rar;tar;gz;tgz;xz;bz2;tbz2;zst;tzst", R.drawable.ic_arke_zip, Color(0xFF7B8CA6)),
+    RECENT("recent", "最近文件", "file:", R.drawable.ic_arke_history, Color(0xFF64748B)),
     ;
 
     companion object {
@@ -108,31 +117,43 @@ internal suspend fun BrowserViewModel.categoryHits(kind: CategoryKind): List<Sea
 /** 存储卷 + 容量信息（容量读取失败时为 null，界面隐藏容量条）。 */
 internal data class VolumeSpace(val entry: Entry, val usedBytes: Long?, val totalBytes: Long?)
 
-/** 抽屉顶部存储卡的数据：卷列表带上 StatFs 读出的已用 / 总量。 */
-internal suspend fun BrowserViewModel.volumeInfos(): List<VolumeSpace> =
-    withContext(Dispatchers.IO) {
-        volumeEntries().map { entry ->
-            val file = (entry.node as? LocalNode)?.file
-            val stat = file?.let { f -> runCatching { StatFs(f.absolutePath) }.getOrNull() }
-            if (stat != null && stat.totalBytes > 0) {
-                VolumeSpace(
-                    entry = entry,
-                    usedBytes = stat.totalBytes - stat.availableBytes,
-                    totalBytes = stat.totalBytes,
-                )
-            } else {
-                VolumeSpace(entry, null, null)
+/** 抽屉「存储与位置」区的数据分组：物理卷（带容量）/ 应用专属目录 / 已保存网络位置。 */
+internal data class DrawerLocations(
+    val volumes: List<VolumeSpace> = emptyList(),
+    val appHome: List<Entry> = emptyList(),
+    val remotes: List<Entry> = emptyList(),
+)
+
+/**
+ * 抽屉位置数据：剔除「添加网络位置」等动作伪项；应用专属目录与内部存储同一分区，
+ * 放进 appHome 组只显示名称不显示容量条，避免把系统盘占用误当成专属目录占用。
+ */
+internal suspend fun BrowserViewModel.drawerLocations(): DrawerLocations = withContext(Dispatchers.IO) {
+    val all = runCatching {
+        repo.list(Place.Volumes, showHidden = false, order = com.lx.manager.core.files.SortOrder())
+    }.getOrDefault(emptyList())
+        .filter { it.action == null }
+    val volumes = mutableListOf<VolumeSpace>()
+    val appHome = mutableListOf<Entry>()
+    val remotes = mutableListOf<Entry>()
+    for (entry in all) {
+        when {
+            entry.node is RemoteNode -> remotes += entry
+            entry.node is LocalNode && repo.needsAllFilesAccess(entry.node) -> {
+                val file = (entry.node as LocalNode).file
+                val stat = runCatching { StatFs(file.absolutePath) }.getOrNull()
+                volumes += if (stat != null && stat.totalBytes > 0) {
+                    VolumeSpace(entry, usedBytes = stat.totalBytes - stat.availableBytes, totalBytes = stat.totalBytes)
+                } else {
+                    VolumeSpace(entry, null, null)
+                }
             }
+
+            else -> appHome += entry
         }
     }
-
-/** 抽屉顶部的存储卷列表（与「存储位置」页一致：内部存储、可移除卷、应用专属目录）。 */
-internal suspend fun BrowserViewModel.volumeEntries(): List<Entry> =
-    withContext(Dispatchers.IO) {
-        runCatching {
-            repo.list(Place.Volumes, showHidden = false, order = com.lx.manager.core.files.SortOrder())
-        }.getOrDefault(emptyList())
-    }
+    DrawerLocations(volumes = volumes, appHome = appHome, remotes = remotes)
+}
 
 /** 跳到公共下载目录；未授权时提示原因。 */
 internal fun BrowserViewModel.openDownloads(paneId: Int) {
@@ -161,13 +182,14 @@ internal val DRAWER_CATEGORIES = listOf(
 )
 
 /**
- * 左侧抽屉（对齐 MT 的浏览侧栏）：存储卡（容量条）+ 分类直达 + 下载 + 常用功能聚合。
+ * 左侧抽屉（对齐 MT 的浏览侧栏）：上区（存储卡 + 其他位置 + 网络连接 + 分类）可滚动，
+ * 底部工具栏固定吸底（网络位置 / 回收站 / 任务 / 设置），横屏小高度下也不会被挤出屏幕。
  * 通过顶栏左上开关或左缘手势打开；选择后自动收起。
  */
 @Composable
 internal fun BrowserDrawerContent(
-    volumes: List<VolumeSpace>,
-    onOpenFolder: (Entry) -> Unit,
+    locations: DrawerLocations,
+    onOpenEntry: (Entry) -> Unit,
     onOpenCategory: (CategoryKind) -> Unit,
     onOpenDownloads: () -> Unit,
     onRequestRemote: () -> Unit,
@@ -176,113 +198,142 @@ internal fun BrowserDrawerContent(
     onOpenSettings: () -> Unit,
 ) {
     val c = Arke.colors
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 12.dp),
-    ) {
-        Text(
-            text = tr("存储"),
-            style = MaterialTheme.typography.labelLarge,
-            color = c.muted,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-        )
-        if (volumes.isNotEmpty()) {
-            Surface(
-                color = c.wash,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.padding(horizontal = 8.dp),
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    volumes.forEachIndexed { index, volume ->
-                        if (index > 0) Spacer(Modifier.height(10.dp))
-                        VolumeCardRow(volume = volume, onClick = { onOpenFolder(volume.entry) })
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+        ) {
+            if (locations.volumes.isNotEmpty()) {
+                Text(
+                    text = tr("存储"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.muted,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+                Surface(
+                    color = c.wash,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        locations.volumes.forEachIndexed { index, volume ->
+                            if (index > 0) Spacer(Modifier.height(8.dp))
+                            VolumeCardRow(volume = volume, onClick = { onOpenEntry(volume.entry) })
+                        }
                     }
                 }
+                Spacer(Modifier.height(4.dp))
             }
-            Spacer(Modifier.height(10.dp))
-        }
-        Text(
-            text = tr("分类"),
-            style = MaterialTheme.typography.labelLarge,
-            color = c.muted,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-        )
-        DRAWER_CATEGORIES.forEach { kind ->
+            // 应用专属目录：与内部存储同分区，只给普通行不显示容量条
+            locations.appHome.forEach { entry ->
+                DrawerRow(
+                    icon = {
+                        ArkeEntryIcon(entry = entry, modifier = Modifier.size(22.dp))
+                    },
+                    label = entry.name,
+                    onClick = { onOpenEntry(entry) },
+                )
+            }
+
+            if (locations.remotes.isNotEmpty()) {
+                Text(
+                    text = tr("网络位置"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.muted,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+                locations.remotes.forEach { entry ->
+                    DrawerRow(
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arke_cat_link),
+                                contentDescription = null,
+                                tint = Color(0xFF3B9AD9),
+                                modifier = Modifier.size(21.dp),
+                            )
+                        },
+                        label = entry.name,
+                        onClick = { onOpenEntry(entry) },
+                    )
+                }
+            }
+
+            Text(
+                text = tr("分类"),
+                style = MaterialTheme.typography.labelLarge,
+                color = c.muted,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+            DRAWER_CATEGORIES.forEach { kind ->
+                DrawerRow(
+                    icon = {
+                        Icon(
+                            painter = painterResource(kind.iconRes),
+                            contentDescription = null,
+                            tint = kind.iconTint,
+                            modifier = Modifier.size(21.dp),
+                        )
+                    },
+                    label = tr(kind.title),
+                    onClick = { onOpenCategory(kind) },
+                )
+            }
             DrawerRow(
                 icon = {
                     Icon(
-                        painter = painterResource(kind.iconRes),
+                        painter = painterResource(R.drawable.ic_arke_arrow_down),
                         contentDescription = null,
                         tint = c.signal,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(21.dp),
                     )
                 },
-                label = tr(kind.title),
-                onClick = { onOpenCategory(kind) },
+                label = tr("下载"),
+                onClick = onOpenDownloads,
             )
         }
-        DrawerRow(
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arke_arrow_down),
-                    contentDescription = null,
-                    tint = c.signal,
-                    modifier = Modifier.size(22.dp),
-                )
-            },
-            label = tr("下载"),
-            onClick = onOpenDownloads,
+
+        // 底部固定工具栏：不随上区滚动消失
+        HorizontalDivider(color = c.line, thickness = 1.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BottomDrawerAction(R.drawable.ic_arke_cat_link, tr("网络位置"), onClick = onRequestRemote, modifier = Modifier.weight(1f))
+            BottomDrawerAction(R.drawable.ic_arke_trash, tr("回收站"), onClick = onOpenTrash, modifier = Modifier.weight(1f))
+            BottomDrawerAction(R.drawable.ic_arke_clock, tr("任务"), onClick = onOpenTasks, modifier = Modifier.weight(1f))
+            BottomDrawerAction(R.drawable.ic_arke_settings, tr("设置"), onClick = onOpenSettings, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun BottomDrawerAction(icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Arke.colors
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = c.ink,
+            modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.height(8.dp))
-        DrawerRow(
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arke_f_link_l),
-                    contentDescription = null,
-                    tint = c.signal,
-                    modifier = Modifier.size(22.dp),
-                )
-            },
-            label = tr("网络位置"),
-            onClick = onRequestRemote,
-        )
-        DrawerRow(
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arke_trash),
-                    contentDescription = null,
-                    tint = c.signal,
-                    modifier = Modifier.size(22.dp),
-                )
-            },
-            label = tr("回收站"),
-            onClick = onOpenTrash,
-        )
-        DrawerRow(
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arke_clock),
-                    contentDescription = null,
-                    tint = c.signal,
-                    modifier = Modifier.size(22.dp),
-                )
-            },
-            label = tr("任务"),
-            onClick = onOpenTasks,
-        )
-        DrawerRow(
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arke_settings),
-                    contentDescription = null,
-                    tint = c.signal,
-                    modifier = Modifier.size(22.dp),
-                )
-            },
-            label = tr("设置"),
-            onClick = onOpenSettings,
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = c.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

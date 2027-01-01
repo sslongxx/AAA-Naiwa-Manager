@@ -128,10 +128,10 @@ fun BrowserScreen(
     var showShelf by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf<CategoryKind?>(null) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    var drawerVolumes by remember { mutableStateOf<List<VolumeSpace>>(emptyList()) }
+    var drawerLocations by remember { mutableStateOf(DrawerLocations()) }
     LaunchedEffect(drawerState.currentValue, drawerState.targetValue) {
         if (drawerState.currentValue == DrawerValue.Open || drawerState.targetValue == DrawerValue.Open) {
-            drawerVolumes = viewModel.volumeInfos()
+            drawerLocations = viewModel.drawerLocations()
         }
     }
     var jumpPaneId by remember { mutableStateOf<Int?>(null) }
@@ -283,10 +283,14 @@ fun BrowserScreen(
         drawerContent = {
             ModalDrawerSheet {
                 BrowserDrawerContent(
-                    volumes = drawerVolumes,
-                    onOpenFolder = { entry ->
+                    locations = drawerLocations,
+                    onOpenEntry = { entry ->
                         scope.launch { drawerState.close() }
-                        (entry.node as? LocalNode)?.let { viewModel.jumpTo(activePaneId, Place.Folder(it)) }
+                        when (val node = entry.node) {
+                            is LocalNode -> viewModel.jumpTo(activePaneId, Place.Folder(node))
+                            is RemoteNode -> viewModel.enter(activePaneId, entry)
+                            else -> Unit
+                        }
                     },
                     onOpenCategory = { kind ->
                         scope.launch { drawerState.close() }
