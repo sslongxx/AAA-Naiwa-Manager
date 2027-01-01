@@ -25,6 +25,19 @@ fun trF(template: String, vararg args: Any?): String {
 }
 
 private val EN: Map<String, String> = mapOf(
+    "所选条目里没有可解压的文件" to "No extractable files in the selection",
+    "已开始解压所选，进度见通知或「任务」" to "Extracting the selected items; see notifications or Tasks",
+    "搜索压缩包内文件" to "Search inside archive",
+    "解压所选" to "Extract selected",
+    "输入名称搜索压缩包内文件" to "Type a name to search inside the archive",
+    "远程缓存" to "Remote cache",
+    "已占用 %1\$s · 清理会删除已缓存的远程文件与上传临时文件" to "Using %1\$s · clearing removes cached remote files and upload temp files",
+    "暂无缓存；浏览或预览远程文件时会自动建立" to "No cache yet; it builds up when browsing or previewing remote files",
+    "清理" to "Clear",
+    "解压所选（%1\$s 项）" to "Extract selected (%1\$s items)",
+    "已解压所选 %1\$s 项到「%2\$s」" to "Extracted %1\$s selected items into \"%2\$s\"",
+    "已解压 %1\$s 项，%2\$s 项失败：%3\$s" to "Extracted %1\$s items; %2\$s failed: %3\$s",
+
     "奶蛙版" to "Naiwa edition",
     "标准版" to "Standard edition",
 

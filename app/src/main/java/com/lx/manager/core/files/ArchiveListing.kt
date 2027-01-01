@@ -52,3 +52,58 @@ fun archiveChildren(items: List<NativeArchiveItem>, prefix: String): List<Archiv
             .thenBy { it.name.lowercase() },
     )
 }
+
+/** 包内搜索：在全包已读条目里按文件名过滤（忽略大小写），最多返回 [limit] 条。 */
+fun searchArchiveItems(items: List<NativeArchiveItem>, query: String, limit: Int = 200): List<NativeArchiveItem> {
+    val q = query.trim()
+    if (q.isEmpty()) return emptyList()
+    return items.asSequence()
+        .filter { it.path.substringAfterLast('/').contains(q, ignoreCase = true) }
+        .take(limit)
+        .toList()
+}
+
+/**
+ * 把用户勾选的条目（文件或目录）展开为实际要解出的清单：
+ * 目录展开为其下全部已读子文件，目录本身也保留（先建目录）；文件按原路径保留。
+ * 结果顺序：目录按路径深度、再按路径排序；文件按路径排序。
+ */
+fun expandArchiveSelection(items: List<NativeArchiveItem>, selected: Set<String>): List<ArchiveChild> {
+    if (selected.isEmpty()) return emptyList()
+    val dirs = LinkedHashMap<String, ArchiveChild>()
+    val files = LinkedHashMap<String, ArchiveChild>()
+    for (raw in selected) {
+        val path = raw.trimEnd('/')
+        if (path.isEmpty()) continue
+        val explicitFile = items.firstOrNull { it.path.trimEnd('/') == path && !it.isDir }
+        val subItems = items.filter { it.path.startsWith("$path/") }
+        val isDir = explicitFile == null && (items.any { it.path.trimEnd('/') == path && it.isDir } || subItems.isNotEmpty())
+        if (isDir) {
+            dirs[path] = ArchiveChild(name = path.substringAfterLast('/'), path = path, isDir = true, size = 0)
+            for (item in subItems) {
+                if (!item.isDir) {
+                    files.putIfAbsent(
+                        item.path,
+                        ArchiveChild(
+                            name = item.path.substringAfterLast('/'),
+                            path = item.path,
+                            isDir = false,
+                            size = item.size,
+                            encrypted = item.encrypted,
+                        ),
+                    )
+                }
+            }
+        } else if (explicitFile != null) {
+            files[explicitFile.path] = ArchiveChild(
+                name = explicitFile.path.substringAfterLast('/'),
+                path = explicitFile.path,
+                isDir = false,
+                size = explicitFile.size,
+                encrypted = explicitFile.encrypted,
+            )
+        }
+    }
+    val dirList = dirs.values.sortedWith(compareBy({ it.path.count { ch -> ch == '/' } }, { it.path }))
+    return dirList + files.values.sortedBy { it.path }
+}

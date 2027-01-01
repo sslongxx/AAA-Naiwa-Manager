@@ -1,6 +1,6 @@
 # AAA Naiwa Manager / LX Manager User Guide
 
-> Applies to version **0.21.8** (versionCode 49) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
+> Applies to version **0.22.0** (versionCode 50) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
 >
 > This guide covers every feature in order from overview → daily use → advanced → rarely used. It applies to both editions.
 
@@ -187,7 +187,9 @@ Open **Edit** from the preview of text, Markdown, configs, and common source fil
 - Supported browsing formats: zip, 7z, RAR (RAR4 / RAR5), tar, tar.gz, tar.xz, tar.bz2, tar.zst, and split zip / 7z / RAR sets.
 - **Split sets**: open the first volume `name.zip.001` / `name.7z.001`, WinZip-style `x.z01…x.zip`, or the first RAR volume such as `.part1.rar`. Missing volumes are reported with the missing file name.
 - Encrypted zip / 7z prompts for a password and retries on errors; zip supports ZipCrypto / AES, 7z supports header encryption. Encrypted RAR is not supported.
-- Files inside an archive can be previewed first; multi-select then extract or extract a single file. Extraction runs in the task center with byte progress, cancellation, and a choice of destination folder. Existing files are skipped and counted; path traversal is blocked and links are skipped.
+- Files inside an archive can be previewed first; long-press an entry to multi-select and use **Extract selected** to extract only the chosen files / folders (folders expand to their contents) into the local destination you pick, with duplicates renamed instead of overwritten; **Extract** still extracts the whole archive. Extraction runs in the task center with byte progress, cancellation, and a choice of destination folder. Whole-archive extraction skips existing files and counts them; path traversal is blocked and links are skipped.
+- **Search inside archive**: the magnifier in the top bar searches file names across the whole archive (case-insensitive); tap a file to preview it, tap a folder to jump to it.
+- **Remote and SAF archives**: once browsing has the cached copy, Extract / Extract to… goes straight into a local folder — no manual download needed.
 - Archive editing: only zip supports creating folders, adding files, renaming / moving, and deleting, using an atomic full rewrite; split, self-extracting, and signed zips cannot be edited.
 - Archive listing shows at most the first 20,000 entries with a fixed notice above the list; extract to see everything. The latest 3 directory trees are cached (up to 300,000 entries), and zip extraction runs in parallel across available cores.
 
@@ -223,7 +225,8 @@ The compression dialog offers format, name, password, and volume size:
 - Add, edit, and delete connections from the Storage page's top-right **Network locations…** menu. Passwords can be remembered using Android Keystore encryption.
 - The first connection requires confirming the server host key; plain FTP / HTTP and untrusted HTTPS certificates require a second confirmation.
 - Supports browsing, path jump, new folder, rename, permanent delete (bypasses Trash), copy / move (local ↔ remote, remote ↔ remote), saving edited text (full upload), compress-to-zip upload, and regular previews (text, Office, images, RAW, SVG, EPUB, audio / video, PDF, read-only archives).
-- Limitations: no SMB, FTPS, SFTP key login, or cloud storage; single-file uploads / downloads cannot be cancelled and do not resume; remote search matches names only; cache lives in `cache/remote` with no UI cleanup; SFTP servers that only offer SHA-1 host keys are rejected.
+- Remote / SAF archives can be extracted straight into a local folder with **Extract** / **Extract to…** — the cached copy fetched for browsing is used, so no manual download is needed.
+- Limitations: no SMB, FTPS, SFTP key login, or cloud storage; single-file uploads / downloads cannot be cancelled and do not resume; remote search matches names only; cache lives in `cache/remote` and can be inspected and cleared in Settings → Tools → Remote cache; SFTP servers that only offer SHA-1 host keys are rejected.
 
 ## 9. Pinned Items and Staging Shelf
 

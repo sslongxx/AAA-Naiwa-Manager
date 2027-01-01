@@ -88,6 +88,7 @@ fun SettingsScreen(
     onRebuildIndex: () -> Unit,
     onOpenTree: () -> Unit,
     onOpenRemotes: () -> Unit,
+    onClearRemoteCache: () -> Unit,
     onOpenAbout: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -206,6 +207,7 @@ fun SettingsScreen(
                             onRebuildIndex = onRebuildIndex,
                             onOpenTree = onOpenTree,
                             onOpenRemotes = onOpenRemotes,
+                            onClearRemoteCache = onClearRemoteCache,
                             onOpenAbout = onOpenAbout,
                             modifier = Modifier
                                 .widthIn(max = 760.dp)
@@ -271,6 +273,7 @@ fun SettingsScreen(
                         onRebuildIndex = onRebuildIndex,
                         onOpenTree = onOpenTree,
                         onOpenRemotes = onOpenRemotes,
+                        onClearRemoteCache = onClearRemoteCache,
                         onOpenAbout = onOpenAbout,
                         modifier = Modifier
                             .fillMaxSize()
@@ -307,6 +310,7 @@ private fun SettingsContent(
     onRebuildIndex: () -> Unit,
     onOpenTree: () -> Unit,
     onOpenRemotes: () -> Unit,
+    onClearRemoteCache: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -349,6 +353,7 @@ private fun SettingsContent(
                 onRebuildIndex = onRebuildIndex,
                 onOpenTree = onOpenTree,
                 onOpenRemotes = onOpenRemotes,
+                onClearRemoteCache = onClearRemoteCache,
             )
         }
         if (only == null || only == SettingsTab.ABOUT) {

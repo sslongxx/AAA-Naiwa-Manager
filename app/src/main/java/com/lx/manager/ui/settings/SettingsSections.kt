@@ -84,9 +84,11 @@ data class SettingsValues(
     val indexScanning: Boolean = false,
     val indexStatus: String = "",
     val remoteCount: Int = 0,
+    /** 远程缓存（cache/remote）当前占用的字节数。 */
+    val remoteCacheBytes: Long = 0,
     val wallpaperPath: String? = null,
     val wallpaperScrim: WallpaperScrim = WallpaperScrim.default,
-    val versionName: String = "0.21.8",
+    val versionName: String = "0.22.0",
 )
 
 @Composable
@@ -500,6 +502,7 @@ internal fun ToolsSection(
     onRebuildIndex: () -> Unit,
     onOpenTree: () -> Unit,
     onOpenRemotes: () -> Unit,
+    onClearRemoteCache: () -> Unit,
 ) {
     val c = Arke.colors
     ArkeCard(modifier = Modifier.fillMaxWidth()) {
@@ -567,6 +570,26 @@ internal fun ToolsSection(
                     tr("SFTP / WebDAV / FTP，连接与密码只保存在本机")
                 },
                 trailing = { ArkeSecondaryButton(text = tr("管理…"), onClick = onOpenRemotes) },
+            )
+            ArkeHairline()
+            val cacheContext = androidx.compose.ui.platform.LocalContext.current
+            ArkeSettingRow(
+                title = tr("远程缓存"),
+                description = if (values.remoteCacheBytes > 0) {
+                    trF(
+                        "已占用 %1\$s · 清理会删除已缓存的远程文件与上传临时文件",
+                        android.text.format.Formatter.formatShortFileSize(cacheContext, values.remoteCacheBytes),
+                    )
+                } else {
+                    tr("暂无缓存；浏览或预览远程文件时会自动建立")
+                },
+                trailing = {
+                    ArkeSecondaryButton(
+                        text = tr("清理"),
+                        onClick = onClearRemoteCache,
+                        enabled = values.remoteCacheBytes > 0,
+                    )
+                },
             )
         }
     }

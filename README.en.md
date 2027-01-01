@@ -9,7 +9,7 @@
 
 AAA Naiwa Manager (repository `AAA-Naiwa-Manager`; Chinese name 「AAA奶蛙管理器」, formerly 「LX管理器」) is an unofficial Android port of the desktop file manager [Arke](https://github.com/Koimsurai/Arke). The interface is written in Kotlin with Jetpack Compose. Core capabilities — sorting, filtering, search, persistent indexing, archive handling, text rendering, and remote access — are reused from the upstream Rust crates (`arke-core`, `arke-formats`, `arke-remote`) and linked into the app through a JNI bridge in `rust/arke-android-bridge`.
 
-- Current version: **0.21.8** (versionCode 49)
+- Current version: **0.22.0** (versionCode 50)
 - Minimum system version: Android 8.0 (API 26)
 - Architectures: arm64-v8a, x86_64
 - Downloads: [Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
@@ -116,6 +116,7 @@ Both editions share the same signing certificate, can be installed side by side,
 - Format detection checks file headers first and falls back to the extension.
 - Encrypted zip (ZipCrypto / AES) and 7z (including header encryption) prompt for a password when needed and allow retrying after a wrong password. Passwords are kept only for the current archive screen and are never written to disk. Encrypted RAR and the new RAR7 compression algorithms are not supported and produce a clear message.
 - Extraction creates a folder with the same name in the archive's directory by default. "Extract to…" opens an in-app folder picker for another local directory, where a folder with the same name is created. Extraction runs in the background with progress notifications and cancellation.
+- Search inside an archive: the top-bar magnifier searches file names across the whole archive (case-insensitive); tap a file to preview, tap a folder to jump. Long-press an entry to multi-select and use Extract selected to extract only those files / folders into a chosen local folder (folders expand to their contents, duplicates are renamed, never overwritten); it runs in the task center and can be cancelled. Remote / SAF archives can also be extracted straight into a local folder using the cached copy fetched for browsing.
 - Inside zip archives, users can create folders, add files (multiple selection supported), rename, and delete entries. Edits rewrite the whole archive atomically: unchanged entries are copied byte for byte, the result is written to a temporary file, verified, and then swapped in. A failed or cancelled edit does not damage the original archive.
 - Performance follows upstream and is tuned for phones: zip extraction runs in parallel across available cores (thread safety is decided by `arke-core`). The directory tree of recently listed archives is kept in memory (3 archives, 300,000 entries total, keyed by path, size, and modification time, invalidated after in-place edits), so previewing or extracting another entry does not reread the archive. Extraction and single-entry reads use a 256 KB buffer, and reading compressed tar data adds a 64 KB buffer.
 - When creating a zip, already-compressed extensions are stored as-is; other files are sampled with the first 64 KB at the fastest level and stored instead of deflated when the saving is under 5%. The output buffer is 128 KB and progress is reported every 512 KB.
@@ -130,6 +131,7 @@ Both editions share the same signing certificate, can be installed side by side,
 - FTP and WebDAV over HTTP are unencrypted; the first connection requires a second confirmation, after which the connection is not prompted again.
 - When "Remember password" is selected, the password is encrypted with an AES-256-GCM key in Android Keystore. Otherwise it is kept only for the current session.
 - The app accesses the network only when the user opens a network location. There is no background upload or other network activity.
+- Remote cache: copies fetched while browsing / previewing remote files and upload temp files live in `cache/remote`; inspect usage and clear it in Settings → Tools → Remote cache.
 
 ### System integration
 
@@ -259,7 +261,7 @@ Change the `rev` in `rust/Cargo.toml`, then run `./scripts/build-rust.sh` and `c
 | Minimum Android version | Android 8.0 (API 26) |
 | Target Android version | Android 16 (API 36) |
 | Application ID | `com.lx.manager` (Naiwa) / `com.lx.manager.standard` (standard) |
-| Current version | 0.21.8 (versionCode 49) |
+| Current version | 0.22.0 (versionCode 50) |
 | Upgrading from older versions | Naiwa keeps `com.lx.manager`, so 0.17.0+ builds update in place; the standard edition uses the new `com.lx.manager.standard` ID and installs side by side with Naiwa; builds up to 0.16.1 (`com.arke.android`) must be uninstalled first |
 | Supported ABIs | arm64-v8a, x86_64 |
 
@@ -280,7 +282,7 @@ Change the `rev` in `rust/Cargo.toml`, then run `./scripts/build-rust.sh` and `c
 
 - Only SFTP (password login), WebDAV (HTTPS / HTTP), and FTP are supported. SMB, FTPS, SFTP key login, and cloud storage are not supported.
 - Directory and file operations call the native layer synchronously per item, so large folders and large files are slow. Single-file uploads and downloads cannot be cancelled, progress is reported per file, and resuming is not supported.
-- Remote deletion is permanent and bypasses the trash. Archives on network locations are read-only and must be downloaded before extraction or editing. Saving edited remote text uploads the whole file. Remote search matches names only.
+- Remote deletion is permanent and bypasses the trash. Archives on network locations are read-only; editing needs a local copy first, while extraction can use the cached copy into a local folder. Saving edited remote text uploads the whole file. Remote search matches names only.
 - The download cache in `cache/remote` has no cleanup UI yet.
 
 ### Search and indexing
@@ -309,9 +311,9 @@ Change the `rev` in `rust/Cargo.toml`, then run `./scripts/build-rust.sh` and `c
 - Archive creation supports ZIP / 7Z / TAR / TAR.GZ / TAR.XZ / TAR.BZ2; ZIP supports AES-256 passwords and ZIP / 7Z support split volumes (`.001`…). 7Z creation has no password support; TAR variants have no encryption or splitting; RAR creation, encrypted RAR, RAR7 algorithms, and incremental zip updates are not supported.
 - Encrypted RAR, new RAR7 compression algorithms, and some RAR4 VM filters are not supported.
 - In-place editing supports zip only and rewrites the whole archive, which doubles processing time and temporary space for large archives. 7z / tar / RAR editing, writing edited entries back into an archive, moving entries to arbitrary paths, incremental updates, and edit undo are not supported.
-- Searching inside archives, image thumbnails inside archives, and selective extraction are not available. Extraction skips existing files without prompting to overwrite or rename.
+- Image thumbnails inside archives are not available. Whole-archive extraction skips existing files without prompting to overwrite or rename (Extract selected renames duplicates instead).
 - Streaming archives (tar variants and RAR) are listed only after the whole directory has been read; the list does not fill in as entries are read. For RAR single-entry extraction, the decoder first unpacks the entire entry into memory, so previewing a very large entry can use a lot of memory.
-- SAF archives larger than 64 MB cannot be browsed or extracted directly; archives on network locations cannot be extracted or edited directly.
+- SAF archives larger than 64 MB cannot be browsed directly; archives on network locations cannot be edited directly (both can be extracted into a local folder using the cached copy).
 
 ### Tasks and system integration
 
@@ -332,8 +334,8 @@ Change the `rev` in `rust/Cargo.toml`, then run `./scripts/build-rust.sh` and `c
 Versions 0.10 through 0.15 delivered the Android foundation (task center, system integration, hot-plug, permission revocation, session restore, background indexing), text and code editing, archive improvements, network locations, editor depth, archive performance alignment, and interface / tablet adaptation. Future work follows the "complete functionality first, then refine" plan:
 
 1. Further editor work: multi-tab and hex editing, legacy code pages, very large files, and large-folder performance.
-2. Archive improvements as needed: streaming directory listings, 7z / tar creation, encrypted and multi-volume creation, incremental zip updates, encrypted RAR, in-archive search, thumbnails, and selective extraction.
-3. Network location details: SMB, SFTP key login, transfer progress and cancellation, resuming, and cache cleanup.
+2. Archive improvements as needed: streaming directory listings, incremental zip updates, encrypted RAR, and in-archive image thumbnails (in-archive search and selective extraction shipped in 0.22.0).
+3. Network location details: SMB, SFTP key login (not supported upstream), per-file transfer progress and resuming (cache cleanup shipped in 0.22.0).
 4. Other refinements: EPUB body text, legacy Office, RAW thumbnails, SAF indexing, localizations, and an in-app license screen.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full history.

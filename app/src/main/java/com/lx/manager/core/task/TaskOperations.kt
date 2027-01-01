@@ -2,6 +2,7 @@ package com.lx.manager.core.task
 
 import android.content.Context
 import android.net.Uri
+import com.lx.manager.core.files.ArchiveChild
 import com.lx.manager.core.files.FileNames
 import com.lx.manager.core.intent.ReceiveStore
 import com.lx.manager.core.intent.ReceiveTarget
@@ -46,6 +47,87 @@ object TaskOperations {
         password: String?,
         ctx: TaskScope,
     ): TaskResult = TaskResult(message = extractOne(entry, destParent, destFolderName = null, flat = false, password = password, ctx = ctx))
+
+    /**
+     * 部分解压：把选中的包内条目按包内相对路径解到本机目录 [destDir]。
+     * 目录先建好再写文件；同名文件自动改名（「名字 (1).扩展名」）不覆盖已有文件。
+     * 走任务中心：有逐项进度、可取消；单条失败不阻断其余。
+     */
+    fun extractPicked(
+        archiveFile: File,
+        archiveLabel: String,
+        picks: List<ArchiveChild>,
+        destDir: File,
+        password: String?,
+    ): TaskSpec = TaskSpec(
+        kind = TaskKind.EXTRACT,
+        title = trF("解压所选（%1\$s 项）", picks.count { !it.isDir }),
+    ) { ctx ->
+        if (!archiveFile.isFile) throw IOException(tr("找不到压缩包所在文件夹"))
+        if (!destDir.isDirectory && !destDir.mkdirs()) {
+            throw IOException(trF("无法创建接收文件夹：%1\$s", destDir.absolutePath))
+        }
+        val files = picks.filter { !it.isDir }
+        var done = 0
+        var extracted = 0
+        val failures = mutableListOf<String>()
+        for (pick in picks) {
+            currentCoroutineContext().ensureActive()
+            val target = File(destDir, pick.path.trimStart('/'))
+            if (pick.isDir) {
+                target.mkdirs()
+                continue
+            }
+            done++
+            ctx.detail(trF("正在保存 %1\$s/%2\$s：%3\$s", done, files.size, pick.name))
+            try {
+                val parent = target.parentFile ?: throw IOException(tr("找不到原目录"))
+                if (!parent.isDirectory && !parent.mkdirs()) {
+                    throw IOException(trF("无法创建文件夹：%1\$s", parent.absolutePath))
+                }
+                var finalFile = target
+                if (finalFile.exists()) {
+                    val base = target.name.substringBeforeLast('.', target.name)
+                    val dot = target.name.lastIndexOf('.')
+                    val ext = if (dot > 0) target.name.substring(dot) else ""
+                    var i = 1
+                    while (finalFile.exists()) {
+                        finalFile = File(parent, "$base ($i)$ext")
+                        i++
+                    }
+                }
+                val tmpDir = File(parent, ".ark-pick-${java.util.UUID.randomUUID()}").apply { mkdirs() }
+                try {
+                    val res = ArkeNative.archiveExtractOne(
+                        archivePath = archiveFile.absolutePath,
+                        entryPath = pick.path,
+                        destDir = tmpDir.absolutePath,
+                        password = password,
+                    )
+                    if (!res.ok) throw IOException(res.error ?: tr("解压失败"))
+                    val produced = res.file?.let { File(it) } ?: tmpDir.listFiles()?.firstOrNull()
+                        ?: throw IOException(tr("解压失败"))
+                    if (!produced.renameTo(finalFile)) {
+                        produced.copyTo(finalFile, overwrite = true)
+                        produced.delete()
+                    }
+                    extracted++
+                } finally {
+                    runCatching { tmpDir.deleteRecursively() }
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                failures += "${pick.name}：${t.message ?: t.javaClass.simpleName}"
+            }
+        }
+        val message = if (failures.isEmpty()) {
+            trF("已解压所选 %1\$s 项到「%2\$s」", extracted, destDir.name.ifEmpty { destDir.absolutePath })
+        } else {
+            trF("已解压 %1\$s 项，%2\$s 项失败：%3\$s", extracted, failures.size, failures.take(3).joinToString("；"))
+        }
+        TaskResult(message = message)
+    }
 
     /**
      * 解压单个压缩包（供整包解压与多选批量解压共用）。

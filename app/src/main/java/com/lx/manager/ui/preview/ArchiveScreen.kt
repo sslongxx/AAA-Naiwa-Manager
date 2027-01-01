@@ -9,10 +9,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,8 +52,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lx.manager.R
@@ -56,6 +66,8 @@ import com.lx.manager.core.i18n.tr
 import com.lx.manager.core.files.ArchiveChild
 import com.lx.manager.core.files.FileNames
 import com.lx.manager.core.files.archiveChildren
+import com.lx.manager.core.files.expandArchiveSelection
+import com.lx.manager.core.files.searchArchiveItems
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.LocalNode
 import com.lx.manager.core.storage.RemoteNode
@@ -63,8 +75,10 @@ import com.lx.manager.core.storage.StorageNode
 import com.lx.manager.core.task.TaskManager
 import com.lx.manager.core.task.TaskOperations
 import com.lx.manager.nativebridge.ArkeNative
+import com.lx.manager.nativebridge.NativeArchiveItem
 import com.lx.manager.nativebridge.NativeArchiveListing
 import com.lx.manager.nativebridge.NativeExtractOne
+import com.lx.manager.ui.icons.ArkeNameIcon
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeDialog
 import com.lx.manager.ui.theme.ArkePrimaryButton
@@ -141,6 +155,11 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
     var renameChild by remember { mutableStateOf<ArchiveChild?>(null) }
     var deleteChild by remember { mutableStateOf<ArchiveChild?>(null) }
     var folderPicker by remember { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var selectedPaths by remember(entry.node.key) { mutableStateOf(setOf<String>()) }
+    var picksToExtract by remember { mutableStateOf<List<ArchiveChild>?>(null) }
+    var picksPassword by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -212,6 +231,7 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
         if (fetchedRemote != null) remoteFile = fetchedRemote
         listing = result
         loading = false
+        selectedPaths = emptySet()
         if (result.ok) {
             password = pwd
         } else if (result.errorCode == "encrypted" || result.errorCode == "wrong_password") {
@@ -228,16 +248,34 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
     fun currentArchiveFile(): File? = localFile ?: remoteFile ?: safFile
 
     fun startExtractNow(destParent: StorageNode?, pwd: String?) {
-        if (localFile == null) {
+        val source = localFile ?: remoteFile ?: safFile
+        if (source == null) {
             val message = if (remoteNode != null) {
-                tr("远程压缩包暂不支持直接解压，请先下载到本机目录")
+                tr("无法下载远程压缩包到本机缓存")
             } else {
                 tr("SAF 压缩包请先复制到本机目录再解压")
             }
             scope.launch { snackbar.showSnackbar(message) }
             return
         }
-        TaskManager.get(context).submit(TaskOperations.extract(entry, destParent, pwd))
+        if (localFile == null) {
+            // 远程 / SAF：用缓存副本解到本机目录；还没选目录时先弹目录选择
+            val dest = destParent as? LocalNode
+            if (dest == null) {
+                folderPicker = true
+                return
+            }
+            val cachedEntry = Entry(
+                node = LocalNode(source),
+                name = entry.name,
+                isDirectory = false,
+                sizeBytes = entry.sizeBytes,
+                modifiedAt = entry.modifiedAt,
+            )
+            TaskManager.get(context).submit(TaskOperations.extract(cachedEntry, dest, pwd))
+        } else {
+            TaskManager.get(context).submit(TaskOperations.extract(entry, destParent, pwd))
+        }
         scope.launch { snackbar.showSnackbar(tr("已开始解压，进度见通知或「任务」")) }
     }
 
@@ -255,6 +293,46 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
             return
         }
         startExtractNow(destParent, null)
+    }
+
+    /** 「解压所选」：展开选中的文件 / 目录，加密包先要密码，再弹目录选择。 */
+    fun requestExtractPicked() {
+        val current = listing ?: return
+        if (!current.ok || selectedPaths.isEmpty()) return
+        val expanded = expandArchiveSelection(current.items, selectedPaths)
+        if (expanded.none { !it.isDir }) {
+            scope.launch { snackbar.showSnackbar(tr("所选条目里没有可解压的文件")) }
+            return
+        }
+        val requirePwd = current.encrypted
+        if (requirePwd && !current.passwordSupported) {
+            scope.launch { snackbar.showSnackbar(tr("这个压缩包的内容已加密，当前格式暂不支持输入密码")) }
+            return
+        }
+        if (requirePwd && password == null) {
+            promptPassword(tr("这个压缩包有加密内容，请输入密码"), "") { next ->
+                password = next
+                picksToExtract = expanded
+                picksPassword = next
+                folderPicker = true
+            }
+            return
+        }
+        picksToExtract = expanded
+        picksPassword = password
+        folderPicker = true
+    }
+
+    /** 目录选定后执行「解压所选」：交给任务中心（逐项进度、可取消）。 */
+    fun runPickedExtract(picks: List<ArchiveChild>, pwd: String?, dir: File) {
+        val archiveFile = currentArchiveFile()
+        if (archiveFile == null) {
+            scope.launch { snackbar.showSnackbar(tr("无法打开压缩包")) }
+            return
+        }
+        TaskManager.get(context).submit(TaskOperations.extractPicked(archiveFile, entry.name, picks, dir, pwd))
+        selectedPaths = emptySet()
+        scope.launch { snackbar.showSnackbar(tr("已开始解压所选，进度见通知或「任务」")) }
     }
 
     /** 把包内文件提取到缓存后交给外部应用打开（预览页里的「用其他应用打开」也走这条路）。 */
@@ -326,6 +404,7 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
     fun openChild(child: ArchiveChild, pwd: String? = password) {
         if (child.isDir) {
             currentPath = child.path.trimEnd('/') + "/"
+            selectedPaths = emptySet()
             return
         }
         val archiveFile = currentArchiveFile()
@@ -509,7 +588,16 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
         return true
     }
 
-    BackHandler { if (!goUp()) onClose() }
+    BackHandler {
+        when {
+            selectedPaths.isNotEmpty() -> selectedPaths = emptySet()
+            searchOpen -> {
+                searchOpen = false
+                query = ""
+            }
+            !goUp() -> onClose()
+        }
+    }
 
     val currentListing = listing
     val editable = localFile != null && currentListing?.changeable == true
@@ -519,6 +607,10 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
         } else {
             emptyList()
         }
+    }
+    val searchHits = remember(currentListing, query) {
+        val list = currentListing
+        if (list != null && list.ok && query.isNotBlank()) searchArchiveItems(list.items, query, 200) else emptyList()
     }
     val subtitle = when {
         currentPath.isNotEmpty() -> trF("压缩包内：/%1\$s", currentPath.trimEnd('/'))
@@ -540,7 +632,9 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
         containerColor = c.ground,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            if (currentListing?.ok == true && localFile != null) {
+            if (currentListing?.ok == true && (localFile != null || remoteFile != null || safFile != null) &&
+                selectedPaths.isEmpty() && !searchOpen
+            ) {
                 androidx.compose.material3.ExtendedFloatingActionButton(
                     onClick = { startExtract(null) },
                     icon = {
@@ -573,30 +667,78 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                     }
                 },
                 title = {
-                    Column {
-                        Text(
-                            text = entry.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = c.ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                    if (searchOpen) {
+                        val focus = remember { FocusRequester() }
+                        LaunchedEffect(searchOpen) { runCatching { focus.requestFocus() } }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.ink),
+                            cursorBrush = SolidColor(c.signal),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focus),
+                            decorationBox = { inner ->
+                                if (query.isEmpty()) {
+                                    Text(
+                                        text = tr("搜索压缩包内文件"),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = c.muted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                inner()
+                            },
                         )
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = c.muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    } else {
+                        Column {
+                            Text(
+                                text = entry.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = c.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 },
                 actions = {
-                    ArkeTextButton(
-                        text = tr("解压"),
-                        onClick = { startExtract(null) },
-                        enabled = currentListing?.ok == true,
-                        modifier = Modifier.padding(end = 2.dp),
-                    )
+                    if (selectedPaths.isEmpty()) {
+                        if (searchOpen) {
+                            IconButton(onClick = { searchOpen = false; query = "" }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_arke_close),
+                                    contentDescription = tr("关闭查找"),
+                                    tint = c.ink,
+                                )
+                            }
+                        } else {
+                            IconButton(onClick = { searchOpen = true }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_arke_search),
+                                    contentDescription = tr("搜索压缩包内文件"),
+                                    tint = c.ink,
+                                )
+                            }
+                        }
+                    }
+                    if (!searchOpen) {
+                        ArkeTextButton(
+                            text = tr("解压"),
+                            onClick = { startExtract(null) },
+                            enabled = currentListing?.ok == true,
+                            modifier = Modifier.padding(end = 2.dp),
+                        )
+                    }
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(
@@ -608,7 +750,8 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
                                 text = { Text(tr("解压到…")) },
-                                enabled = currentListing?.ok == true && localFile != null,
+                                enabled = currentListing?.ok == true &&
+                                    (localFile != null || remoteFile != null || safFile != null),
                                 onClick = {
                                     menuOpen = false
                                     folderPicker = true
@@ -652,6 +795,36 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                     }
                 },
             )
+        },
+        bottomBar = {
+            if (selectedPaths.isNotEmpty()) {
+                Surface(color = c.ground) {
+                    Column {
+                        HorizontalDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = trF("已选 %1\$s 项", selectedPaths.size),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = c.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            ArkeTextButton(text = tr("取消"), onClick = { selectedPaths = emptySet() })
+                            ArkeTextButton(
+                                text = tr("解压所选"),
+                                onClick = { requestExtractPicked() },
+                                enabled = currentListing?.ok == true,
+                            )
+                        }
+                    }
+                }
+            }
         },
     ) { padding ->
         Box(
@@ -699,6 +872,53 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                                 }
                             },
                         )
+                    }
+                }
+
+                searchOpen -> if (query.isBlank()) {
+                    Column(modifier = Modifier.align(Alignment.Center)) {
+                        Text(
+                            text = tr("输入名称搜索压缩包内文件"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.muted,
+                        )
+                    }
+                } else if (searchHits.isEmpty()) {
+                    Column(modifier = Modifier.align(Alignment.Center)) {
+                        Text(
+                            text = tr("没有匹配的项"),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = c.ink,
+                        )
+                    }
+                } else {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = c.paper,
+                        border = BorderStroke(1.dp, c.line),
+                    ) {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+                        ) {
+                            items(searchHits, key = { it.path }) { hit ->
+                                ArchiveSearchHitRow(item = hit, onClick = {
+                                    val child = ArchiveChild(
+                                        name = hit.path.substringAfterLast('/'),
+                                        path = hit.path,
+                                        isDir = hit.isDir,
+                                        size = hit.size,
+                                        encrypted = hit.encrypted,
+                                    )
+                                    if (hit.isDir) {
+                                        searchOpen = false
+                                        query = ""
+                                    }
+                                    openChild(child)
+                                })
+                            }
+                        }
                     }
                 }
 
@@ -756,7 +976,26 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                                     child = child,
                                     editable = editable,
                                     menuExpanded = rowMenuPath == child.path,
-                                    onClick = { openChild(child) },
+                                    selected = child.path in selectedPaths,
+                                    selectionMode = selectedPaths.isNotEmpty(),
+                                    onClick = {
+                                        if (selectedPaths.isNotEmpty()) {
+                                            selectedPaths = if (child.path in selectedPaths) {
+                                                selectedPaths - child.path
+                                            } else {
+                                                selectedPaths + child.path
+                                            }
+                                        } else {
+                                            openChild(child)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        selectedPaths = if (child.path in selectedPaths) {
+                                            selectedPaths - child.path
+                                        } else {
+                                            selectedPaths + child.path
+                                        }
+                                    },
                                     onMenuOpen = { rowMenuPath = child.path },
                                     onMenuDismiss = { if (rowMenuPath == child.path) rowMenuPath = null },
                                     onRename = {
@@ -908,8 +1147,69 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
         ArchiveFolderPickerDialog(
             initialDir = localFile?.parentFile ?: File("/storage/emulated/0"),
             archiveDir = localFile?.parentFile,
-            onDismiss = { folderPicker = false },
-            onPick = { dir -> startExtract(LocalNode(dir)) },
+            onDismiss = {
+                folderPicker = false
+                picksToExtract = null
+            },
+            onPick = { dir ->
+                val picks = picksToExtract
+                picksToExtract = null
+                if (picks != null) {
+                    runPickedExtract(picks, picksPassword, dir)
+                } else {
+                    startExtract(LocalNode(dir))
+                }
+            },
         )
+    }
+}
+
+
+/** 「搜索压缩包内文件」的结果行：文件名 + 包内路径副标题；点击预览文件或跳到所在目录。 */
+@Composable
+private fun ArchiveSearchHitRow(item: NativeArchiveItem, onClick: () -> Unit) {
+    val c = Arke.colors
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            ArkeNameIcon(
+                name = item.path.substringAfterLast('/'),
+                isDirectory = item.isDir,
+                size = 26.dp,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.path.substringAfterLast('/'),
+                style = MaterialTheme.typography.bodyLarge,
+                color = c.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = item.path,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (!item.isDir) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = Formatter.formatShortFileSize(context, item.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+            )
+        }
     }
 }

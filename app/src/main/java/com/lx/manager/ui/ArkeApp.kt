@@ -107,6 +107,8 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
     var wallpaperScrim by remember { mutableStateOf(settings.wallpaperScrim) }
     val wallpaperScope = rememberCoroutineScope()
     var defaultView by remember { mutableStateOf(viewModel.defaultViewMode()) }
+    var remoteCacheBytes by remember { mutableStateOf(0L) }
+    val remoteCacheScope = rememberCoroutineScope()
     var pdfReader by remember { mutableStateOf(settings.pdfReader) }
     val isTablet = remember(context) {
         context.resources.configuration.smallestScreenWidthDp >= 600
@@ -115,6 +117,13 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
     var editorEntry by remember { mutableStateOf<Entry?>(null) }
     var showTrash by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    LaunchedEffect(showSettings) {
+        if (showSettings) {
+            remoteCacheBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.lx.manager.core.remote.RemoteSession.cacheSizeBytes()
+            }
+        }
+    }
     var showTasks by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showRemotes by remember { mutableStateOf(false) }
@@ -238,6 +247,7 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
                             indexScanning = ui.indexScanning,
                             indexStatus = indexStatusLine(ui),
                             remoteCount = ui.remoteConnections.size,
+                            remoteCacheBytes = remoteCacheBytes,
                             wallpaperPath = wallpaperPath,
                             wallpaperScrim = wallpaperScrim,
                         ),
@@ -304,6 +314,14 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
                         onOpenRemotes = {
                             showSettings = false
                             showRemotes = true
+                        },
+                        onClearRemoteCache = {
+                            remoteCacheScope.launch {
+                                remoteCacheBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    com.lx.manager.core.remote.RemoteSession.clearCache()
+                                    com.lx.manager.core.remote.RemoteSession.cacheSizeBytes()
+                                }
+                            }
                         },
                         onOpenAbout = { showAbout = true },
                         onClose = { showSettings = false },

@@ -35,6 +35,27 @@ object RemoteSession {
     fun cacheDir(): File = cacheDirectory ?: error(tr("网络模块尚未初始化"))
 
     fun uploadTempDir(): File = File(cacheDir(), "upload").apply { mkdirs() }
+
+    /** 下载缓存与上传临时文件当前占用的字节数；网络模块未初始化时为 0。 */
+    fun cacheSizeBytes(): Long {
+        val dir = cacheDirectory ?: return 0L
+        return runCatching {
+            dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+        }.getOrDefault(0L)
+    }
+
+    /** 清空缓存目录（保留目录本身），返回释放的字节数。正在进行的远程传输请先等它结束。 */
+    fun clearCache(): Long {
+        val dir = cacheDirectory ?: return 0L
+        var freed = 0L
+        runCatching {
+            dir.listFiles()?.forEach { f ->
+                freed += f.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+                f.deleteRecursively()
+            }
+        }
+        return freed
+    }
 }
 
 /**

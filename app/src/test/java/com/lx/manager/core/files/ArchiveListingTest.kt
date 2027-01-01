@@ -113,4 +113,50 @@ class ArchiveListingTest {
         assertEquals("book", root.single().path)
         assertEquals("book/ch1.txt", archiveChildren(items, root.single().path.trimEnd('/') + "/").single().path)
     }
+
+    @Test
+    fun searchesByFileNameIgnoringCase() {
+        val items = listOf(
+            item("docs/ReadMe.txt", 12),
+            item("photo.JPG", 34),
+            item("docs/guide/readme_old.md", 56),
+        )
+        val hits = searchArchiveItems(items, "readme")
+        assertEquals(listOf("docs/ReadMe.txt", "docs/guide/readme_old.md"), hits.map { it.path })
+        assertEquals(listOf("photo.JPG"), searchArchiveItems(items, "jpg").map { it.path })
+        assertTrue(searchArchiveItems(items, "   ").isEmpty())
+        // limit 生效
+        assertEquals(1, searchArchiveItems(items, "e", limit = 1).size)
+    }
+
+    @Test
+    fun expandsSelectedFilesAndDirectories() {
+        val items = listOf(
+            item("docs/readme.txt", 12),
+            item("docs/guide/intro.md", 34),
+            item("photos/a.jpg", 5),
+            item("photos/b.jpg", 7),
+        )
+        // 选一个目录：带上其下全部文件
+        val dirOnly = expandArchiveSelection(items, setOf("docs"))
+        assertEquals(listOf("docs"), dirOnly.filter { it.isDir }.map { it.path })
+        assertEquals(listOf("docs/guide/intro.md", "docs/readme.txt"), dirOnly.filter { !it.isDir }.map { it.path })
+        assertEquals(34L, dirOnly.first { it.name == "intro.md" }.size)
+        // 选文件 + 目录混合，去重且目录在前
+        val mixed = expandArchiveSelection(items, setOf("photos", "docs/readme.txt"))
+        assertEquals(listOf("photos"), mixed.filter { it.isDir }.map { it.path })
+        assertEquals(listOf("docs/readme.txt", "photos/a.jpg", "photos/b.jpg"), mixed.filter { !it.isDir }.map { it.path })
+        // 空选与不存在的路径
+        assertTrue(expandArchiveSelection(items, emptySet()).isEmpty())
+        assertTrue(expandArchiveSelection(items, setOf("nope")).isEmpty())
+    }
+
+    @Test
+    fun expansionKeepsEncryptedFlagOfFiles() {
+        val items = listOf(item("secret.bin", 10, encrypted = true))
+        val expanded = expandArchiveSelection(items, setOf("secret.bin"))
+        assertEquals(1, expanded.size)
+        assertTrue(expanded.single().encrypted)
+        assertFalse(expanded.single().isDir)
+    }
 }

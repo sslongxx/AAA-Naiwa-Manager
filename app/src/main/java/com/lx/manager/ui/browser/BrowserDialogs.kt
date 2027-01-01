@@ -193,7 +193,7 @@ internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
             modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("版本 0.21.8（${tr(Branding.EDITION_LABEL)}）", fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text("版本 0.22.0（${tr(Branding.EDITION_LABEL)}）", fontWeight = FontWeight.SemiBold, color = c.ink)
             Text(
                 text = nativeVersion,
                 style = MaterialTheme.typography.bodySmall,
@@ -201,6 +201,7 @@ internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
             )
             Text(
                 editionNote +
+                "0.22.0：压缩包与网络补深——压缩包内搜索（全包按文件名）；包内长按多选与「解压所选」（目录展开、同名自动改名、任务中心可取消）；远程 / SAF 压缩包直接用缓存副本解压到本机目录；设置 → 工具新增「远程缓存」查看占用与一键清理。\n" +
                 "0.21.8：英文适配第二阶段——界面文案基本全覆盖（任务中心、各类操作结果消息、同名冲突对话框、回收站、暂存架、网络位置、全盘搜索、压缩包操作、PDF 阅读器、编辑器、各预览页的错误与状态等新增约 545 条英文；动态消息改为占位模板翻译）；切换语言后缓存的位置名、标签标题与存储卡卷名即时刷新；应用名随语言变化（奶蛙版 AAA Naiwa Manager / 标准版 LX Manager，Android 13+ 同步到桌面图标）；应用专属目录里的使用指南与欢迎示例未改动时随版本自动刷新（改过的保留原样）；关于页的版本历史仍为中文存档。\n" +
                 "0.21.7：抽屉细节修正——存储卡只列内部存储与可移除卷的真实容量（去掉「添加网络位置」伪项；应用专属目录与内部存储同分区，改为普通行不再误显容量）；已保存的 SFTP / WebDAV / FTP 连接单独成组可直接进入；底部固定「网络位置 / 回收站 / 任务 / 设置」快捷栏，横屏下不再被挤出屏幕；分类图标换成统一线性图标并按类别着色。\n" +
                 "0.21.6：分类页重做——图片 / 视频改照片瀑布流（分月分组），全部分类页支持长按多选（复制 / 移动 / 删除 / 分享 / 解压 / 压缩等）与按来源目录过滤，「最近文件」按今天 / 昨天 / 本周 / 更早分组；抽屉顶部新增各卷容量条与已用 / 剩余，底部新增网络位置 / 回收站 / 任务 / 设置快捷入口；双栏每栏标题条也换成小号面包屑。\n" +
