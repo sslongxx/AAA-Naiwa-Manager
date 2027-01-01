@@ -190,7 +190,8 @@ internal fun BreadcrumbBar(
 
 /**
  * 双栏模式下每个栏顶部的标题条：左上角是该栏自己的返回键（多选时变为退出多选），
- * 中间是名称与路径，右侧是路径跳转；点标题任意处激活该栏。
+ * 中间是小号面包屑（逐段可点跳转该栏；无面包屑时回退为名称与路径两行小字），右侧是路径跳转；
+ * 点标题任意处激活该栏。
  */
 @Composable
 internal fun PaneHeader(
@@ -201,6 +202,8 @@ internal fun PaneHeader(
     onClearSelection: () -> Unit,
     onJump: () -> Unit,
     modifier: Modifier = Modifier,
+    crumbs: List<Place.Folder> = emptyList(),
+    onJumpTo: (Place.Folder) -> Unit = {},
 ) {
     val c = Arke.colors
     Surface(color = if (active) c.signalWash else Color.Transparent, modifier = modifier.fillMaxWidth()) {
@@ -239,21 +242,31 @@ internal fun PaneHeader(
                     .background(if (active) c.signal else c.subtle),
             )
             Spacer(Modifier.width(7.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = state.placeName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (active) c.ink else c.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            if (crumbs.isNotEmpty() && !state.isVolumesPlace) {
+                BreadcrumbBar(
+                    crumbs = crumbs,
+                    onJump = onJumpTo,
+                    onOpenJumpDialog = onActivate,
+                    modifier = Modifier.weight(1f),
+                    textStyle = MaterialTheme.typography.labelMedium,
                 )
-                Text(
-                    text = state.placePath,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = c.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.MiddleEllipsis,
-                )
+            } else {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = state.placeName,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (active) c.ink else c.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = state.placePath,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = c.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.MiddleEllipsis,
+                    )
+                }
             }
             IconButton(onClick = onJump, modifier = Modifier.size(30.dp)) {
                 Icon(

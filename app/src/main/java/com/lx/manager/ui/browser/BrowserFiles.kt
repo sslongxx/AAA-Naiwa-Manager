@@ -9,6 +9,7 @@ import com.lx.manager.core.files.ArchiveCreator
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.LocalNode
 import com.lx.manager.core.storage.NodeIo
+import com.lx.manager.core.storage.Place
 import com.lx.manager.core.storage.RemoteNode
 import com.lx.manager.core.task.TaskFinished
 import com.lx.manager.core.task.TaskKind
@@ -81,9 +82,15 @@ internal fun BrowserViewModel.batchRename(plan: RenamePlan) {
 }
 
 internal fun BrowserViewModel.deleteSelected() {
-    val entries = selectedEntries()
+    deleteEntries(selectedEntries(), clearPaneId = activePaneId())
+}
+
+/**
+ * 删除任意条目列表（浏览器多选与分类页多选共用）。
+ * 网络位置没有回收站：删除是永久的，单独走永久删除任务（不可撤销）。
+ */
+internal fun BrowserViewModel.deleteEntries(entries: List<Entry>, clearPaneId: Int? = null) {
     if (entries.isEmpty()) return
-    val paneId = activePaneId()
     // 网络位置没有回收站：删除是永久的，单独走永久删除任务（不可撤销）
     val (remoteEntries, localEntries) = entries.partition { it.node is RemoteNode }
     if (remoteEntries.isNotEmpty()) {
@@ -112,7 +119,7 @@ internal fun BrowserViewModel.deleteSelected() {
                         "已永久删除 $deleted 项，${failures.size} 项失败：${failures.first()}"
                     else -> "已永久删除 $deleted 项"
                 }
-                TaskResult(message = message, clearSelectionPaneId = paneId)
+                TaskResult(message = message, clearSelectionPaneId = clearPaneId)
             },
         )
         if (localEntries.isEmpty()) return
@@ -137,7 +144,7 @@ internal fun BrowserViewModel.deleteSelected() {
             TaskResult(
                 message = message,
                 undo = if (outcome.movedIds.isNotEmpty()) UndoOp.Trash(outcome.movedIds) else null,
-                clearSelectionPaneId = paneId,
+                clearSelectionPaneId = clearPaneId,
             )
         },
     )
@@ -149,16 +156,24 @@ internal fun BrowserViewModel.moveSelected() = markClipboard(move = true)
 
 /** 把选中的文件/文件夹压缩为指定格式放到当前（活动栏的）文件夹。 */
 internal fun BrowserViewModel.compressSelected(request: ArchiveCompressRequest) {
-    val entries = selectedEntries()
+    val folder = currentFolder(activePaneId()) ?: return
+    compressEntries(selectedEntries(), request, destFolder = folder, clearPaneId = activePaneId())
+}
+
+/** 压缩任意条目列表到指定文件夹（浏览器多选与分类页多选共用）。 */
+internal fun BrowserViewModel.compressEntries(
+    entries: List<Entry>,
+    request: ArchiveCompressRequest,
+    destFolder: Place.Folder,
+    clearPaneId: Int? = null,
+) {
     if (entries.isEmpty()) return
-    val paneId = activePaneId()
-    val folder = currentFolder(paneId) ?: return
     submitTask(
         TaskSpec(
             kind = TaskKind.COMPRESS,
             title = "压缩为 ${request.format.label}（${entries.size} 项）",
         ) { ctx ->
-            val outcome = ArchiveCreator.create(entries, folder.node, request) { done, total ->
+            val outcome = ArchiveCreator.create(entries, destFolder.node, request) { done, total ->
                 ctx.bytes(done, total)
             }
             val message = buildString {
@@ -176,7 +191,7 @@ internal fun BrowserViewModel.compressSelected(request: ArchiveCompressRequest) 
             TaskResult(
                 message = message,
                 undo = if (outcome.files.isNotEmpty()) UndoOp.Zip(outcome.files.first(), outcome.files.drop(1)) else null,
-                clearSelectionPaneId = paneId,
+                clearSelectionPaneId = clearPaneId,
             )
         },
     )
@@ -193,7 +208,13 @@ internal fun BrowserViewModel.extractSelected(
     options: ExtractOptions,
 ) {
     if (targets.isEmpty()) return
-    val folder = currentFolder(paneId)?.node as? LocalNode ?: return
+    // 浏览器来源：解到当前栏所在文件夹；分类页来源：当前栏不在本机文件夹上时落到压缩包所在目录
+    val folder = currentFolder(paneId)?.node as? LocalNode
+        ?: (targets.first().node as? LocalNode)?.file?.parentFile?.let { LocalNode(it) }
+        ?: run {
+            _state.update { it.copy(message = "没有可用的本机目标目录，无法解压", canUndo = false) }
+            return
+        }
     val destParent: StorageNode = if (options.useOtherPane) {
         val otherId = otherPaneOf(paneId)
         val other = otherId?.let { currentFolder(it)?.node as? LocalNode }
@@ -286,7 +307,12 @@ internal fun BrowserViewModel.transferSelectedToOther(move: Boolean) {
 }
 
 internal fun BrowserViewModel.markClipboard(move: Boolean) {
-    val entries = selectedEntries()
+    markClipboardEntries(selectedEntries(), move)
+    pane(activePaneId()).state.update { it.copy(selectedKeys = emptySet(), selectionAnchorKey = null) }
+}
+
+/** 把任意条目列表标记到剪贴板（浏览器多选与分类页多选共用）；浏览器调用方随后清空本栏选择态。 */
+internal fun BrowserViewModel.markClipboardEntries(entries: List<Entry>, move: Boolean) {
     if (entries.isEmpty()) return
     lastUndo = null
     _state.update {
@@ -300,7 +326,6 @@ internal fun BrowserViewModel.markClipboard(move: Boolean) {
             },
         )
     }
-    pane(activePaneId()).state.update { it.copy(selectedKeys = emptySet(), selectionAnchorKey = null) }
 }
 
 internal fun BrowserViewModel.clearClipboard() {

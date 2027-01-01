@@ -128,41 +128,30 @@ fun BrowserScreen(
     var showShelf by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf<CategoryKind?>(null) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    var drawerVolumes by remember { mutableStateOf<List<Entry>>(emptyList()) }
+    var drawerVolumes by remember { mutableStateOf<List<VolumeSpace>>(emptyList()) }
     LaunchedEffect(drawerState.currentValue, drawerState.targetValue) {
         if (drawerState.currentValue == DrawerValue.Open || drawerState.targetValue == DrawerValue.Open) {
-            drawerVolumes = viewModel.volumeEntries()
+            drawerVolumes = viewModel.volumeInfos()
         }
     }
     var jumpPaneId by remember { mutableStateOf<Int?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var showNewFolder by remember { mutableStateOf(false) }
-    var showCompress by remember { mutableStateOf(false) }
-    var showExtractOptions by remember { mutableStateOf(false) }
+    // 压缩 / 解压 / 删除的目标条目：浏览器多选与分类页多选共用同一套对话框
+    var compressTargets by remember { mutableStateOf<List<Entry>?>(null) }
+    var compressDest by remember { mutableStateOf<Place.Folder?>(null) }
+    var extractTargets by remember { mutableStateOf<List<Entry>?>(null) }
     var renameTarget by remember { mutableStateOf<Entry?>(null) }
     var batchTargets by remember { mutableStateOf<BatchTargets?>(null) }
     var propertiesTarget by remember { mutableStateOf<Entry?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDeleteTargets by remember { mutableStateOf<List<Entry>?>(null) }
 
     val selectedEntries = remember(activeState.visibleEntries, activeState.selectedKeys) {
         activeState.visibleEntries.filter { !it.requiresAllFilesAccess && it.node.key in activeState.selectedKeys }
     }
     val pinnedKeys = remember(ui.pinned) { ui.pinned.mapTo(HashSet()) { it.key } }
-    val canAdvancedCompress = selectedEntries.isNotEmpty() &&
-        selectedEntries.all { it.node is LocalNode } &&
-        viewModel.currentFolder(activePaneId)?.node is LocalNode
-    val canExtractArchives = selectedEntries.isNotEmpty() &&
-        selectedEntries.all { fileKindOf(it.name) == FileKind.ARCHIVE && it.node is LocalNode }
     val otherPaneIsLocal = ui.dualMode && viewModel.otherPaneOf(activePaneId)
         ?.let { viewModel.currentFolder(it)?.node is LocalNode } == true
-    val compressBaseName = remember(selectedEntries, activeState.placeName) {
-        if (selectedEntries.size == 1) {
-            val name = selectedEntries.first().name
-            name.substringBeforeLast('.', name).ifBlank { name }
-        } else {
-            activeState.placeName.takeIf { it.isNotBlank() && it != "0" } ?: tr("压缩包")
-        }
-    }
     val selectedAllPinned = selectedEntries.isNotEmpty() && selectedEntries.all { it.node.key in pinnedKeys }
     val currentFolderPinned = ui.pinned.any { it.key == viewModel.currentFolder(activePaneId)?.node?.key }
 
@@ -306,6 +295,22 @@ fun BrowserScreen(
                     onOpenDownloads = {
                         scope.launch { drawerState.close() }
                         viewModel.openDownloads(activePaneId)
+                    },
+                    onRequestRemote = {
+                        scope.launch { drawerState.close() }
+                        onRequestRemote()
+                    },
+                    onOpenTrash = {
+                        scope.launch { drawerState.close() }
+                        onOpenTrash()
+                    },
+                    onOpenTasks = {
+                        scope.launch { drawerState.close() }
+                        onOpenTasks()
+                    },
+                    onOpenSettings = {
+                        scope.launch { drawerState.close() }
+                        onOpenSettings()
                     },
                 )
             }
@@ -514,11 +519,14 @@ fun BrowserScreen(
                             )
                         }
                     },
-                    onDelete = { confirmDelete = true },
+                    onDelete = { confirmDeleteTargets = selectedEntries.toList() },
                     onShare = { shareEntries(selectedEntries) },
-                    onCompress = { showCompress = true },
-                    canExtract = canExtractArchives,
-                    onExtract = { showExtractOptions = true },
+                    onCompress = {
+                        compressDest = viewModel.currentFolder(activePaneId)
+                        compressTargets = selectedEntries.toList()
+                    },
+                    canExtract = canExtractArchives(selectedEntries),
+                    onExtract = { extractTargets = selectedEntries.toList() },
                     onProperties = { propertiesTarget = selectedEntries.firstOrNull() },
                     allPinned = selectedAllPinned,
                     onTogglePin = { viewModel.togglePinSelected(activePaneId) },
@@ -696,29 +704,33 @@ fun BrowserScreen(
     }
     } // ModalNavigationDrawer
 
-    if (showCompress) {
+    compressTargets?.let { targets ->
         CompressDialog(
-            defaultBaseName = compressBaseName,
-            itemCount = selectedEntries.size,
-            canAdvanced = canAdvancedCompress,
-            onDismiss = { showCompress = false },
+            defaultBaseName = compressBaseNameOf(targets, activeState.placeName),
+            itemCount = targets.size,
+            canAdvanced = targets.all { it.node is LocalNode } && compressDest?.node is LocalNode,
+            onDismiss = { compressTargets = null },
             onConfirm = { request ->
-                showCompress = false
-                viewModel.compressSelected(request)
+                val dest = compressDest
+                compressTargets = null
+                if (dest != null) {
+                    viewModel.compressEntries(targets, request, destFolder = dest, clearPaneId = activePaneId)
+                }
             },
         )
     }
 
-    if (showExtractOptions) {
+    extractTargets?.let { targets ->
         ExtractOptionsDialog(
-            defaultFolderName = selectedEntries.firstOrNull()?.name?.substringBeforeLast('.')
+            defaultFolderName = targets.firstOrNull()?.name?.substringBeforeLast('.')
                 ?.takeIf { it.isNotBlank() } ?: "已解压",
-            archiveCount = selectedEntries.size,
+            archiveCount = targets.size,
             hasOtherPane = otherPaneIsLocal,
-            onDismiss = { showExtractOptions = false },
+            onDismiss = { extractTargets = null },
             onConfirm = { options ->
-                showExtractOptions = false
-                viewModel.extractSelected(activePaneId, selectedEntries, options)
+                val current = extractTargets
+                extractTargets = null
+                if (current != null) viewModel.extractSelected(activePaneId, current, options)
             },
         )
     }
@@ -749,24 +761,25 @@ fun BrowserScreen(
         )
     }
 
-    if (confirmDelete) {
-        val hasRemote = selectedEntries.any { it.node is RemoteNode }
+    confirmDeleteTargets?.let { targets ->
+        val hasRemote = targets.any { it.node is RemoteNode }
         ArkeDialog(
-            onDismissRequest = { confirmDelete = false },
+            onDismissRequest = { confirmDeleteTargets = null },
             title = if (hasRemote) tr("永久删除？") else tr("移到回收站？"),
             subtitle = if (hasRemote) {
-                "将永久删除选中的 ${selectedEntries.size} 项。网络位置上的项目不会进入回收站，删除后无法恢复。"
+                "将永久删除选中的 ${targets.size} 项。网络位置上的项目不会进入回收站，删除后无法恢复。"
             } else {
-                "将把选中的 ${selectedEntries.size} 项移到回收站。删除后可在提示条点「撤销」立即还原，也可在右上角菜单的「回收站」里找回。"
+                "将把选中的 ${targets.size} 项移到回收站。删除后可在提示条点「撤销」立即还原，也可在右上角菜单的「回收站」里找回。"
             },
             buttons = {
-                ArkeTextButton(tr("取消"), onClick = { confirmDelete = false })
+                ArkeTextButton(tr("取消"), onClick = { confirmDeleteTargets = null })
                 ArkePrimaryButton(
                     text = if (hasRemote) tr("永久删除") else tr("移到回收站"),
                     danger = true,
                     onClick = {
-                        confirmDelete = false
-                        viewModel.deleteSelected()
+                        val current = confirmDeleteTargets
+                        confirmDeleteTargets = null
+                        if (current != null) viewModel.deleteEntries(current, clearPaneId = activePaneId)
                     },
                 )
             },
@@ -876,8 +889,33 @@ fun BrowserScreen(
             paneId = activePaneId,
             onClose = { category = null },
             onPreview = onPreview,
+            onShare = { shareEntries(it) },
+            onOpenWith = { openWith(it) },
+            onRename = { renameTarget = it },
+            onProperties = { propertiesTarget = it },
+            onExtract = { extractTargets = it },
+            onDelete = { confirmDeleteTargets = it },
+            onCompress = { targets ->
+                compressDest = (targets.firstOrNull()?.node as? LocalNode)?.file?.parentFile
+                    ?.let { Place.Folder(LocalNode(it)) }
+                compressTargets = targets
+            },
         )
     }
+}
+
+/** 全部为本机压缩包时才可解压（浏览器多选栏与分类页选区栏共用）。 */
+private fun canExtractArchives(entries: List<Entry>): Boolean =
+    entries.isNotEmpty() && entries.all { fileKindOf(it.name) == FileKind.ARCHIVE && it.node is LocalNode }
+
+/** 压缩对话框的默认名称：单选取文件主名，多选取第一项所在目录名（浏览器路径下即当前目录）。 */
+private fun compressBaseNameOf(targets: List<Entry>, panePlaceName: String): String {
+    if (targets.size == 1) {
+        val name = targets.first().name
+        return name.substringBeforeLast('.', name).ifBlank { name }
+    }
+    val parent = (targets.firstOrNull()?.node as? LocalNode)?.file?.parentFile?.name
+    return parent?.takeIf { it.isNotBlank() } ?: panePlaceName.takeIf { it.isNotBlank() && it != "0" } ?: tr("压缩包")
 }
 
 /** 某些工具栏动作在「存储位置」页没有意义（没有当前目录）。 */

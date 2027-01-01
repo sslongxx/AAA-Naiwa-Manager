@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -85,6 +86,10 @@ internal fun PaneHost(
     modifier: Modifier = Modifier,
 ) {
     val ps by viewModel.paneFlow(paneId).collectAsState()
+    // 该栏的面包屑链：换目录或切换栏时重算，供双栏标题条的小号面包屑使用
+    val paneCrumbs by produceState(emptyList(), paneId, ps.placePath) {
+        value = viewModel.breadcrumbPlaces(paneId)
+    }
     val scope = rememberCoroutineScope()
     val c = Arke.colors
 
@@ -166,6 +171,11 @@ internal fun PaneHost(
                     onJump = {
                         viewModel.selectPane(paneId)
                         onRequestJump(paneId)
+                    },
+                    crumbs = paneCrumbs,
+                    onJumpTo = { place ->
+                        viewModel.selectPane(paneId)
+                        viewModel.jumpTo(paneId, place)
                     },
                 )
             }

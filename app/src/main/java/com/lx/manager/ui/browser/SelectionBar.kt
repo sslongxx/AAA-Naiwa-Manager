@@ -84,7 +84,7 @@ internal fun SelectionBar(
 }
 
 @Composable
-private fun SelectionAction(
+internal fun SelectionAction(
     label: String,
     icon: Int,
     enabled: Boolean = true,

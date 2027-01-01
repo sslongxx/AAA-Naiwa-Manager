@@ -1,6 +1,9 @@
 package com.lx.manager.ui.browser
 
 import android.os.Environment
+import android.os.StatFs
+import android.text.format.Formatter
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,9 +26,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,10 +39,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import com.lx.manager.R
 import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.files.FileKind
 import com.lx.manager.core.files.fileKindOf
+import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.LocalNode
 import com.lx.manager.core.storage.Place
 import com.lx.manager.nativebridge.ArkeNative
@@ -83,7 +91,7 @@ internal suspend fun BrowserViewModel.categoryHits(kind: CategoryKind): List<Sea
         val result = ArkeNative.indexQuery(kind.query, 400, false) ?: return@withContext emptyList()
         result.hits.map { hit ->
             val file = File(hit.path)
-            val entry = com.lx.manager.core.storage.Entry(
+            val entry = Entry(
                 node = LocalNode(file),
                 name = hit.name.ifEmpty { file.name },
                 isDirectory = hit.isDir,
@@ -97,9 +105,29 @@ internal suspend fun BrowserViewModel.categoryHits(kind: CategoryKind): List<Sea
         }
     }
 
+/** 存储卷 + 容量信息（容量读取失败时为 null，界面隐藏容量条）。 */
+internal data class VolumeSpace(val entry: Entry, val usedBytes: Long?, val totalBytes: Long?)
+
+/** 抽屉顶部存储卡的数据：卷列表带上 StatFs 读出的已用 / 总量。 */
+internal suspend fun BrowserViewModel.volumeInfos(): List<VolumeSpace> =
+    withContext(Dispatchers.IO) {
+        volumeEntries().map { entry ->
+            val file = (entry.node as? LocalNode)?.file
+            val stat = file?.let { f -> runCatching { StatFs(f.absolutePath) }.getOrNull() }
+            if (stat != null && stat.totalBytes > 0) {
+                VolumeSpace(
+                    entry = entry,
+                    usedBytes = stat.totalBytes - stat.availableBytes,
+                    totalBytes = stat.totalBytes,
+                )
+            } else {
+                VolumeSpace(entry, null, null)
+            }
+        }
+    }
 
 /** 抽屉顶部的存储卷列表（与「存储位置」页一致：内部存储、可移除卷、应用专属目录）。 */
-internal suspend fun BrowserViewModel.volumeEntries(): List<com.lx.manager.core.storage.Entry> =
+internal suspend fun BrowserViewModel.volumeEntries(): List<Entry> =
     withContext(Dispatchers.IO) {
         runCatching {
             repo.list(Place.Volumes, showHidden = false, order = com.lx.manager.core.files.SortOrder())
@@ -121,8 +149,7 @@ internal fun BrowserViewModel.openDownloads(paneId: Int) {
     }
 }
 
-
-/** 抽屉里「浏览」分组的固定顺序（对齐 MT：文档 → 图片 → 视频 → 音频 → 压缩包 → 安装包 → 最近文件）。 */
+/** 抽屉里「分类」分组的固定顺序（对齐 MT：文档 → 图片 → 视频 → 音频 → 压缩包 → 安装包 → 最近文件）。 */
 internal val DRAWER_CATEGORIES = listOf(
     CategoryKind.DOCS,
     CategoryKind.IMAGES,
@@ -134,15 +161,19 @@ internal val DRAWER_CATEGORIES = listOf(
 )
 
 /**
- * 左侧抽屉（对齐 MT 的浏览侧栏）：存储卷 + 分类直达 + 下载。
+ * 左侧抽屉（对齐 MT 的浏览侧栏）：存储卡（容量条）+ 分类直达 + 下载 + 常用功能聚合。
  * 通过顶栏左上开关或左缘手势打开；选择后自动收起。
  */
 @Composable
 internal fun BrowserDrawerContent(
-    volumes: List<com.lx.manager.core.storage.Entry>,
-    onOpenFolder: (com.lx.manager.core.storage.Entry) -> Unit,
+    volumes: List<VolumeSpace>,
+    onOpenFolder: (Entry) -> Unit,
     onOpenCategory: (CategoryKind) -> Unit,
     onOpenDownloads: () -> Unit,
+    onRequestRemote: () -> Unit,
+    onOpenTrash: () -> Unit,
+    onOpenTasks: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val c = Arke.colors
     Column(
@@ -152,19 +183,32 @@ internal fun BrowserDrawerContent(
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
         Text(
-            text = tr("浏览"),
+            text = tr("存储"),
             style = MaterialTheme.typography.labelLarge,
             color = c.muted,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         )
-        volumes.forEach { entry ->
-            DrawerRow(
-                icon = { ArkeEntryIcon(entry = entry, modifier = Modifier.size(22.dp)) },
-                label = entry.name,
-                onClick = { onOpenFolder(entry) },
-            )
+        if (volumes.isNotEmpty()) {
+            Surface(
+                color = c.wash,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    volumes.forEachIndexed { index, volume ->
+                        if (index > 0) Spacer(Modifier.height(10.dp))
+                        VolumeCardRow(volume = volume, onClick = { onOpenFolder(volume.entry) })
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
         }
-        Spacer(Modifier.height(8.dp))
+        Text(
+            text = tr("分类"),
+            style = MaterialTheme.typography.labelLarge,
+            color = c.muted,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        )
         DRAWER_CATEGORIES.forEach { kind ->
             DrawerRow(
                 icon = {
@@ -191,6 +235,119 @@ internal fun BrowserDrawerContent(
             label = tr("下载"),
             onClick = onOpenDownloads,
         )
+        Spacer(Modifier.height(8.dp))
+        DrawerRow(
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arke_f_link_l),
+                    contentDescription = null,
+                    tint = c.signal,
+                    modifier = Modifier.size(22.dp),
+                )
+            },
+            label = tr("网络位置"),
+            onClick = onRequestRemote,
+        )
+        DrawerRow(
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arke_trash),
+                    contentDescription = null,
+                    tint = c.signal,
+                    modifier = Modifier.size(22.dp),
+                )
+            },
+            label = tr("回收站"),
+            onClick = onOpenTrash,
+        )
+        DrawerRow(
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arke_clock),
+                    contentDescription = null,
+                    tint = c.signal,
+                    modifier = Modifier.size(22.dp),
+                )
+            },
+            label = tr("任务"),
+            onClick = onOpenTasks,
+        )
+        DrawerRow(
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arke_settings),
+                    contentDescription = null,
+                    tint = c.signal,
+                    modifier = Modifier.size(22.dp),
+                )
+            },
+            label = tr("设置"),
+            onClick = onOpenSettings,
+        )
+    }
+}
+
+/** 存储卡里的一卷：名称行 + 容量条 + 已用 / 剩余；容量读取失败时只显示名称。 */
+@Composable
+private fun VolumeCardRow(volume: VolumeSpace, onClick: () -> Unit) {
+    val c = Arke.colors
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ArkeEntryIcon(entry = volume.entry, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = volume.entry.name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            volume.totalBytes?.let { total ->
+                val used = volume.usedBytes ?: 0L
+                Text(
+                    text = "${(used * 100 / total).toInt().coerceIn(0, 100)}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = c.muted,
+                )
+            }
+        }
+        val total = volume.totalBytes
+        if (total != null && total > 0) {
+            val used = volume.usedBytes ?: 0L
+            val fraction = (used.toFloat() / total).coerceIn(0f, 1f)
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(c.line),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(if (fraction >= 0.9f) c.danger else c.signal),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = tr("已用 %1\$s · 剩余 %2\$s")
+                    .replace("%1\$s", Formatter.formatShortFileSize(context, used))
+                    .replace("%2\$s", Formatter.formatShortFileSize(context, total - used)),
+                style = MaterialTheme.typography.labelSmall,
+                color = c.muted,
+            )
+        }
     }
 }
 
@@ -221,26 +378,109 @@ private fun DrawerRow(
     }
 }
 
-/** 分类结果页：全屏覆盖在浏览器之上，关闭后列表滚动位置不变。 */
+/**
+ * 分类结果页：全屏覆盖在浏览器之上，关闭后列表滚动位置不变。
+ * 图片 / 视频走照片瀑布流，其余为列表；支持长按多选（复制 / 移动 / 删除 / 分享 / 解压 / 压缩）
+ * 与按来源目录的二级过滤；「最近文件」按 今天 / 昨天 / 本周 / 更早 分组。
+ */
 @Composable
 internal fun CategoryPage(
     kind: CategoryKind,
     viewModel: BrowserViewModel,
     paneId: Int,
     onClose: () -> Unit,
-    onPreview: (com.lx.manager.core.storage.Entry) -> Unit,
+    onPreview: (Entry) -> Unit,
+    onShare: (List<Entry>) -> Unit,
+    onOpenWith: (Entry) -> Unit,
+    onRename: (Entry) -> Unit,
+    onProperties: (Entry) -> Unit,
+    onExtract: (List<Entry>) -> Unit,
+    onDelete: (List<Entry>) -> Unit,
+    onCompress: (List<Entry>) -> Unit,
 ) {
     val c = Arke.colors
     var loading by remember(kind) { mutableStateOf(true) }
     var indexCount by remember(kind) { mutableStateOf(-1) }
     var hits by remember(kind) { mutableStateOf<List<SearchResultItem>>(emptyList()) }
+    var selectedKeys by remember(kind) { mutableStateOf(setOf<String>()) }
+    var filterDir by remember(kind) { mutableStateOf<String?>(null) }
+    var anchorKey by remember(kind) { mutableStateOf<String?>(null) }
+    var refreshTick by remember(kind) { mutableStateOf(0) }
 
-    LaunchedEffect(kind) {
+    LaunchedEffect(kind, refreshTick) {
         loading = true
         indexCount = ArkeNative.indexStatus()?.count ?: -1
         hits = viewModel.categoryHits(kind)
         loading = false
+        selectedKeys = emptySet()
+        anchorKey = null
     }
+
+    LaunchedEffect(filterDir) {
+        selectedKeys = emptySet()
+        anchorKey = null
+    }
+
+    val dirOptions = remember(hits) {
+        hits
+            .mapNotNull { item -> dirKeyOf(item) }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .take(5)
+            .map { it.key }
+    }
+    val visible = remember(hits, filterDir) {
+        if (filterDir == null) hits else hits.filter { dirKeyOf(it) == filterDir }
+    }
+    val selectedItems = remember(visible, selectedKeys) {
+        visible.filter { it.entry.node.key in selectedKeys }
+    }
+    val isGrid = kind == CategoryKind.IMAGES || kind == CategoryKind.VIDEOS
+    val canExtractSel = selectedItems.isNotEmpty() &&
+        selectedItems.all { fileKindOf(it.entry.name) == FileKind.ARCHIVE && it.entry.node is LocalNode }
+    val canCompressSel = selectedItems.isNotEmpty() && selectedItems.all { it.entry.node is LocalNode }
+    val singleSelected = selectedItems.size == 1
+
+    fun openOrToggle(entry: Entry) {
+        if (selectedKeys.isNotEmpty()) {
+            selectedKeys = if (entry.node.key in selectedKeys) selectedKeys - entry.node.key else selectedKeys + entry.node.key
+        } else if (entry.isDirectory) {
+            val file = (entry.node as? LocalNode)?.file ?: return
+            onClose()
+            viewModel.jumpTo(paneId, Place.Folder(LocalNode(file)))
+        } else {
+            onPreview(entry)
+        }
+    }
+
+    fun toggleSelect(entry: Entry) {
+        if (entry.node.key in selectedKeys) {
+            selectedKeys = selectedKeys - entry.node.key
+        } else {
+            selectedKeys = selectedKeys + entry.node.key
+            anchorKey = entry.node.key
+        }
+    }
+
+    fun rangeSelect(entry: Entry) {
+        val anchorIndex = visible.indexOfFirst { it.entry.node.key == anchorKey }
+        val index = visible.indexOfFirst { it.entry.node.key == entry.node.key }
+        if (anchorKey == null || anchorIndex < 0 || index < 0) {
+            toggleSelect(entry)
+            return
+        }
+        selectedKeys = visible
+            .subList(minOf(anchorIndex, index), maxOf(anchorIndex, index) + 1)
+            .mapTo(HashSet()) { it.entry.node.key }
+    }
+
+    BackHandler(enabled = selectedKeys.isNotEmpty()) {
+        selectedKeys = emptySet()
+        anchorKey = null
+    }
+    BackHandler(enabled = selectedKeys.isEmpty() && filterDir != null) { filterDir = null }
 
     Surface(modifier = Modifier.fillMaxSize(), color = c.ground) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -250,10 +490,21 @@ internal fun CategoryPage(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                androidx.compose.material3.IconButton(onClick = onClose) {
+                IconButton(
+                    onClick = {
+                        if (selectedKeys.isNotEmpty()) {
+                            selectedKeys = emptySet()
+                            anchorKey = null
+                        } else {
+                            onClose()
+                        }
+                    },
+                ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_arke_arrow_left),
-                        contentDescription = "返回",
+                        painter = painterResource(
+                            if (selectedKeys.isEmpty()) R.drawable.ic_arke_arrow_left else R.drawable.ic_arke_close,
+                        ),
+                        contentDescription = tr("返回"),
                         tint = c.ink,
                     )
                 }
@@ -266,10 +517,11 @@ internal fun CategoryPage(
                     )
                     Text(
                         text = when {
-                            loading -> "正在从索引读取…"
-                            indexCount < 0 -> "全盘索引不可用"
-                            hits.isEmpty() -> "没有找到${kind.title}"
-                            else -> hits.size.toString() + tr(" 项 · 已索引 ") + indexCount.toString() + tr(" 项")
+                            loading -> tr("正在从索引读取…")
+                            indexCount < 0 -> tr("全盘索引不可用")
+                            selectedItems.isNotEmpty() -> tr("已选") + " ${selectedItems.size} " + tr("项")
+                            hits.isEmpty() -> tr("没有找到") + tr(kind.title)
+                            else -> visible.size.toString() + tr(" 项 · 已索引 ") + indexCount.toString() + tr(" 项")
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = c.muted,
@@ -277,16 +529,37 @@ internal fun CategoryPage(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (!loading) {
-                    val scope = rememberCoroutineScope()
-                    ArkeTextButton(text = tr("刷新"), onClick = {
-                        scope.launch {
-                            loading = true
-                            indexCount = ArkeNative.indexStatus()?.count ?: -1
-                            hits = viewModel.categoryHits(kind)
-                            loading = false
+                if (!loading && selectedKeys.isEmpty()) {
+                    ArkeTextButton(text = tr("刷新"), onClick = { refreshTick++ })
+                }
+                if (selectedKeys.isNotEmpty()) {
+                    IconButton(
+                        onClick = { visible.forEach { selectedKeys = selectedKeys + it.entry.node.key } },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SelectAll,
+                            contentDescription = tr("全选"),
+                            tint = c.ink,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+
+            if (!loading && hits.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CategoryChip(label = tr("全部"), active = filterDir == null) { filterDir = null }
+                    dirOptions.forEach { dir ->
+                        CategoryChip(label = dir.substringAfterLast('/', dir), active = filterDir == dir) {
+                            filterDir = dir
                         }
-                    })
+                    }
                 }
             }
 
@@ -301,32 +574,198 @@ internal fun CategoryPage(
                     Text(tr("正在从索引读取…"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
 
-                hits.isEmpty() -> CategoryEmptyState(kind, indexCount, onOpenSearch = {
+                visible.isEmpty() -> CategoryEmptyState(kind, indexCount, onOpenSearch = {
                     onClose()
                     viewModel.openSearch(paneId)
                 })
 
+                isGrid -> PhotoGrid(
+                    entries = visible.map { it.entry },
+                    selectedKeys = selectedKeys,
+                    active = true,
+                    onClick = { entry -> openOrToggle(entry) },
+                    onLongClick = { entry -> toggleSelect(entry) },
+                    modifier = Modifier.weight(1f),
+                    pinnedKeys = emptySet(),
+                    onRangeSelect = { entry -> rangeSelect(entry) },
+                )
+
                 else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    itemsIndexed(hits, key = { index, item -> "${item.entry.node.key}#$index" }) { _, item ->
-                        SearchHitRow(item = item, query = "", onClick = {
-                            val entry = item.entry
-                            if (entry.isDirectory) {
-                                val file = (entry.node as? LocalNode)?.file ?: return@SearchHitRow
-                                onClose()
-                                viewModel.jumpTo(paneId, Place.Folder(LocalNode(file)))
-                            } else {
-                                onClose()
-                                onPreview(entry)
+                    if (kind == CategoryKind.RECENT) {
+                        recentSections(visible).forEach { section ->
+                            item(key = "header:${section.title}") {
+                                Row(
+                                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.Bottom,
+                                ) {
+                                    Text(
+                                        text = section.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = c.ink,
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "${section.items.size} " + tr("项"),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                        color = c.muted,
+                                    )
+                                }
                             }
-                        })
+                            itemsIndexed(
+                                section.items,
+                                key = { index, item -> "${section.title}:${item.entry.node.key}#$index" },
+                            ) { _, item ->
+                                SearchHitRow(
+                                    item = item,
+                                    query = "",
+                                    onClick = { openOrToggle(item.entry) },
+                                    onLongClick = { toggleSelect(item.entry) },
+                                )
+                            }
+                        }
+                    } else {
+                        itemsIndexed(visible, key = { index, item -> "${item.entry.node.key}#$index" }) { _, item ->
+                            SearchHitRow(
+                                item = item,
+                                query = "",
+                                onClick = { openOrToggle(item.entry) },
+                                onLongClick = { toggleSelect(item.entry) },
+                            )
+                        }
                     }
                 }
             }
+
+            if (selectedItems.isNotEmpty()) {
+                CategorySelectionBar(
+                    count = selectedItems.size,
+                    single = singleSelected,
+                    canExtract = canExtractSel,
+                    canCompress = canCompressSel,
+                    onCopy = { viewModel.markClipboardEntries(selectedItems.map { it.entry }, move = false) },
+                    onMove = { viewModel.markClipboardEntries(selectedItems.map { it.entry }, move = true) },
+                    onRename = { selectedItems.firstOrNull()?.let { onRename(it.entry) } },
+                    onProperties = { selectedItems.firstOrNull()?.let { onProperties(it.entry) } },
+                    onOpenWith = { selectedItems.firstOrNull()?.let { onOpenWith(it.entry) } },
+                    onDelete = { onDelete(selectedItems.map { it.entry }) },
+                    onShare = { onShare(selectedItems.map { it.entry }) },
+                    onExtract = { onExtract(selectedItems.map { it.entry }) },
+                    onCompress = { onCompress(selectedItems.map { it.entry }) },
+                    onClear = {
+                        selectedKeys = emptySet()
+                        anchorKey = null
+                    },
+                )
+            }
         }
     }
+}
+
+/** 结果的来源目录键（用于二级过滤 chips）；拿不到位置时归入「其他」。 */
+private fun dirKeyOf(item: SearchResultItem): String? {
+    val path = item.relativePath
+    if (path.isEmpty() || path == item.entry.name) return null
+    return path.substringBeforeLast('/').ifEmpty { path }
+}
+
+/** 单个过滤 chip 的胶囊样式（对齐应用现有圆角语言）。 */
+@Composable
+private fun CategoryChip(label: String, active: Boolean, onClick: () -> Unit) {
+    val c = Arke.colors
+    Box(
+        modifier = Modifier
+            .padding(end = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (active) c.signalWash else c.wash)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (active) c.signal else c.ink,
+        )
+    }
+}
+
+@Composable
+private fun CategorySelectionBar(
+    count: Int,
+    single: Boolean,
+    canExtract: Boolean,
+    canCompress: Boolean,
+    onCopy: () -> Unit,
+    onMove: () -> Unit,
+    onRename: () -> Unit,
+    onProperties: () -> Unit,
+    onOpenWith: () -> Unit,
+    onDelete: () -> Unit,
+    onShare: () -> Unit,
+    onExtract: () -> Unit,
+    onCompress: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val c = Arke.colors
+    Surface(color = c.ground) {
+        Column {
+            androidx.compose.material3.HorizontalDivider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = tr("已选") + " $count " + tr("项"),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = c.ink,
+                    modifier = Modifier.padding(start = 12.dp, end = 8.dp),
+                )
+                SelectionAction(tr("复制"), R.drawable.ic_arke_copy, onClick = onCopy, modifier = Modifier.width(68.dp))
+                SelectionAction(tr("移动"), R.drawable.ic_arke_cut, onClick = onMove, modifier = Modifier.width(68.dp))
+                SelectionAction(tr("重命名"), R.drawable.ic_arke_rename, enabled = single, onClick = onRename, modifier = Modifier.width(68.dp))
+                SelectionAction(tr("属性"), R.drawable.ic_arke_info, enabled = single, onClick = onProperties, modifier = Modifier.width(68.dp))
+                SelectionAction(tr("删除"), R.drawable.ic_arke_trash, danger = true, onClick = onDelete, modifier = Modifier.width(68.dp))
+                SelectionAction(tr("分享"), R.drawable.ic_arke_open_with, onClick = onShare, modifier = Modifier.width(68.dp))
+                SelectionAction(tr("用其他应用打开"), R.drawable.ic_arke_open_with, enabled = single, onClick = onOpenWith, modifier = Modifier.width(110.dp))
+                SelectionAction(tr("解压"), R.drawable.ic_arke_restore, enabled = canExtract, onClick = onExtract, modifier = Modifier.width(68.dp))
+                SelectionAction(tr("压缩"), R.drawable.ic_arke_zip, enabled = canCompress, onClick = onCompress, modifier = Modifier.width(68.dp))
+                SelectionAction(tr("取消"), R.drawable.ic_arke_close, onClick = onClear, modifier = Modifier.width(68.dp))
+            }
+        }
+    }
+}
+
+private data class RecentSection(val title: String, val items: List<SearchResultItem>)
+
+/** 「最近文件」按 今天 / 昨天 / 本周 / 更早 分组（索引本身按修改时间倒序，这里只做桶划分）。 */
+private fun recentSections(items: List<SearchResultItem>): List<RecentSection> {
+    val cal = java.util.Calendar.getInstance()
+    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+    cal.set(java.util.Calendar.MINUTE, 0)
+    cal.set(java.util.Calendar.SECOND, 0)
+    cal.set(java.util.Calendar.MILLISECOND, 0)
+    val todayStart = cal.timeInMillis
+    val yesterdayStart = todayStart - 86_400_000L
+    val weekStart = todayStart - 7L * 86_400_000L
+    fun bucket(item: SearchResultItem): String {
+        val time = item.entry.modifiedAt ?: return tr("更早")
+        return when {
+            time >= todayStart -> tr("今天")
+            time >= yesterdayStart -> tr("昨天")
+            time >= weekStart -> tr("本周")
+            else -> tr("更早")
+        }
+    }
+    return listOf(tr("今天"), tr("昨天"), tr("本周"), tr("更早"))
+        .map { title -> RecentSection(title, items.filter { bucket(it) == title }) }
+        .filter { it.items.isNotEmpty() }
 }
 
 @Composable

@@ -1,6 +1,8 @@
 package com.lx.manager.ui.browser
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -400,8 +402,14 @@ private fun SearchHint(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun SearchHitRow(item: SearchResultItem, query: String, onClick: () -> Unit) {
+internal fun SearchHitRow(
+    item: SearchResultItem,
+    query: String,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+) {
     val c = Arke.colors
     val entry = item.entry
     val location = if (item.relativePath.isNotEmpty() && item.relativePath != entry.name) {
@@ -423,7 +431,7 @@ internal fun SearchHitRow(item: SearchResultItem, query: String, onClick: () -> 
             .fillMaxWidth()
             .padding(horizontal = 6.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
