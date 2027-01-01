@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.lx.manager.core.files.FileKind
 import com.lx.manager.core.files.FileNames
 import com.lx.manager.core.files.fileKindOf
+import com.lx.manager.core.intent.ContentPath
 import com.lx.manager.core.intent.FolderShortcut
 import com.lx.manager.core.intent.ReceiveStore
 import com.lx.manager.core.intent.SearchShortcut
@@ -157,6 +158,11 @@ internal suspend fun BrowserViewModel.openLocalFile(path: String?) {
         postMessage(tr("没有读取权限，请先授予「所有文件访问」"))
         return
     }
+    // 先把当前栏切到文件所在目录：关掉预览后直接停在这个文件旁边
+    file.parentFile?.takeIf { it.isDirectory }?.let { parent ->
+        val error = jumpToPath(activePaneId(), parent.absolutePath)
+        if (error == null) _systemEvents.trySend(SystemUiEvent.ShowFolder(parent.absolutePath))
+    }
     _systemEvents.trySend(SystemUiEvent.ShowPreview(Entry(LocalNode(file))))
 }
 
@@ -165,6 +171,17 @@ internal suspend fun BrowserViewModel.openLocalFile(path: String?) {
  * 不能预览的类型交给任务中心保存到接收目录，之后可在 Arke 里再用其他应用打开。
  */
 internal suspend fun BrowserViewModel.openContentUri(app: Application, uri: Uri) {
+    // 能还原成本机路径的内容地址：目录直接进入，文件按本机文件打开（关闭预览后停在所在目录）
+    ContentPath.resolve(app, uri)?.let { local ->
+        if (local.isDirectory) {
+            openFolderPath(local.absolutePath)
+            return
+        }
+        if (local.isFile) {
+            openLocalFile(local.absolutePath)
+            return
+        }
+    }
     val meta = ReceiveStore.query(app, uri)
     if (meta.isDirectory) {
         postMessage(tr("暂不支持直接打开外部文件夹"))

@@ -30,8 +30,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 36
-        versionCode = 52
-        versionName = "0.22.2"
+        versionCode = 53
+        versionName = "0.23.0"
 
     }
 

@@ -73,6 +73,14 @@ class StorageRepository(private val context: Context) {
         place.node.createDirectory(finalName)
     }
 
+    /** 新建空白文件；返回创建好的节点（同名时自动加序号）。 */
+    suspend fun createFile(place: Place.Folder, rawName: String): StorageNode = withContext(Dispatchers.IO) {
+        val name = rawName.trim()
+        NodeIo.validateFileName(name)?.let { throw IllegalArgumentException(it) }
+        val finalName = NodeIo.uniqueName(place.node, name)
+        place.node.createFile(finalName)
+    }
+
     /** 重命名；返回改名后的节点（撤销时要用），同名冲突或失败时抛出。 */
     suspend fun rename(entry: Entry, rawName: String): StorageNode = withContext(Dispatchers.IO) {
         renameNode(entry.node, rawName)
@@ -263,6 +271,11 @@ class StorageRepository(private val context: Context) {
     }
 
     /** 删除刚新建的空文件夹（撤销新建）；里面有东西时返回 false，不误删。 */
+    /** 撤销「新建文件」：删掉刚创建的文件（已不存在或删不掉返回 false）。 */
+    suspend fun deleteNewFile(node: StorageNode): Boolean = withContext(Dispatchers.IO) {
+        node.exists() && !node.isDirectory && node.delete()
+    }
+
     suspend fun deleteIfEmpty(node: StorageNode): Boolean = withContext(Dispatchers.IO) {
         when (node) {
             is LocalNode -> node.file.isDirectory && node.file.list()?.isEmpty() == true && node.file.delete()

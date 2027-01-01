@@ -25,6 +25,14 @@ fun trF(template: String, vararg args: Any?): String {
 }
 
 private val EN: Map<String, String> = mapOf(
+    "解压到另一栏" to "Extract to other pane",
+    "已开始解压到另一栏，进度见通知或「任务」" to "Extracting to the other pane; see notifications or Tasks for progress",
+    "新建文件" to "New file",
+    "新建文件.txt" to "New file.txt",
+    "正在新建文件" to "Creating file",
+    "已创建文件「%1\$s」" to "File \"%1\$s\" created",
+    "已撤销：删除了新建的文件「%1\$s」" to "Undo done: deleted the new file \"%1\$s\"",
+    "无法撤销：文件已不存在或无法删除" to "Cannot undo: the file is gone or cannot be deleted",
     "固定全盘搜索到桌面" to "Pin global search to Home",
     "固定当前搜索到桌面" to "Pin current search to Home",
     "条件还没写完，例如 size:>10mb、type:image。" to "That filter isn't finished yet — for example size:>10mb or type:image.",

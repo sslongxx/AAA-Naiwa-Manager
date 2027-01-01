@@ -58,6 +58,7 @@ sealed interface UndoOp {
     data class Trash(val ids: List<String>) : UndoOp
     data class Rename(val nodeAfter: StorageNode, val oldName: String) : UndoOp
     data class CreateFolder(val node: StorageNode) : UndoOp
+    data class CreateFile(val node: StorageNode) : UndoOp
     data class Paste(val created: List<PasteCreated>, val move: Boolean) : UndoOp
     data class Zip(val node: StorageNode, val extras: List<StorageNode> = emptyList()) : UndoOp
 }

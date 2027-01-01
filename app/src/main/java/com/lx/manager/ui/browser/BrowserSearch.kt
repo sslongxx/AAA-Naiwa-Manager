@@ -32,6 +32,9 @@ private const val GLOBAL_LIMIT = 300
 internal fun BrowserViewModel.openSearch(paneId: Int = activePaneId()) {
     val rt = pane(paneId)
     if (rt.state.value.searchOpen) return
+    if (rt.state.value.archiveEntry != null) {
+        rt.state.update { it.copy(archiveEntry = null) }
+    }
     // 在「存储位置」页打开搜索时默认全盘搜；在文件夹里默认只筛选当前目录。
     val global = rt.state.value.isVolumesPlace
     rt.state.update {

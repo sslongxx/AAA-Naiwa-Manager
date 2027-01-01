@@ -1,6 +1,6 @@
 # AAA Naiwa Manager / LX Manager User Guide
 
-> Applies to version **0.22.2** (versionCode 52) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
+> Applies to version **0.23.0** (versionCode 53) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
 >
 > This guide covers every feature in order from overview → daily use → advanced → rarely used. It applies to both editions.
 
@@ -37,6 +37,7 @@ Both editions share the same signing certificate, so either one can be installed
 - **Bottom bar**: selection actions while items are selected; a paste bar when the clipboard has content.
 - **Tap** an item to open a folder or preview a file; **long-press** to start selecting.
 - **Dual pane**: stacked vertically on narrow screens and side by side on wide screens (≥ 600dp). Tap empty space, a pane header, or scroll a pane to make it active; the active pane is highlighted and receives new folder, paste, compress, etc.
+- **Opening archives in dual pane**: with dual pane enabled, opening an archive opens it **inside the same pane you tapped** (both panes stay visible, and the other pane keeps showing its folder as the extraction target). Closing the archive page (top-left back or system back) returns to the previous folder. Select files / folders inside the archive and tap **Extract to other pane** at the bottom, or **Extract to other pane** in the top bar for the whole archive, to extract straight into the other pane's current folder.
 
 ## 3. Browsing and Navigation
 
@@ -104,8 +105,8 @@ From left to right: Copy, Move, Stage, Pin / Unpin, Copy to other pane / Move to
 
 ### 4.3 Other Entries
 
-- **More** menu: New tab, New folder, Go to path, Back to Storage, Add bookmark, Pin folder to home screen, Refresh, Dual-pane mode, Close current tab, View, Show hidden files, Sort, Pin current folder, Shelf, Tasks, Trash, Settings.
-- Floating button: New folder.
+- **More** menu: New tab, New folder, New file, Go to path, Back to Storage, Add bookmark, Pin folder to home screen, Refresh, Dual-pane mode, Close current tab, View, Show hidden files, Sort, Pin current folder, Shelf, Tasks, Trash, Settings.
+- Floating button: New folder. Use **New file** in the More menu to create an empty file: enter a file name (the default is `New file.txt`, extension included) and it can be undone.
 - Desktop shortcut menu pins a local folder to the home screen (local paths only).
 - Receiving shares: files or text shared from other apps are saved to `下载/LX` through the task center with notifications.
 
@@ -193,6 +194,7 @@ Open **Edit** from the preview of text, Markdown, configs, and common source fil
 ### 7.1 Browsing and Extracting
 
 - Supported browsing formats: zip, 7z, RAR (RAR4 / RAR5), tar, tar.gz, tar.xz, tar.bz2, tar.zst, and split zip / 7z / RAR sets.
+- In dual-pane mode, an opened archive is browsed inside the same pane (dual pane is kept, the other pane keeps its folder as the extraction target); **Extract to other pane** in the top bar extracts the whole archive, and **Extract to other pane** at the bottom extracts only the selection, both straight into the other pane's current folder (when it is a local folder); **Extract selected** / **Extract to…** still let you pick another folder. Previewing a file from inside the archive opens full screen and returns to the archive pane on close.
 - **Split sets**: open the first volume `name.zip.001` / `name.7z.001`, WinZip-style `x.z01…x.zip`, or the first RAR volume such as `.part1.rar`. Missing volumes are reported with the missing file name.
 - Encrypted zip / 7z prompts for a password and retries on errors; zip supports ZipCrypto / AES, 7z supports header encryption. Encrypted RAR is not supported.
 - Files inside an archive can be previewed first; long-press an entry to multi-select and use **Extract selected** to extract only the chosen files / folders (folders expand to their contents) into the local destination you pick, with duplicates renamed instead of overwritten; **Extract** still extracts the whole archive. Extraction runs in the task center with byte progress, cancellation, and a choice of destination folder. Whole-archive extraction skips existing files and counts them; path traversal is blocked and links are skipped.
@@ -275,7 +277,7 @@ The compression dialog offers format, name, password, and volume size:
 - **Split screen / landscape / foldables**: dual panes sit side by side on wide screens and stack on portrait phones; photo grid columns adapt to width.
 - **Session restore**: tabs, per-pane back stacks, selection, dual-pane state, and hidden-files toggle are saved and restored after the process is reclaimed.
 - **Receiving shares**: files / text shared from other apps go to `下载/LX` through the task center; multiple files and plain text are supported.
-- **Open with**: common text, media, and document types are registered so the app appears in the system "Open with" list.
+- **Open with**: common text, media, and document types are registered so the app appears in the system "Open with" list. When a file is opened in this app from another app, the active pane first navigates to the file's folder (also for `content://` URIs whose real path can be resolved), so closing the preview leaves you right next to the file.
 - **Desktop shortcuts**: pin local folders from the long-press menu; shortcut labels include the app name.
 - **APK install permission**: used only by the Install button in APK preview; requires allowing "Install unknown apps" before the system installer opens.
 
@@ -312,7 +314,7 @@ The compression dialog offers format, name, password, and volume size:
 - **APK**: viewing and installing only — no decompiling, repackaging, signing, or modifying; component lists show up to 120 names per category.
 - **Indexing and search**: the global index covers local volumes only (not SAF or network locations) up to 300,000 items and does not support `content:` searches (use **Include subfolders** in a local folder for content search); recursive search returns up to 500 hits from at most 200,000 scanned entries; SAF and network locations lack fuzzy ranking; background indexing can be delayed by battery saving and Doze.
 - **Background tasks**: tasks run one at a time and do not resume after the app is force-stopped or killed (interrupted tasks are reported on next launch); tasks waiting for a filename-conflict decision keep the queue occupied.
-- **Storage and system limits**: `Android/data` and `Android/obb` remain unreadable even with All Files Access; SAF folders cannot be pinned to the home screen; SAF archives over 64 MB cannot be browsed directly; external `content://` directory URIs cannot be opened directly; session restore brings back tabs, paths, selection, dual-pane, and hidden-file state only (not search state, dialogs, or previews); SHA-256 and folder size calculations can take time on large folders.
+- **Storage and system limits**: `Android/data` and `Android/obb` remain unreadable even with All Files Access; SAF folders cannot be pinned to the home screen; SAF archives over 64 MB cannot be browsed directly; external `content://` directory URIs open directly only when their local path can be resolved; session restore brings back tabs, paths, selection, dual-pane, and hidden-file state only (not search state, dialogs, or previews); SHA-256 and folder size calculations can take time on large folders.
 
 ### 14.2 FAQ
 

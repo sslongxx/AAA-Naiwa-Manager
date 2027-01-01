@@ -129,9 +129,22 @@ private fun queryDisplayName(context: android.content.Context, uri: Uri): String
     }.getOrNull()
 }
 
+/** 双栏内嵌时另一栏的当前本地文件夹：包内「解压到另一栏」的目标。 */
+internal data class ArchiveExtractPeer(val label: String, val dir: File)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
+internal fun ArchiveScreen(
+    entry: Entry,
+    onClose: () -> Unit,
+    /** 内嵌在双栏的栏内时：包内文件改为交给宿主全屏预览（默认在自身内嵌渲染）。 */
+    onOpenPreview: ((Entry) -> Unit)? = null,
+    /** 返回键是否由本页处理（内嵌在非活动栏时关掉，让宿主处理返回）。 */
+    backEnabled: Boolean = true,
+    /** 双栏内嵌时另一栏的当前文件夹；非 null 时提供「解压到另一栏」直接解到该目录。 */
+    extractPeer: ArchiveExtractPeer? = null,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -295,8 +308,25 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
         startExtractNow(destParent, null)
     }
 
-    /** 「解压所选」：展开选中的文件 / 目录，加密包先要密码，再弹目录选择。 */
-    fun requestExtractPicked() {
+    /** 选定目录（或另一栏目录）后执行「解压所选」：交给任务中心（逐项进度、可取消）。 */
+    fun runPickedExtract(picks: List<ArchiveChild>, pwd: String?, dir: File, toOtherPane: Boolean = false) {
+        val archiveFile = currentArchiveFile()
+        if (archiveFile == null) {
+            scope.launch { snackbar.showSnackbar(tr("无法打开压缩包")) }
+            return
+        }
+        TaskManager.get(context).submit(TaskOperations.extractPicked(archiveFile, entry.name, picks, dir, pwd))
+        selectedPaths = emptySet()
+        scope.launch {
+            snackbar.showSnackbar(
+                if (toOtherPane) tr("已开始解压到另一栏，进度见通知或「任务」")
+                else tr("已开始解压所选，进度见通知或「任务」"),
+            )
+        }
+    }
+
+    /** 「解压所选」：展开选中的文件 / 目录；传 [peer] 时直接解压到另一栏目录，否则弹目录选择。加密包先要密码。 */
+    fun requestExtractPicked(peer: ArchiveExtractPeer? = null) {
         val current = listing ?: return
         if (!current.ok || selectedPaths.isEmpty()) return
         val expanded = expandArchiveSelection(current.items, selectedPaths)
@@ -309,30 +339,23 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
             scope.launch { snackbar.showSnackbar(tr("这个压缩包的内容已加密，当前格式暂不支持输入密码")) }
             return
         }
+        fun proceed(pwd: String?) {
+            if (peer != null) {
+                runPickedExtract(expanded, pwd, peer.dir, toOtherPane = true)
+            } else {
+                picksToExtract = expanded
+                picksPassword = pwd
+                folderPicker = true
+            }
+        }
         if (requirePwd && password == null) {
             promptPassword(tr("这个压缩包有加密内容，请输入密码"), "") { next ->
                 password = next
-                picksToExtract = expanded
-                picksPassword = next
-                folderPicker = true
+                proceed(next)
             }
             return
         }
-        picksToExtract = expanded
-        picksPassword = password
-        folderPicker = true
-    }
-
-    /** 目录选定后执行「解压所选」：交给任务中心（逐项进度、可取消）。 */
-    fun runPickedExtract(picks: List<ArchiveChild>, pwd: String?, dir: File) {
-        val archiveFile = currentArchiveFile()
-        if (archiveFile == null) {
-            scope.launch { snackbar.showSnackbar(tr("无法打开压缩包")) }
-            return
-        }
-        TaskManager.get(context).submit(TaskOperations.extractPicked(archiveFile, entry.name, picks, dir, pwd))
-        selectedPaths = emptySet()
-        scope.launch { snackbar.showSnackbar(tr("已开始解压所选，进度见通知或「任务」")) }
+        proceed(password)
     }
 
     /** 把包内文件提取到缓存后交给外部应用打开（预览页里的「用其他应用打开」也走这条路）。 */
@@ -448,7 +471,9 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                 if (pwd != null) password = pwd
                 runCatching { tempDir?.deleteRecursively() }
                 tempDir = dir
-                previewEntry = Entry(LocalNode(File(filePath)))
+                val innerEntry = Entry(LocalNode(File(filePath)))
+                val hostPreview = onOpenPreview
+                if (hostPreview != null) hostPreview(innerEntry) else previewEntry = innerEntry
             }
         }
     }
@@ -568,17 +593,19 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
         contract = ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris -> if (!uris.isNullOrEmpty()) addFilesFromUris(uris) }
 
-    // 内嵌预览（压缩包内的文件取到缓存后交给预览页）
-    previewEntry?.let { inner ->
-        PreviewScreen(
-            entry = inner,
-            onClose = {
-                previewEntry = null
-                runCatching { tempDir?.deleteRecursively() }
-                tempDir = null
-            },
-        )
-        return
+    // 内嵌预览（压缩包内的文件取到缓存后交给预览页）；嵌入双栏时由宿主弹出全屏预览
+    if (onOpenPreview == null) {
+        previewEntry?.let { inner ->
+            PreviewScreen(
+                entry = inner,
+                onClose = {
+                    previewEntry = null
+                    runCatching { tempDir?.deleteRecursively() }
+                    tempDir = null
+                },
+            )
+            return
+        }
     }
 
     fun goUp(): Boolean {
@@ -588,7 +615,7 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
         return true
     }
 
-    BackHandler {
+    BackHandler(enabled = backEnabled) {
         when {
             selectedPaths.isNotEmpty() -> selectedPaths = emptySet()
             searchOpen -> {
@@ -629,6 +656,7 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
 
     val c = Arke.colors
     Scaffold(
+        modifier = modifier,
         containerColor = c.ground,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
@@ -732,9 +760,10 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                         }
                     }
                     if (!searchOpen) {
+                        val peer = extractPeer
                         ArkeTextButton(
-                            text = tr("解压"),
-                            onClick = { startExtract(null) },
+                            text = if (peer != null) tr("解压到另一栏") else tr("解压"),
+                            onClick = { if (peer != null) startExtract(LocalNode(peer.dir)) else startExtract(null) },
                             enabled = currentListing?.ok == true,
                             modifier = Modifier.padding(end = 2.dp),
                         )
@@ -816,9 +845,17 @@ internal fun ArchiveScreen(entry: Entry, onClose: () -> Unit) {
                                 modifier = Modifier.weight(1f),
                             )
                             ArkeTextButton(text = tr("取消"), onClick = { selectedPaths = emptySet() })
+                            val peer = extractPeer
+                            if (peer != null) {
+                                ArkeTextButton(
+                                    text = tr("解压到另一栏"),
+                                    onClick = { requestExtractPicked(peer) },
+                                    enabled = currentListing?.ok == true,
+                                )
+                            }
                             ArkeTextButton(
                                 text = tr("解压所选"),
-                                onClick = { requestExtractPicked() },
+                                onClick = { requestExtractPicked(null) },
                                 enabled = currentListing?.ok == true,
                             )
                         }

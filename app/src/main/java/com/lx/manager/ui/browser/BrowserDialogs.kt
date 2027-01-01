@@ -193,7 +193,7 @@ internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
             modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("版本 0.22.2（${tr(Branding.EDITION_LABEL)}）", fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text("版本 0.23.0（${tr(Branding.EDITION_LABEL)}）", fontWeight = FontWeight.SemiBold, color = c.ink)
             Text(
                 text = nativeVersion,
                 style = MaterialTheme.typography.bodySmall,
@@ -201,6 +201,7 @@ internal fun AboutDialog(nativeVersion: String, onDismiss: () -> Unit) {
             )
             Text(
                 editionNote +
+                "0.23.0：双栏内嵌压缩包（双栏时压缩包在当前栏打开、另一栏保留作解压目标，包内可将所选或整包解压到另一栏）；从其他应用用本应用打开文件后，关闭预览停在文件所在目录（content:// 尝试还原真实路径）；新增「新建文件」。\n" +
                 "0.22.2：新增搜索快捷方式——长按桌面应用图标可直接选「全盘搜索」；「更多」菜单可「固定全盘搜索到桌面」，正在搜索时还可「固定当前搜索到桌面」（把关键词或条件如 size:>10mb 做成一点即搜的桌面图标）。\n" +
                 "0.22.1：全盘搜索优化——条件写法容错（`size: > 10 mb`、`size > 10mb` 等都会识别，修复一律 0 命中）；无结果时列出条件词可逐个点掉或一键清空，半截条件会提示写法，索引建立中会说明；搜索栏新增「大小」「时间」下拉预设芯片；结果行显示文件大小；修复类型芯片文案不随语言切换的问题。\n" +
                 "0.22.0：压缩包与网络补深——压缩包内搜索（全包按文件名）；包内长按多选与「解压所选」（目录展开、同名自动改名、任务中心可取消）；远程 / SAF 压缩包直接用缓存副本解压到本机目录；设置 → 工具新增「远程缓存」查看占用与一键清理。\n" +

@@ -58,7 +58,12 @@ import com.lx.manager.core.prefs.WallpaperScrim
 import com.lx.manager.core.prefs.pinnedFirst
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.EntryAction
+import com.lx.manager.core.storage.LocalNode
+import java.io.File
+import kotlinx.coroutines.flow.collect
 import com.lx.manager.ui.icons.ArkeNameIcon
+import com.lx.manager.ui.preview.ArchiveExtractPeer
+import com.lx.manager.ui.preview.ArchiveScreen
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeCard
 import com.lx.manager.ui.theme.ArkePrimaryButton
@@ -105,6 +110,31 @@ internal fun PaneHost(
         }
     }
 
+    /** 打开文件：双栏时压缩包在本栏内打开（保留双栏，另一栏作为解压目标），其余情况走整页预览。 */
+    fun openFile(entry: Entry) {
+        if (dualPane && fileKindOf(entry.name) == FileKind.ARCHIVE) {
+            viewModel.openArchiveInPane(paneId, entry)
+        } else {
+            onPreview(entry)
+        }
+    }
+
+    // 双栏时另一栏若停在普通本地文件夹，包内「解压到另一栏」的目标就是它的当前目录
+    val peerDir by produceState<File?>(null, dualPane, paneId, ui.activeTabId) {
+        val otherId = viewModel.otherPaneOf(paneId)
+        if (!dualPane || otherId == null) {
+            value = null
+            return@produceState
+        }
+        viewModel.paneFlow(otherId).collect { otherPs ->
+            value = if (otherPs.archiveEntry == null) {
+                (viewModel.currentFolder(otherId)?.node as? LocalNode)?.file
+            } else {
+                null
+            }
+        }
+    }
+
     fun handleClick(entry: Entry) {
         if (!active) viewModel.selectPane(paneId)
         when {
@@ -124,7 +154,7 @@ internal fun PaneHost(
                 }
             }
 
-            fileKindOf(entry.name) != FileKind.UNKNOWN -> onPreview(entry)
+            fileKindOf(entry.name) != FileKind.UNKNOWN -> openFile(entry)
 
             else -> showUnsupported(entry)
         }
@@ -139,12 +169,35 @@ internal fun PaneHost(
         }
         if (fileKindOf(entry.name) != FileKind.UNKNOWN) {
             viewModel.submitSearch(paneId)
-            onPreview(entry)
+            openFile(entry)
             return
         }
         showUnsupported(entry)
     }
 
+    val paneArchive = ps.archiveEntry
+    if (paneArchive != null) {
+        // 双栏内嵌压缩包浏览：该栏整栏显示压缩包页，另一栏保持原文件夹，双栏布局不变
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 3.dp)
+                .activateOnTouch(enabled = dualPane && !active) { viewModel.selectPane(paneId) },
+            shape = RoundedCornerShape(12.dp),
+            color = if (dualPane && active) c.activePaper else c.paper,
+            border = BorderStroke(1.dp, c.line),
+        ) {
+            ArchiveScreen(
+                entry = paneArchive,
+                onClose = { viewModel.closePaneArchive(paneId) },
+                onOpenPreview = onPreview,
+                backEnabled = active,
+                extractPeer = peerDir?.let { dir -> ArchiveExtractPeer(dir.name.ifBlank { dir.absolutePath }, dir) },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        return
+    }
     Surface(
         modifier = modifier
             .fillMaxWidth()

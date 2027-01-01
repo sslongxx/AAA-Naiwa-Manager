@@ -15,13 +15,13 @@
 
 | 指标 | 实测值 |
 | --- | --- |
-| Kotlin 生产代码（`main` + 两个 flavor 的 `java`） | 111 个 `.kt` 文件，30,768 行 |
+| Kotlin 生产代码（`main` + 两个 flavor 的 `java`） | 112 个 `.kt` 文件，30,998 行 |
 | Rust 桥接层 `rust/arke-android-bridge` | 11 个 `.rs` 文件，6,184 行（不含上游 crate 本体） |
 | JNI 导出接口 | 41 个（集中在 `src/lib.rs` 声明导出，逻辑分散在各模块） |
-| Kotlin 单元测试 | 130 项 × 2 个构建变体（`testNaiwaDebugUnitTest` + `testStandardDebugUnitTest`） |
+| Kotlin 单元测试 | 133 项 × 2 个构建变体（`testNaiwaDebugUnitTest` + `testStandardDebugUnitTest`） |
 | Rust 单元测试 | 44 项（宿主机 `cargo test` 直接运行，不依赖 Android 设备） |
 | VectorDrawable 资源 | 252 个 `drawable/*.xml`（文件样式与界面线性图标） |
-| 界面英文映射 | `UiText.kt` 的 `EN` 表约 860 个键，覆盖代码中约 1,100 处 `tr()` / `trF()` 调用 |
+| 界面英文映射 | `UiText.kt` 的 `EN` 表 868 个键，覆盖代码中约 1,110 处 `tr()` / `trF()` 调用 |
 
 ## 3. 架构分层与关键设计
 

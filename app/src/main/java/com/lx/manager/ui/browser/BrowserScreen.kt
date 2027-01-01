@@ -146,6 +146,7 @@ fun BrowserScreen(
     var jumpPaneId by remember { mutableStateOf<Int?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var showNewFolder by remember { mutableStateOf(false) }
+    var showNewFile by remember { mutableStateOf(false) }
     // 压缩 / 解压 / 删除的目标条目：浏览器多选与分类页多选共用同一套对话框
     var compressTargets by remember { mutableStateOf<List<Entry>?>(null) }
     var compressDest by remember { mutableStateOf<Place.Folder?>(null) }
@@ -281,9 +282,10 @@ fun BrowserScreen(
     }
 
     val activeHasSelection = activeState.selectedKeys.isNotEmpty()
-    BackHandler(enabled = activeState.searchOpen) { viewModel.closeSearch(activePaneId) }
-    BackHandler(enabled = !activeState.searchOpen && activeHasSelection) { viewModel.clearSelection(activePaneId) }
-    BackHandler(enabled = !activeState.searchOpen && !activeHasSelection && activeState.canGoUp) {
+    val activeHasArchive = activeState.archiveEntry != null
+    BackHandler(enabled = !activeHasArchive && activeState.searchOpen) { viewModel.closeSearch(activePaneId) }
+    BackHandler(enabled = !activeHasArchive && !activeState.searchOpen && activeHasSelection) { viewModel.clearSelection(activePaneId) }
+    BackHandler(enabled = !activeHasArchive && !activeState.searchOpen && !activeHasSelection && activeState.canGoUp) {
         viewModel.goUp(activePaneId)
     }
 
@@ -496,6 +498,7 @@ fun BrowserScreen(
                                 activePaneId = activePaneId,
                                 activeTaskCount = tasks.count { it.status.isActive },
                                 onNewFolder = { showNewFolder = true },
+                                onNewFile = { showNewFile = true },
                                 onJump = { jumpPaneId = activePaneId },
                                 onOpenTasks = onOpenTasks,
                                 onOpenTrash = onOpenTrash,
@@ -757,6 +760,19 @@ fun BrowserScreen(
             onConfirm = { name ->
                 showNewFolder = false
                 viewModel.createFolder(name)
+            },
+        )
+    }
+
+    if (showNewFile) {
+        NameDialog(
+            title = tr("新建文件"),
+            initialName = tr("新建文件.txt"),
+            confirmLabel = tr("创建"),
+            onDismiss = { showNewFile = false },
+            onConfirm = { name ->
+                showNewFile = false
+                viewModel.createFile(name)
             },
         )
     }

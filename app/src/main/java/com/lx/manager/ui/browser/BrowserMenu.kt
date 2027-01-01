@@ -97,6 +97,7 @@ internal fun BrowserOverflowMenu(
     activePaneId: Int,
     activeTaskCount: Int,
     onNewFolder: () -> Unit,
+    onNewFile: () -> Unit,
     onJump: () -> Unit,
     onOpenTasks: () -> Unit,
     onOpenTrash: () -> Unit,
@@ -131,6 +132,14 @@ internal fun BrowserOverflowMenu(
                     onClick = {
                         onDismiss()
                         onNewFolder()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(tr("新建文件")) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_arke_plus), contentDescription = null, tint = c.ink) },
+                    onClick = {
+                        onDismiss()
+                        onNewFile()
                     },
                 )
             }

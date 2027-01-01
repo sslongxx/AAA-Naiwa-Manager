@@ -44,6 +44,20 @@ internal fun BrowserViewModel.createFolder(rawName: String) {
     }
 }
 
+internal fun BrowserViewModel.createFile(rawName: String) {
+    val paneId = activePaneId()
+    val folder = currentFolder(paneId) ?: return
+    NodeIo.validateFileName(rawName)?.let { msg ->
+        _state.update { it.copy(message = msg, canUndo = false) }
+        return
+    }
+    launchBusy(tr("正在新建文件")) {
+        val created = repo.createFile(folder, rawName)
+        lastUndo = UndoOp.CreateFile(created)
+        trF("已创建文件「%1\$s」", created.name)
+    }
+}
+
 internal fun BrowserViewModel.rename(entry: Entry, rawName: String) {
     NodeIo.validateFileName(rawName)?.let { msg ->
         _state.update { it.copy(message = msg, canUndo = false) }
@@ -443,6 +457,14 @@ internal fun BrowserViewModel.undoLast() {
                 trF("已撤销：删除了新建的文件夹「%1\$s」", op.node.name)
             } else {
                 throw IllegalStateException(trF("无法撤销：「%1\$s」里已有内容", op.node.name))
+            }
+        }
+
+        is UndoOp.CreateFile -> launchBusy(tr("正在撤销")) {
+            if (repo.deleteNewFile(op.node)) {
+                trF("已撤销：删除了新建的文件「%1\$s」", op.node.name)
+            } else {
+                throw IllegalStateException(tr("无法撤销：文件已不存在或无法删除"))
             }
         }
 

@@ -65,6 +65,8 @@ data class PaneUiState(
     val searchTruncated: Boolean = false,
     /** 递归搜索走的是 SAF 目录（Kotlin 遍历 + 内核匹配），不支持 content: 内容搜索。 */
     val searchFromSaf: Boolean = false,
+    /** 双栏模式下在该栏内打开的压缩包；非 null 时该栏显示压缩包浏览页，关闭后回到原文件夹。 */
+    val archiveEntry: Entry? = null,
 )
 
 /** 标签页信息；[paneIds] 至少一个，双栏模式下可见两个。 */

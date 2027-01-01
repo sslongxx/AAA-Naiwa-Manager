@@ -285,6 +285,10 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         if (enabled) ensureDualForActiveTab(_state.value.activeTabId)
         if (!enabled) {
             val tab = tabs.firstOrNull { it.id == _state.value.activeTabId }
+            // 退出双栏时收回各栏的压缩包视图（单栏没有内嵌压缩包页）
+            panes.values.forEach { rt ->
+                if (rt.state.value.archiveEntry != null) rt.state.update { it.copy(archiveEntry = null) }
+            }
             val first = tab?.paneIds?.firstOrNull()
             if (first != null) {
                 _state.update { it.copy(dualMode = false, activePaneId = first) }
@@ -313,6 +317,18 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun otherPaneOf(paneId: Int): Int? {
         val tab = tabs.firstOrNull { paneId in it.paneIds } ?: return null
         return tab.paneIds.firstOrNull { it != paneId }
+    }
+
+    /** 在指定栏内打开压缩包浏览（双栏模式下由另一栏调用，保持双栏布局）。 */
+    fun openArchiveInPane(paneId: Int, entry: Entry) {
+        pane(paneId).state.update {
+            it.copy(archiveEntry = entry, selectedKeys = emptySet(), selectionAnchorKey = null)
+        }
+    }
+
+    /** 关闭该栏的压缩包浏览，回到该栏原来的文件夹。 */
+    fun closePaneArchive(paneId: Int) {
+        pane(paneId).state.update { it.copy(archiveEntry = null) }
     }
 
     internal fun otherPaneOrNull(): Int? {
@@ -362,6 +378,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val current = rt.backStack.lastOrNull() ?: return
         if (entry.requiresAllFilesAccess && !AllFilesAccess.isGranted(getApplication())) return
         val next = repo.enter(current, entry) ?: return
+        rt.state.update { it.copy(archiveEntry = null) }
         clearSearchState(paneId)
         rt.backStack.addLast(next)
         refresh(paneId)
@@ -370,6 +387,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun goUp(paneId: Int = activePaneId()) {
         val rt = pane(paneId)
         if (rt.backStack.size <= 1) return
+        rt.state.update { it.copy(archiveEntry = null) }
         clearSearchState(paneId)
         rt.backStack.removeLast()
         refresh(paneId)
@@ -379,6 +397,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun goHome(paneId: Int = activePaneId()) {
         val rt = pane(paneId)
         if (rt.backStack.size == 1 && rt.backStack.lastOrNull() is Place.Volumes) return
+        rt.state.update { it.copy(archiveEntry = null) }
         clearSearchState(paneId)
         rt.backStack.clear()
         rt.backStack.addLast(Place.Volumes)
@@ -388,6 +407,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     /** 跳到指定文件夹：从卷根一路建好上级链，返回键可以自然逐级向上。 */
     fun jumpTo(paneId: Int, place: Place.Folder) {
         val rt = pane(paneId)
+        rt.state.update { it.copy(archiveEntry = null) }
         clearSearchState(paneId)
         rt.backStack.clear()
         repo.chainTo(place).forEach { rt.backStack.addLast(it) }
