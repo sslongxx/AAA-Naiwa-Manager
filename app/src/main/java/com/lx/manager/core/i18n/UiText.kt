@@ -25,6 +25,9 @@ fun trF(template: String, vararg args: Any?): String {
 }
 
 private val EN: Map<String, String> = mapOf(
+    "奶蛙版" to "Naiwa edition",
+    "标准版" to "Standard edition",
+
     "无法读取所选图片" to "Could not read the selected images",
     "已选 %1\$s 项" to "%1\$s items selected",
     "将生成：%1\$s" to "Will create: %1\$s",

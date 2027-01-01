@@ -586,7 +586,7 @@ internal fun AboutSection(
         ) {
             ArkeCardHeading(tr("版本"))
             Text(
-                text = "${Branding.APP_NAME} ${values.versionName}",
+                text = "${Branding.appName()} ${values.versionName}",
                 style = MaterialTheme.typography.bodyLarge,
                 color = c.ink,
             )

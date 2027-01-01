@@ -157,6 +157,13 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     // ───────────── 栏 / 标签页 / 双栏 ─────────────
 
+    /** 切换语言后重算缓存文案：重列各栏（卷名等 Entry.name 随语言变化）、同步标签标题与索引标签。 */
+    fun refreshForLanguageChange() {
+        panes.keys.forEach { refresh(it) }
+        publishTabs()
+        refreshIndexRootsLabel()
+    }
+
     fun activePaneId(): Int = _state.value.activePaneId
 
     fun paneFlow(paneId: Int): StateFlow<PaneUiState> =

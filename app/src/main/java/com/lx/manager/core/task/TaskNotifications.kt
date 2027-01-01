@@ -118,7 +118,7 @@ object TaskNotifications {
     fun buildIdle(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_ACTIVE)
             .setSmallIcon(R.drawable.ic_stat_arke)
-            .setContentTitle(trF("%1\$s 任务", Branding.APP_NAME))
+            .setContentTitle(trF("%1\$s 任务", Branding.appName()))
             .setContentText(tr("准备中…"))
             .setOngoing(true)
             .setSilent(true)

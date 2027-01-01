@@ -82,6 +82,21 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
         else -> systemEnglish
     }
     androidx.compose.runtime.SideEffect { UiLang.english = englishUi }
+    LaunchedEffect(language) {
+        viewModel.refreshForLanguageChange()
+        // 桌面应用名跟随应用内语言：Android 13+ 写系统「应用语言」；更旧版本由系统语言决定
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                val lm = context.getSystemService(android.app.LocaleManager::class.java)
+                val locales = when (language) {
+                    AppLanguage.ENGLISH.id -> android.os.LocaleList.forLanguageTags("en")
+                    AppLanguage.CHINESE.id -> android.os.LocaleList.forLanguageTags("zh-CN")
+                    else -> android.os.LocaleList.getEmptyLocaleList()
+                }
+                lm.applicationLocales = locales
+            }
+        }
+    }
     var uiScale by remember { mutableStateOf(settings.uiScale) }
     var listDensity by remember { mutableStateOf(settings.listDensity) }
     var showThumbnails by remember { mutableStateOf(settings.showThumbnails) }

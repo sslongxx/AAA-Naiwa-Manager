@@ -168,7 +168,7 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = "${Branding.APP_NAME} ${values.versionName}",
+                        text = "${Branding.appName()} ${values.versionName}",
                         style = MaterialTheme.typography.labelSmall,
                         color = c.subtle,
                         modifier = Modifier.padding(start = 12.dp),

@@ -87,3 +87,16 @@ internal fun BrowserViewModel.rebuildIndex() {
         }
     }
 }
+
+/** 切换语言后重算索引覆盖范围标签（卷名随语言变化，不必重建索引）。 */
+internal fun BrowserViewModel.refreshIndexRootsLabel() {
+    if (!ArkeNative.isLoaded) return
+    val app = getApplication<Application>()
+    viewModelScope.launch {
+        val granted = _state.value.permissionGranted
+        val label = withContext(Dispatchers.IO) {
+            repo.indexVolumes(granted).joinToString("、") { it.first }
+        }
+        _state.update { it.copy(indexRootsLabel = label) }
+    }
+}
