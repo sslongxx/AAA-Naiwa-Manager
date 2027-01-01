@@ -1,6 +1,6 @@
 # AAA Naiwa Manager / LX Manager User Guide
 
-> Applies to version **0.23.0** (versionCode 53) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
+> Applies to version **0.24.0** (versionCode 54) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
 >
 > This guide covers every feature in order from overview → daily use → advanced → rarely used. It applies to both editions.
 
@@ -100,8 +100,8 @@ From left to right: Copy, Move, Stage, Pin / Unpin, Copy to other pane / Move to
 - **Rename**: single rename, or batch rename for multiple items with a preview that preserves extensions.
 - **Delete** moves to the in-app trash by default; items on network locations are permanently deleted after confirmation. Permanent multi-delete asks for confirmation.
 - **Share** sends files to other apps; folders cannot be shared.
-- **Properties** shows name, path, size, modified time, permissions / location, with SHA-256 for files and a size summary for folders.
-- **Undo** appears in the bottom hint after copy, move, delete, rename, and compression; trashed items can also be restored from Trash.
+- **Properties** shows name, path, size and modified time; for files it computes MD5, SHA-1 and SHA-256 and offers a box to paste a checksum for comparison (case and spaces ignored, algorithm picked by length). Folders get an item count and total size instead.
+- **Undo** keeps the last 20 actions (copy, move, delete, rename, create, compress). When the snackbar action leaves further steps behind, the Undo button stays; after the snackbar is gone, use **More → Undo last action**, which also shows how many steps remain. There is no redo. Trashed items can still be restored from Trash.
 
 ### 4.3 Other Entries
 
@@ -314,7 +314,7 @@ The compression dialog offers format, name, password, and volume size:
 - **APK**: viewing and installing only — no decompiling, repackaging, signing, or modifying; component lists show up to 120 names per category.
 - **Indexing and search**: the global index covers local volumes only (not SAF or network locations) up to 300,000 items and does not support `content:` searches (use **Include subfolders** in a local folder for content search); recursive search returns up to 500 hits from at most 200,000 scanned entries; SAF and network locations lack fuzzy ranking; background indexing can be delayed by battery saving and Doze.
 - **Background tasks**: tasks run one at a time and do not resume after the app is force-stopped or killed (interrupted tasks are reported on next launch); tasks waiting for a filename-conflict decision keep the queue occupied.
-- **Storage and system limits**: `Android/data` and `Android/obb` remain unreadable even with All Files Access; SAF folders cannot be pinned to the home screen; SAF archives over 64 MB cannot be browsed directly; external `content://` directory URIs open directly only when their local path can be resolved; session restore brings back tabs, paths, selection, dual-pane, and hidden-file state only (not search state, dialogs, or previews); SHA-256 and folder size calculations can take time on large folders.
+- **Storage and system limits**: `Android/data` and `Android/obb` remain unreadable even with All Files Access; SAF folders cannot be pinned to the home screen; SAF archives over 64 MB cannot be browsed directly; external `content://` directory URIs open directly only when their local path can be resolved; session restore brings back tabs, paths, selection, dual-pane, and hidden-file state only (not search state, dialogs, or previews); checksum and folder size calculations can take time on large folders.
 
 ### 14.2 FAQ
 

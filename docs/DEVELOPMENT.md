@@ -15,13 +15,13 @@
 
 | 指标 | 实测值 |
 | --- | --- |
-| Kotlin 生产代码（`main` + 两个 flavor 的 `java`） | 112 个 `.kt` 文件，30,998 行 |
+| Kotlin 生产代码（`main` + 两个 flavor 的 `java`） | 113 个 `.kt` 文件，31,173 行 |
 | Rust 桥接层 `rust/arke-android-bridge` | 11 个 `.rs` 文件，6,184 行（不含上游 crate 本体） |
 | JNI 导出接口 | 41 个（集中在 `src/lib.rs` 声明导出，逻辑分散在各模块） |
-| Kotlin 单元测试 | 133 项 × 2 个构建变体（`testNaiwaDebugUnitTest` + `testStandardDebugUnitTest`） |
+| Kotlin 单元测试 | 137 项 × 2 个构建变体（`testNaiwaDebugUnitTest` + `testStandardDebugUnitTest`） |
 | Rust 单元测试 | 44 项（宿主机 `cargo test` 直接运行，不依赖 Android 设备） |
 | VectorDrawable 资源 | 252 个 `drawable/*.xml`（文件样式与界面线性图标） |
-| 界面英文映射 | `UiText.kt` 的 `EN` 表 868 个键，覆盖代码中约 1,110 处 `tr()` / `trF()` 调用 |
+| 界面英文映射 | `UiText.kt` 的 `EN` 表 879 个键，覆盖代码中约 1,120 处 `tr()` / `trF()` 调用 |
 
 ## 3. 架构分层与关键设计
 
@@ -218,10 +218,11 @@ print('missing EN entries:', len(miss), sorted(miss)[:20])
 
 1. `app/src/main/java/com/lx/manager/ui/settings/SettingsSections.kt` 的 `SettingsValues.versionName` 默认值；
 2. `app/src/main/java/com/lx/manager/ui/browser/BrowserDialogs.kt` 关于页标题中的版本号，并在说明串前补一行该版本更新摘要；
-3. `README.md` 与 `README.en.md` 版本表/说明里的当前版本与 versionCode；
-4. `docs/USER_GUIDE.md` 与 `docs/USER_GUIDE.en.md` 顶部「适用版本」行，并同步复制到 `assets/guide/`；
-5. `app/src/naiwa/assets/samples/欢迎使用.md` 与 `app/src/standard/assets/samples/欢迎使用.md` 的版本行；
-6. `CHANGELOG.md` 顶部新增对应版本条目。
+3. `docs/USER_GUIDE.md` 与 `docs/USER_GUIDE.en.md` 顶部「适用版本」行，并同步复制到 `assets/guide/`；
+4. `app/src/naiwa/assets/samples/欢迎使用.md` 与 `app/src/standard/assets/samples/欢迎使用.md` 的版本行；
+5. `CHANGELOG.md` 顶部新增对应版本条目。
+
+`README.md` 与 `README.en.md` 不写版本号（徽章实时取自 Release），发版时不用改。
 
 ## 8. 发布流程（维护者）
 

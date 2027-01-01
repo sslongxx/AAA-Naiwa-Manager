@@ -67,9 +67,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     internal val pendingSelections = mutableMapOf<Int, Set<String>>()
 
     internal var busyJob: Job? = null
-    /** 最近一次可撤销的操作（提示条上点「撤销」时执行）。 */
+    /** 本次操作产出的撤销凭据（提示条上点「撤销」时用）。 */
     @Volatile
     internal var lastUndo: UndoOp? = null
+    /** 多步撤销栈：末尾是最近一步，最多保留 20 步。 */
+    internal val undoStack = ArrayDeque<UndoOp>()
     internal val taskManager = TaskManager.get(application.applicationContext)
     private val storageWatcher = StorageWatcher(application.applicationContext) { changes ->
         onVolumesChanged(changes)
@@ -810,8 +812,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     // ───────────── 属性 / 信息 ─────────────
 
-    suspend fun computeSha256(entry: Entry, onProgress: (Long) -> Unit): String =
-        withContext(Dispatchers.IO) { FileInspect.sha256(entry.node, onProgress) }
+    suspend fun computeChecksums(entry: Entry, onProgress: (Long) -> Unit): FileInspect.Checksums =
+        withContext(Dispatchers.IO) { FileInspect.checksums(entry.node, onProgress) }
 
     suspend fun computeDirectorySummary(entry: Entry, onProgress: (Long) -> Unit): Pair<Int, Long> =
         withContext(Dispatchers.IO) { FileInspect.directorySummary(entry.node, onProgress) }

@@ -85,6 +85,8 @@ data class BrowserUiState(
     val message: String? = null,
     /** 当前提示是否附带「撤销」操作。 */
     val canUndo: Boolean = false,
+    /** 撤销栈里的步数（0 表示没有可撤销的操作）。 */
+    val undoDepth: Int = 0,
     // ── 全盘索引状态 ──
     val indexReady: Boolean = false,
     val indexCount: Int = 0,

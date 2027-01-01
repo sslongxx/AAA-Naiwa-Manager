@@ -25,6 +25,15 @@ fun trF(template: String, vararg args: Any?): String {
 }
 
 private val EN: Map<String, String> = mapOf(
+    "撤销上一步" to "Undo last action",
+    "%1\$s 步" to "%1\$s steps",
+    "校验和" to "Checksums",
+    "校验和对比" to "Verify checksum",
+    "粘贴 MD5 / SHA-1 / SHA-256" to "Paste an MD5 / SHA-1 / SHA-256 value",
+    "请输入 32、40 或 64 位十六进制校验和" to "Enter a 32, 40 or 64 character hex checksum",
+    "与 %1\$s 一致" to "Matches %1\$s",
+    "与 %1\$s 不一致" to "Does not match %1\$s",
+    "校验和计算失败：%1\$s" to "Could not compute checksums: %1\$s",
     "解压到另一栏" to "Extract to other pane",
     "已开始解压到另一栏，进度见通知或「任务」" to "Extracting to the other pane; see notifications or Tasks for progress",
     "新建文件" to "New file",

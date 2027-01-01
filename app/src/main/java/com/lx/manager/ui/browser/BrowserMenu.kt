@@ -118,6 +118,25 @@ internal fun BrowserOverflowMenu(
         }
         DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
             DropdownMenuItem(
+                text = { Text(tr("撤销上一步")) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_arke_undo), contentDescription = null, tint = c.ink) },
+                enabled = ui.undoDepth > 0,
+                trailingIcon = {
+                    if (ui.undoDepth > 0) {
+                        Text(
+                            text = trF("%1\$s 步", ui.undoDepth),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = c.muted,
+                        )
+                    }
+                },
+                onClick = {
+                    onDismiss()
+                    viewModel.undoLast()
+                },
+            )
+            HorizontalDivider()
+            DropdownMenuItem(
                 text = { Text(tr("新建标签页")) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_arke_plus), contentDescription = null, tint = c.ink) },
                 onClick = {

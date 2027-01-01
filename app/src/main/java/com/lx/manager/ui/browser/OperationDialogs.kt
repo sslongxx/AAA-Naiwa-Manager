@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +37,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.lx.manager.core.files.ChecksumMatch
+import com.lx.manager.core.files.FileInspect
 import com.lx.manager.core.files.RenamePlan
 import com.lx.manager.core.files.RenameRule
 import com.lx.manager.core.files.extensionOf
@@ -268,12 +271,12 @@ internal fun BatchRenameDialog(
 
 private sealed interface PropertiesState {
     data object Computing : PropertiesState
-    data class Sha(val value: String) : PropertiesState
+    data class Sums(val sums: FileInspect.Checksums) : PropertiesState
     data class Folder(val count: Int, val bytes: Long) : PropertiesState
     data class Failed(val message: String) : PropertiesState
 }
 
-/** 属性页：名称/位置/类型/大小/修改时间；文件算 SHA-256，文件夹统计条目数与总大小。 */
+/** 属性页：名称/位置/类型/大小/修改时间；文件算 MD5 / SHA-1 / SHA-256 并可粘贴校验值对比，文件夹统计条目数与总大小。 */
 @Composable
 internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -281,6 +284,7 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
     var state by remember(entry.node.key) { mutableStateOf<PropertiesState>(PropertiesState.Computing) }
     var progressBytes by remember(entry.node.key) { mutableStateOf(0L) }
     var progressCount by remember(entry.node.key) { mutableStateOf(0L) }
+    var checkInput by remember(entry.node.key) { mutableStateOf("") }
     LaunchedEffect(entry.node.key) {
         state = PropertiesState.Computing
         if (entry.isDirectory) {
@@ -294,8 +298,8 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
             }
         } else {
             try {
-                val sha = viewModel.computeSha256(entry) { done -> progressBytes = done }
-                state = PropertiesState.Sha(sha)
+                val sums = viewModel.computeChecksums(entry) { done -> progressBytes = done }
+                state = PropertiesState.Sums(sums)
             } catch (c: kotlinx.coroutines.CancellationException) {
                 throw c
             } catch (t: Throwable) {
@@ -340,14 +344,14 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
                     color = c.danger,
                 )
 
-                is PropertiesState.Sha -> Unit
+                is PropertiesState.Sums -> Unit
             }
         } else {
             entry.sizeBytes?.let { PropertyText(tr("大小"), Formatter.formatShortFileSize(context, it)) }
             entry.modifiedAt?.let { PropertyText(tr("修改时间"), formatFullTime(it)) }
             when (val s = state) {
                 is PropertiesState.Computing -> {
-                    PropertyTextLabel("SHA-256")
+                    PropertyTextLabel(tr("校验和"))
                     val total = entry.sizeBytes ?: 0L
                     if (total > 0) {
                         LinearProgressIndicator(
@@ -375,25 +379,68 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
                     }
                 }
 
-                is PropertiesState.Sha -> {
-                    PropertyTextLabel("SHA-256")
-                    SelectionContainer {
-                        Text(
-                            s.value,
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                            color = c.ink,
+                is PropertiesState.Sums -> {
+                    PropertyHash("MD5", s.sums.md5)
+                    PropertyHash("SHA-1", s.sums.sha1)
+                    PropertyHash("SHA-256", s.sums.sha256)
+                    HorizontalDivider(color = c.line)
+                    PropertyTextLabel(tr("校验和对比"))
+                    OutlinedTextField(
+                        value = checkInput,
+                        onValueChange = { checkInput = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        placeholder = {
+                            Text(
+                                text = tr("粘贴 MD5 / SHA-1 / SHA-256"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.muted,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    val verdict = ChecksumMatch.compare(checkInput, s.sums)
+                    when {
+                        verdict == null && checkInput.isNotBlank() -> Text(
+                            text = tr("请输入 32、40 或 64 位十六进制校验和"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.muted,
+                        )
+
+                        verdict != null -> Text(
+                            text = if (verdict.matches) {
+                                trF("与 %1\$s 一致", verdict.algorithm)
+                            } else {
+                                trF("与 %1\$s 不一致", verdict.algorithm)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (verdict.matches) c.signal else c.danger,
                         )
                     }
                 }
 
                 is PropertiesState.Failed -> Text(
-                    text = trF("SHA-256 计算失败：%1\$s", s.message),
+                    text = trF("校验和计算失败：%1\$s", s.message),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.danger,
                 )
 
                 is PropertiesState.Folder -> Unit
             }
+        }
+    }
+}
+
+@Composable
+private fun PropertyHash(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        PropertyTextLabel(label)
+        SelectionContainer {
+            Text(
+                value,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                color = Arke.colors.ink,
+            )
         }
     }
 }

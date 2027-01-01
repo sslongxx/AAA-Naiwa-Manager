@@ -4,15 +4,15 @@
 
 ## 1. 反馈问题与建议
 
-提 Issue 时请尽量带上以下信息，能大幅缩短定位时间：
+提 Issue 时带上这些信息会好定位很多：
 
-- **应用版本与变体**：例如「奶蛙版 0.22.2 / LX管理器 0.22.2」（在「关于」页面可以看到版本号和版本徽标），以及安装来源（GitHub Release 或自己编译）。
-- **设备与系统**：手机型号、Android 版本（或系统 API 级别）、CPU 架构（一般是 arm64）。
-- **复现步骤**：按「1. 打开… 2. 长按… 3. 点…」写清楚操作顺序，说明实际发生了什么、你期望是什么；如果是搜索、压缩或网络位置问题，附上具体的查询词、压缩包格式（如 RAR5 / zip AES / 7z 分卷）或网络协议（SFTP / WebDAV / FTP）会有帮助。
-- **权限与位置**：问题发生在内部存储、SD 卡、SAF 授权目录还是网络位置？是否授予了「所有文件访问」权限？
-- 截图或录屏可直接拖进 Issue；请先遮住个人隐私文件名、服务器地址或密码。
+- **应用版本与变体**：比如「奶蛙版 0.24.0 / LX 管理器 0.24.0」（「关于」页能看到），以及是从 GitHub Release 装的还是自己编译的。
+- **设备与系统**：手机型号、Android 版本，一般再带一句 CPU 架构（多数是 arm64）。
+- **复现步骤**：按「打开… → 长按… → 点…」写清楚，说明实际发生了什么、你期望的是什么。如果是搜索、压缩或网络位置的问题，附上查询词、压缩包格式（如 RAR5 / zip AES / 7z 分卷）或协议（SFTP / WebDAV / FTP）会很有帮助。
+- **权限与位置**：问题出在内部存储、SD 卡、SAF 授权目录还是网络位置？有没有给「所有文件访问」权限？
+- 截图或录屏可以直接拖进 Issue；请先遮住文件名、服务器地址或密码。
 
-如果是比较大的功能改动或改动范围较广的重构，建议先开一个 Issue 讨论方向和取舍，确认方向后再动手写代码，避免做了一半发现思路不一致。
+如果改动比较大，或者是一次重构，建议先开 Issue 聊一下方向和取舍，再动手写。
 
 ## 2. Pull Request 流程
 
@@ -47,26 +47,26 @@ cd rust && cargo test && cd ..
 - [ ] **双变体都测了**：功能代码在 `app/src/main` 里共享，但仍要保证奶蛙与标准两个 flavor 都能编译、单测通过。
 - [ ] **新增逻辑有测试**：纯逻辑改动优先补 JVM 单测；改 Rust 桥接逻辑要补 `#[test]`，若涉及全局单例（索引、缓存）记得加串行锁（详见 `docs/DEVELOPMENT.md` 5.1）。
 - [ ] **改了 Rust 要重编 `.so` 并提交**：仓库直接跟踪预编译的 `app/src/main/jniLibs/{arm64-v8a,x86_64}/libarke_android.so`，让只装 Android Studio 的开发者不用装 Rust 也能构建。修改 Rust 代码后运行 `./scripts/build-rust.sh` 重新生成两个 ABI 的库并一起提交。
-- [ ] **中英文文案同步**：新增或修改界面上的中文文案时，用 `tr()` 或 `trF()` 包裹，并在 `app/src/main/java/com/lx/manager/core/i18n/UiText.kt` 的 `EN` 表补上英文翻译（自检脚本见 `docs/DEVELOPMENT.md` 第 6 节）。带数字/文件名的动态句子用 `trF` 占位模板，不要用字符串相加拼接多段中文。
-- [ ] **用户文档同步**：改了用户可见的功能、入口或已知限制，同步更新 `docs/USER_GUIDE.md` 与 `docs/USER_GUIDE.en.md`，并把最新文件**原样复制**到 `app/src/main/assets/guide/guide_zh.md` 与 `guide_en.md`（用 `diff` 确认逐字节一致）。
-- [ ] **CHANGELOG**：新增用户可感知的变化时，在 `CHANGELOG.md` 对应版本条目里补一条（未发版时可先归入顶部未发布版本，或按维护者约定处理）。
+- [ ] **中英文文案同步**：新增或修改界面上的中文文案时，用 `tr()` 或 `trF()` 包裹，并在 `UiText.kt` 的 `EN` 表补上英文（自检脚本见 `docs/DEVELOPMENT.md` 第 6 节）。带数字/文件名的动态句子用 `trF` 占位模板，不要用字符串拼接。
+- [ ] **用户文档同步**：改了用户可见的功能、入口或已知限制，同步更新 `docs/USER_GUIDE.md` 与 `docs/USER_GUIDE.en.md`，再把这两个文件原样复制到 `app/src/main/assets/guide/guide_zh.md` 与 `guide_en.md`（用 `diff` 确认一致）。
+- [ ] **CHANGELOG**：在 `CHANGELOG.md` 对应版本下记一条；还没发版的内容先归到新版本里。
 
 ## 4. 代码约定
 
 - **目录分层**：界面 Composable 放在 `app/src/main/java/com/lx/manager/ui/`，纯业务与存储逻辑放在 `core/`，JNI 调用统一封装在 `nativebridge/ArkeNative.kt`，Rust 导出放在 `rust/arke-android-bridge/`。不要在 Composable 里直接写耗时文件 IO。
-- **多来源存储走 `StorageNode`**：写文件操作时优先用 `StorageNode` / `NodeIo` 接口，让本地、`SAF`、网络位置都能复用，不要默认所有来源都是 `java.io.File`。
-- **长任务进任务中心**：复制、移动、删除、压缩、解压等可能耗时的操作通过 `TaskManager` / `TaskOperations` 提交，保证有进度通知、可取消、切后台能继续，不要在协程主线程或界面组合期间执行。
-- **i18n 使用处翻译**：枚举的 `label` / `description` 和顶层常量列表里保留中文原文，在 Composable 或运行函数里调用 `tr()`；不要在枚举定义或顶层 `val` 初始化时调用 `tr()`（会把首次加载时的语言固化下来）。
-- **安全与隐私底线**：不要在日志里打印用户密码、完整私钥或服务器凭据；压缩包密码只保留在内存中；不要给应用添加未经说明的联网请求、统计 SDK 或广告组件。涉及联网权限变化必须在 PR 中明确说明。
-- **许可证兼容**：本项目以 AGPL-3.0-only 分发。引入第三方代码或依赖前请确认许可证兼容，并在 `THIRD_PARTY_NOTICES.md` / `NOTICE` 中登记来源与许可证；移植上游 Arke 的代码或资源时保留版权说明并更新 `NOTICE` 的修改说明。
+- **多来源存储走 `StorageNode`**：写文件操作时用 `StorageNode` / `NodeIo` 接口，本地、SAF、网络位置才能共用一套逻辑；不要假定来源一定是 `java.io.File`。
+- **长任务进任务中心**：复制、移动、删除、压缩、解压这些耗时操作通过 `TaskManager` / `TaskOperations` 提交，这样才有进度通知、可取消、切后台还能继续。不要在界面组合期间或主线程上直接跑。
+- **i18n 在使用处翻译**：枚举的 `label` / `description`、顶层常量列表里保留中文原文，用到的时候再调 `tr()`。别在枚举定义或顶层 `val` 初始化时调 `tr()`，那样会把首次加载时的语言固定下来。
+- **安全与隐私**：日志里不要出现密码、私钥或服务器凭据；压缩包密码只留内存；不要加没说明的联网请求、统计 SDK 或广告。联网相关的改动请在 PR 里写清楚。
+- **许可证**：本项目以 AGPL-3.0-only 分发。引入第三方代码或依赖前先确认许可证兼容，并在 `THIRD_PARTY_NOTICES.md` / `NOTICE` 里登记来源；移植上游 Arke 的代码或资源时保留版权说明，并更新 `NOTICE` 的修改说明。
 
 ## 5. 文档分工与发版流程
 
-文档怎么分工、`README.md` 为什么保持简短、发版前版本号需要同步哪几处，都写在 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) 第 7～8 节，这里不重复维护。原则只有三条：
+文档怎么分工、`README.md` 为什么保持简短、发版前版本号要同步哪几处，都写在 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) 第 7～8 节。简单说：
 
-1. `README.md` / `README.en.md` 给普通用户看，简洁直观，两版结构一致；
-2. 详细使用说明与已知限制统一维护在 `docs/USER_GUIDE*.md`（并同步 App 内置指南）；
-3. 技术架构、构建、测试写 `docs/DEVELOPMENT.md`，版本变化写 `CHANGELOG.md`。
+1. `README.md` / `README.en.md` 给普通用户看，简洁，两版结构一致；
+2. 详细的使用说明和已知限制写在 `docs/USER_GUIDE*.md`（同时同步到 App 内置指南）；
+3. 技术架构、构建、测试放 `docs/DEVELOPMENT.md`，版本变化记在 `CHANGELOG.md`。
 
 ---
 
@@ -78,12 +78,12 @@ Thank you for your interest in improving AAA Naiwa Manager / LX Manager — an u
 
 ### Reporting issues
 
-Please open an [issue](https://github.com/sslongxx/AAA-Naiwa-Manager/issues) with:
+When opening an issue, please include:
 
-- App edition and version (e.g. Naiwa 0.22.2 or LX Manager 0.22.2) and where you installed it from;
+- App edition and version (e.g. Naiwa 0.24.0 or LX Manager 0.24.0) and how you installed it (GitHub Release or self-built);
 - Device model, Android version, and whether **All files access** is granted;
-- Exact steps to reproduce, expected vs actual behavior, plus relevant context (search query, archive format/encryption, or network protocol SFTP/WebDAV/FTP);
-- Screenshots or screen recordings are welcome (please redact personal file names, server addresses, and passwords).
+- Steps to reproduce and what you expected vs. what happened, plus anything relevant (search query, archive format/encryption, or protocol SFTP/WebDAV/FTP);
+- Screenshots or screen recordings are welcome (please hide personal file names, server addresses, and passwords).
 
 For large features or refactors, please discuss the scope in an issue first before writing code.
 

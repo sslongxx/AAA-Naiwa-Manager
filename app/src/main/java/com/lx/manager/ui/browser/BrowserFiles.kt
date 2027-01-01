@@ -28,6 +28,9 @@ import kotlinx.coroutines.launch
 import com.lx.manager.core.i18n.tr
 import com.lx.manager.core.i18n.trF
 
+/** 撤销栈最多保留的步数。 */
+private const val UNDO_LIMIT = 20
+
 // ───────────── 文件操作 ─────────────
 
 internal fun BrowserViewModel.createFolder(rawName: String) {
@@ -412,7 +415,10 @@ internal fun BrowserViewModel.submitTask(spec: TaskSpec) {
 
 /** 任务在主线程结束时收到：更新提示 / 撤销 / 剪贴板与选中状态，并刷新当前标签页。 */
 internal fun BrowserViewModel.onTaskFinished(event: TaskFinished) {
-    if (event.undo != null) lastUndo = event.undo
+    if (event.undo != null) {
+        lastUndo = event.undo
+        pushUndo(event.undo)
+    }
     if (event.clearClipboardId != null && _state.value.clipboard?.id == event.clearClipboardId) {
         _state.update { it.copy(clipboard = null) }
     }
@@ -427,11 +433,11 @@ internal fun BrowserViewModel.onTaskFinished(event: TaskFinished) {
 
 /** 撤销最近一次操作（删除/重命名/新建文件夹/粘贴/压缩）。 */
 internal fun BrowserViewModel.undoLast() {
-    val op = lastUndo ?: return
-    lastUndo = null
-    _state.update { it.copy(canUndo = false) }
+    val op = undoStack.lastOrNull() ?: return
+    undoStack.removeLast()
+    _state.update { it.copy(canUndo = false, undoDepth = undoStack.size) }
     when (op) {
-        is UndoOp.Trash -> launchBusy(tr("正在撤销")) {
+        is UndoOp.Trash -> launchBusy(tr("正在撤销"), chainUndo = true) {
             val outcome = repo.restoreTrashMany(op.ids)
             when {
                 outcome.restored == op.ids.size -> trF("已撤销：还原 %1\$s 项", outcome.restored)
@@ -442,7 +448,7 @@ internal fun BrowserViewModel.undoLast() {
             }
         }
 
-        is UndoOp.Rename -> launchBusy(tr("正在撤销")) {
+        is UndoOp.Rename -> launchBusy(tr("正在撤销"), chainUndo = true) {
             try {
                 repo.renameNode(op.nodeAfter, op.oldName)
                 trF("已撤销重命名，改回「%1\$s」", op.oldName)
@@ -452,7 +458,7 @@ internal fun BrowserViewModel.undoLast() {
             }
         }
 
-        is UndoOp.CreateFolder -> launchBusy(tr("正在撤销")) {
+        is UndoOp.CreateFolder -> launchBusy(tr("正在撤销"), chainUndo = true) {
             if (repo.deleteIfEmpty(op.node)) {
                 trF("已撤销：删除了新建的文件夹「%1\$s」", op.node.name)
             } else {
@@ -460,7 +466,7 @@ internal fun BrowserViewModel.undoLast() {
             }
         }
 
-        is UndoOp.CreateFile -> launchBusy(tr("正在撤销")) {
+        is UndoOp.CreateFile -> launchBusy(tr("正在撤销"), chainUndo = true) {
             if (repo.deleteNewFile(op.node)) {
                 trF("已撤销：删除了新建的文件「%1\$s」", op.node.name)
             } else {
@@ -468,7 +474,7 @@ internal fun BrowserViewModel.undoLast() {
             }
         }
 
-        is UndoOp.Zip -> launchBusy(tr("正在撤销")) {
+        is UndoOp.Zip -> launchBusy(tr("正在撤销"), chainUndo = true) {
             val all = listOf(op.node) + op.extras
             val failed = all.filter { it.exists() && !it.delete() }
             if (failed.isEmpty()) {
@@ -478,7 +484,7 @@ internal fun BrowserViewModel.undoLast() {
             }
         }
 
-        is UndoOp.Paste -> launchBusy(tr("正在撤销")) {
+        is UndoOp.Paste -> launchBusy(tr("正在撤销"), chainUndo = true) {
             val outcome = repo.undoPaste(
                 created = op.created,
                 move = op.move,
@@ -494,12 +500,18 @@ internal fun BrowserViewModel.undoLast() {
     }
 }
 
+/** 记一步可撤销操作：压入撤销栈并刷新步数（超过上限时丢弃最早的一步）。 */
+internal fun BrowserViewModel.pushUndo(op: UndoOp) {
+    undoStack.addLast(op)
+    while (undoStack.size > UNDO_LIMIT) undoStack.removeFirst()
+    _state.update { it.copy(undoDepth = undoStack.size) }
+}
+
 internal fun BrowserViewModel.cancelBusy() {
     busyJob?.cancel()
 }
 
 internal fun BrowserViewModel.consumeMessage() {
-    lastUndo = null
     _state.update { it.copy(message = null, canUndo = false) }
 }
 
@@ -530,8 +542,9 @@ internal fun BrowserViewModel.busyBytes(done: Long, total: Long?) {
     }
 }
 
-/** 跑一个带进度弹窗的操作：完成后刷新当前标签页可见的栏，并把结果通过 Snackbar 报出来。 */
-internal fun BrowserViewModel.launchBusy(title: String, block: suspend () -> String) {
+/** 跑一个带进度弹窗的操作：完成后刷新当前标签页可见的栏，并把结果通过 Snackbar 报出来。
+ *  [chainUndo] 用于撤销操作本身：完成后若撤销栈里还有更早的步骤，提示条上继续给「撤销」按钮。 */
+internal fun BrowserViewModel.launchBusy(title: String, chainUndo: Boolean = false, block: suspend () -> String) {
     busyJob = viewModelScope.launch {
         lastUndo = null
         _state.update {
@@ -539,7 +552,14 @@ internal fun BrowserViewModel.launchBusy(title: String, block: suspend () -> Str
         }
         try {
             val done = block()
-            _state.update { it.copy(busy = null, message = done, canUndo = lastUndo != null) }
+            lastUndo?.let { pushUndo(it) }
+            _state.update {
+                it.copy(
+                    busy = null,
+                    message = done,
+                    canUndo = lastUndo != null || (chainUndo && undoStack.isNotEmpty()),
+                )
+            }
             refreshActiveTab()
         } catch (c: CancellationException) {
             lastUndo = null
