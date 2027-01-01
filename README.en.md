@@ -14,91 +14,91 @@ Built with Kotlin and Jetpack Compose, powered by the upstream Rust core.</p>
 
 <p align="center"><a href="README.md">简体中文</a> · <b>English</b></p>
 
-The repository is called `AAA-Naiwa-Manager` (it used to be “LX管理器”). Sorting, filtering, indexing, search, archives, Office / EPUB / Markdown parsing and remote protocols all come from the Rust crates of the desktop [Arke](https://github.com/Koimsurai/Arke) project (v0.15.2): `arke-core`, `arke-formats` and `arke-remote`. The interface and system integration are written from scratch for Android. This is a community project and is not affiliated with Arke.
+The GitHub repository is named `AAA-Naiwa-Manager` (previously “LX管理器”). The app reuses upstream [Arke](https://github.com/Koimsurai/Arke) (v0.15.2) Rust crates (`arke-core`, `arke-formats`, `arke-remote`) for sorting, filtering, indexing, search, archives, Office/EPUB/Markdown parsing, and remote protocols, with a native Android interface and system integration written from scratch. This is a community-maintained project and is not affiliated with upstream Arke.
 
 ## Download
 
-Get the latest signed APK from [GitHub Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases). Each release ships 4 packages: two editions × two CPU architectures.
+Download signed APKs from [GitHub Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases). Each release includes 4 packages (2 editions × 2 CPU architectures):
 
 | Edition | arm64-v8a (most phones) | x86_64 (emulators, etc.) |
 | --- | --- | --- |
 | Naiwa | `aaa-naiwa-manager-<version>-arm64-v8a-release.apk` | `aaa-naiwa-manager-<version>-x86_64-release.apk` |
 | Standard (LX Manager) | `lx-manager-<version>-arm64-v8a-release.apk` | `lx-manager-<version>-x86_64-release.apk` |
 
-When in doubt, pick **arm64-v8a** — that covers almost every phone made in recent years.
+Not sure which architecture? Choose **arm64-v8a** for almost all phones.
 
-Both editions have the same features and use the same signing certificate, so they can be installed side by side with separate data:
+Both editions share the same features and Rust core, and use the same signing certificate, so they can be installed side by side with separate data:
 
-| Edition | App name | Package ID | Look |
+| Edition | App name | Package ID | Appearance |
 | --- | --- | --- | --- |
 | Naiwa | AAA奶蛙管理器 (launcher: AAA Naiwa Manager) | `com.lx.manager` | Naiwa icon and built-in default wallpaper |
 | Standard | LX管理器 (launcher: LX Manager) | `com.lx.manager.standard` | No default wallpaper, classic orange-red `#C2410C`, red folder icon |
 
-Upgrading: release builds of Naiwa from 0.17.0 on can be installed over the old version directly. Builds up to 0.16.1 (`com.arke.android`) must be uninstalled first, and their data is not migrated. Self-built debug APKs use a different signature and cannot overwrite release builds.
+Upgrade notes: release builds of Naiwa from 0.17.0 onward can be installed over the previous release directly. Builds up to 0.16.1 (`com.arke.android`) must be uninstalled first (data is not migrated). Self-built debug APKs use a different signature from release APKs and cannot overwrite them.
 
 ## Features
 
-- **Browsing**: internal storage, SD cards, the app-specific folder and SAF-authorized folders. The left drawer shows volume usage and jumps straight to Documents, Images, Videos, Audio, Archives, APKs and Recent. Tabs and dual-pane mode are supported; in dual pane an archive opens inside the pane you tapped, and selected items can be extracted straight into the other pane's folder. Tappable breadcrumbs, list / grid / photo views, and each folder remembers its own view and sort order.
-- **File operations**: create files and folders, rename, batch rename, copy, move, share, properties. The properties sheet computes MD5, SHA-1 and SHA-256, with a box to paste a checksum and compare. Deleted items on local storage and SAF go to the in-app Trash and can be restored. Undo keeps the last 20 steps, available from the snackbar and from the **More** menu. Name conflicts offer keep both, overwrite or skip. Long jobs like copy, move and extraction run in the background queue with progress notifications.
-- **Selecting and organizing**: long-press to select, then swipe to extend the selection by range. Pin items to the top, or collect files from different folders in the **Shelf** and copy or move them together later.
-- **Search**: a persistent local index gives instant results with pinyin initials, wildcards and filters such as `ext:`, `size:`, `dm:` (spaced forms like `size: > 10mb` work too). You can also filter the current folder, search subfolders, and search inside local files with `content:`. Long-press the app icon or place a home-screen search shortcut to jump straight into search.
-- **Archives**: browse and extract zip, 7z, tar, tar.gz / xz / bz2 / zst, and RAR4 / RAR5, split volumes included; encrypted zip and 7z ask for a password. Search file names inside an archive, extract only the items you select (duplicates get renamed), and inside zip files you can also add folders, add files, rename and delete. Creating archives supports ZIP (AES-256 password and split volumes), 7Z and the TAR family. Archives on remote locations or SAF can be extracted straight to local storage.
-- **Previews**: text, Markdown, code, docx / xlsx / pptx, images and 20 camera RAW formats, SVG, EPUB covers, audio, video, PDF, APK details (signatures, permissions, components, plus a button for the system installer) and files inside archives. Any file can be opened with another app; going the other way, a file opened in this app from elsewhere lands you in its folder once you close the preview.
-- **Editor**: text and code editing with automatic UTF-8 / UTF-16 / GB18030 detection and a choice of save encoding. Line numbers, syntax highlighting, auto-indent, bracket matching, undo/redo and regex find-and-replace are all there.
-- **Network locations**: SFTP (password login, host fingerprint confirmed on first connect), WebDAV (HTTPS / HTTP) and FTP. Browse, create, rename, transfer between local and remote, upload archives, edit and save text, and check or clear the remote cache.
-- **Look and language**: light, dark and dark-gray themes, 10 accent colors, custom wallpaper and dim overlay, adjustable text size and list density, pick-your-own toolbar buttons. The interface comes in Simplified Chinese and English (follow the system or switch manually); in English the launcher name is AAA Naiwa Manager / LX Manager.
+- **Browsing**: internal storage, SD cards, app-specific folders, and SAF-authorized folders; a left drawer showing volume capacity plus shortcuts to Docs / Images / Videos / Audio / Archives / APKs / Recent and Downloads; tabs, dual-pane mode (an archive opens inside its pane, and selected items can be extracted straight into the other pane's folder), tappable breadcrumb navigation, list / grid / photo views, and per-folder view and sort memory.
+- **File operations**: create files and folders, rename, batch rename, copy, move, share, and properties (including SHA-256); deleted local and SAF items go to an in-app Trash with restore and one-step undo; same-name conflicts let you keep both, overwrite, or skip; long-running work runs in a background task queue with progress notifications.
+- **Selection and organizing**: long-press multi-select and swipe range selection; pin items to the top of folders, and use the **Shelf** to collect files from different folders before copying or moving them together.
+- **Search**: instant search on a persistent local index with pinyin initials, wildcards, and filters like `ext:`, `size:`, `dm:`, and `type:` (spaces after colons such as `size: > 10mb` are handled); current-folder filtering, subfolder search, and `content:` search inside local files; quick access via the long-press app icon shortcut or a pinned home-screen search shortcut.
+- **Archives**: browse and extract zip, 7z, tar, tar.gz / xz / bz2 / zst, and RAR4 / RAR5 (including multi-volume archives); password prompts for encrypted zip and 7z; search inside archives, extract selected items (duplicates renamed, never overwritten), and add/rename/delete inside zip files; create ZIP (AES-256 password and split volumes), 7Z, and TAR-family archives; extract remote and SAF archives directly into a local folder.
+- **Previews and reading**: text, Markdown, code, docx / xlsx / pptx, images and 20 RAW formats, SVG, EPUB covers, audio and video, APK details (permissions, components, signatures, and launching the system installer), PDF (Qingyue reader or Arke native view), and files inside archives — all with an **Open with** option. Files opened in LX from another app land in their containing folder once you close the preview.
+- **Editor**: text and code editing with UTF-8 / UTF-16 / GB18030 encoding detection and selectable save encoding; line numbers, syntax highlighting, auto-indent, bracket matching, undo/redo, and find/replace (including regex).
+- **Network locations**: SFTP (password login with host fingerprint confirmation), WebDAV (HTTPS/HTTP), and FTP; remote browsing, create, rename, copy/move between local and remote, compress-and-upload, text editing and saving, and viewing/clearing the remote cache.
+- **Appearance and language**: light, dark, and dark-gray themes, 10 accent colors, custom wallpapers and dim overlays, text size and list density controls, and a customizable top toolbar; Chinese and English interface (follows system or chosen manually — in English the launcher name switches to AAA Naiwa Manager / LX Manager on Android 13+).
 
-Full instructions are in the [User Guide](docs/USER_GUIDE.en.md) ([中文](docs/USER_GUIDE.md)); per-version changes are in [CHANGELOG.md](CHANGELOG.md).
+See the [User Guide](docs/USER_GUIDE.en.md) ([中文](docs/USER_GUIDE.md)) for full instructions, and [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ## Permissions and Privacy
 
-- **Storage permission**: Android 11+ uses All Files Access (`MANAGE_EXTERNAL_STORAGE`), Android 8–10 uses read/write storage permissions. Without a grant the app still works: the app-specific folder is always available, and SAF can grant access to individual folders.
-- **Network**: the app only goes online when you open a network location (SFTP / WebDAV / FTP). Browsing local files, extracting archives and the search index stay offline. No telemetry, ads or background uploads.
-- **Passwords**: saved remote passwords are encrypted with an AES-256-GCM key kept in Android Keystore. Archive passwords live in memory for the current page only and are gone once you close it.
-- **Where data lives**: settings, bookmarks, index caches and the Trash all sit in the app's private directory and disappear on uninstall. Restore anything you still need from the Trash before uninstalling.
+- **Storage permission**: All Files Access (`MANAGE_EXTERNAL_STORAGE`) on Android 11+, or read/write storage permissions on Android 8–10. Without it, you can still use the app-specific folder or grant access to individual folders via SAF.
+- **Network use**: the app connects to the network only when you open a network location (SFTP / WebDAV / FTP). Local browsing, searching, indexing, and compression never use the network. No telemetry, ads, or background data uploads.
+- **Password storage**: saved remote passwords are encrypted with an AES-256-GCM key in Android Keystore. Archive passwords stay in memory on the current page only and are never written to disk.
+- **Where data lives**: settings, bookmarks, index caches, and the Trash are stored in the app's private directory and removed on uninstall (restore anything you still want from Trash before uninstalling).
 
 ## FAQ
 
 <details>
-<summary><b>Naiwa or Standard (LX Manager) — which one?</b></summary>
+<summary><b>Should I install the Naiwa or Standard edition?</b></summary>
 
-They are the same app with a different icon and default colors. If you already have Naiwa and want a new look, just install Standard next to it (different package IDs); if you only want one, pick whichever you like better.
+Features are identical; only the icon and default look differ. If you already use Naiwa, you can install Standard alongside it without uninstalling (different package IDs); if you only want one app, pick whichever look you prefer.
 
 </details>
 
 <details>
-<summary><b>Can I get back a file I deleted by mistake?</b></summary>
+<summary><b>Can I recover files I deleted by mistake?</b></summary>
 
-Files deleted from internal storage, SD cards or SAF first go to the in-app Trash. Tap **Undo** on the snackbar right after deleting to restore it, or come back later via **More → Trash**. Network locations have no Trash: deleting there is permanent, and the app asks for confirmation first.
+Items deleted from internal storage, SD cards, and SAF folders go to the in-app Trash: tap **Undo** on the snackbar right away, or restore them later from **More → Trash**. Items on network locations bypass Trash and are permanently deleted after a confirmation prompt.
 
 </details>
 
 <details>
 <summary><b>Why can’t I open `Android/data`?</b></summary>
 
-Since Android 11 the system blocks direct access to `Android/data` and `Android/obb` even with All Files Access granted. That is a system limit, not something the app is missing.
+Starting with Android 11, Android restricts direct access to `Android/data` and `Android/obb` even when All Files Access is granted. This is a system limitation.
 
 </details>
 
 <details>
-<summary><b>Can it open encrypted archives?</b></summary>
+<summary><b>Can it extract password-protected archives?</b></summary>
 
-Encrypted zip (ZipCrypto / AES) and 7z (including header encryption) work — the app asks for the password. Encrypted RAR does not work yet and says so plainly. When creating archives, ZIP supports AES-256 passwords and split volumes; 7Z does not take a password for now.
+Yes for encrypted zip (ZipCrypto / AES) and 7z (including header encryption), which prompt for a password. Encrypted RAR is not supported yet (the app tells you this explicitly). When creating archives, ZIP supports AES-256 encryption and split volumes; 7Z creation does not support passwords yet.
 
 </details>
 
 ## Known Limitations
 
-- No SMB, SFTP key login or cloud drives. A single remote upload/download cannot be cancelled halfway, and transfers do not resume.
-- EPUB shows its cover only; old `.doc` / `.xls` / `.ppt` formats are not parsed; PDF has no full-text search or text selection; RAW shows the embedded preview only.
-- The editor has no hex mode and no multiple tabs, and files over 4 MB are not opened in it.
-- The global index covers local volumes only (not SAF or network locations) and stops at 300,000 entries.
+- No SMB, SFTP key login, or cloud drives; a single remote file upload/download cannot be cancelled mid-stream, and transfers do not resume.
+- EPUB shows covers only; legacy `.doc` / `.xls` / `.ppt` files are not parsed; PDFs have no full-text search or text selection; RAW previews use the embedded JPEG.
+- The editor has no hex or multi-tab mode and does not open files larger than 4 MB.
+- The global index covers local volumes only (no SAF or network locations) and holds up to 300,000 items.
 
-See section 14 of the [User Guide](docs/USER_GUIDE.en.md) for the full list and more Q&A.
+See section 14 ("Known Limitations and FAQ") of the [User Guide](docs/USER_GUIDE.en.md) for the complete list and more Q&A.
 
 ## Building from Source
 
-You need JDK 17+ and Android SDK 36. Prebuilt Rust libraries for both ABIs are checked in, so building the APK does not need Rust or the NDK.
+Requires JDK 17+ and Android SDK 36. Prebuilt Rust libraries for both ABIs are included, so building the APK does not require Rust or the NDK.
 
 ```bash
 ./gradlew :app:assembleNaiwaDebug :app:assembleStandardDebug   # debug APKs
@@ -106,15 +106,15 @@ You need JDK 17+ and Android SDK 36. Prebuilt Rust libraries for both ABIs are c
 (cd rust && cargo test)                                        # Rust tests
 ```
 
-Environment setup, signing, rebuilding Rust and testing are covered in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (Chinese); contribution guidelines are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Full environment, signing, and Rust rebuild instructions are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (Chinese); contribution guidelines are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
-| [docs/USER_GUIDE.en.md](docs/USER_GUIDE.en.md) · [中文](docs/USER_GUIDE.md) | Full user guide, limitations and FAQ (also bundled in the app) |
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Architecture, code layout, build, signing and testing |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Reporting issues, PR flow and conventions |
+| [docs/USER_GUIDE.en.md](docs/USER_GUIDE.en.md) · [中文](docs/USER_GUIDE.md) | Detailed user guide, known limitations, and FAQ (also bundled in the app) |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Architecture, code layout, build, signing, and testing |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to report issues, open PRs, and project conventions |
 | [CHANGELOG.md](CHANGELOG.md) | Per-version release notes |
 | [docs/mt-comparison.md](docs/mt-comparison.md) · [docs/archive-comparison.md](docs/archive-comparison.md) | Feature comparisons with MT Manager and WinRAR |
 | [NOTICE](NOTICE) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Upstream modification notices and third-party licenses |
@@ -122,5 +122,5 @@ Environment setup, signing, rebuilding Rust and testing are covered in [docs/DEV
 ## License and Acknowledgements
 
 - Licensed under [AGPL-3.0-only](LICENSE).
-- Upstream [Koimsurai/Arke](https://github.com/Koimsurai/Arke) (AGPL-3.0) provides the core Rust crates, UI design guidelines and icon artwork; see [NOTICE](NOTICE) for modification notes.
+- Upstream [Koimsurai/Arke](https://github.com/Koimsurai/Arke) (AGPL-3.0) provides the core Rust crates, UI design guidelines, and icon artwork; modification notices are in [NOTICE](NOTICE).
 - The Qingyue PDF reader is ported and adapted from [sslongxx/qingyue](https://github.com/sslongxx/qingyue) (MIT).
