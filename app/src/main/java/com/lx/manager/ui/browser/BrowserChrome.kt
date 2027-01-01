@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,11 +46,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lx.manager.R
 import com.lx.manager.core.prefs.PlaceRef
+import com.lx.manager.core.storage.Place
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeDialog
 import com.lx.manager.ui.theme.ArkeHairline
@@ -134,6 +138,51 @@ internal fun TabStrip(
                 contentDescription = if (dualMode) tr("退出双栏模式") else tr("双栏模式"),
                 tint = if (dualMode) c.signal else c.muted,
                 modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+/**
+ * 顶栏面包屑导航：卷根 → … → 当前目录，逐段可点直接跳转（自动带上完整层级栈）。
+ * 末段是当前位置；点段与段之间的空白处仍会呼出「跳转路径」对话框，与旧行为一致。
+ */
+@Composable
+internal fun BreadcrumbBar(
+    crumbs: List<Place.Folder>,
+    onJump: (Place.Folder) -> Unit,
+    onOpenJumpDialog: () -> Unit,
+    modifier: Modifier = Modifier,
+    textStyle: TextStyle = MaterialTheme.typography.titleSmall,
+) {
+    val c = Arke.colors
+    val scroll = rememberScrollState()
+    // 进入更深层级时自动滚到末段；maxValue 变化说明布局已完成，可以精确滚动
+    LaunchedEffect(crumbs, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(scroll)
+            .clickable(onClick = onOpenJumpDialog)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        crumbs.forEachIndexed { index, place ->
+            if (index > 0) {
+                Text(text = " › ", style = textStyle, color = c.muted)
+            }
+            val last = index == crumbs.lastIndex
+            Text(
+                text = place.displayName,
+                style = textStyle,
+                fontWeight = if (last) FontWeight.SemiBold else FontWeight.Normal,
+                color = c.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .then(if (last) Modifier else Modifier.clickable { onJump(place) })
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
             )
         }
     }

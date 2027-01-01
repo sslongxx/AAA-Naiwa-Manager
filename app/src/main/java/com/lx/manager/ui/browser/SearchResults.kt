@@ -401,7 +401,7 @@ private fun SearchHint(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SearchHitRow(item: SearchResultItem, query: String, onClick: () -> Unit) {
+internal fun SearchHitRow(item: SearchResultItem, query: String, onClick: () -> Unit) {
     val c = Arke.colors
     val entry = item.entry
     val location = if (item.relativePath.isNotEmpty() && item.relativePath != entry.name) {

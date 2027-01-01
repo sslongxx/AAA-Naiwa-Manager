@@ -295,6 +295,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     internal fun currentFolder(paneId: Int = activePaneId()): Place.Folder? =
         panes[paneId]?.backStack?.lastOrNull() as? Place.Folder
 
+    /** 当前目录的面包屑链（卷根 → … → 当前目录）；本地、SAF 与远端位置都能展开。 */
+    suspend fun breadcrumbPlaces(paneId: Int = activePaneId()): List<Place.Folder> =
+        currentFolder(paneId)?.let { place ->
+            withContext(Dispatchers.IO) { repo.chainTo(place) }
+        } ?: emptyList()
+
     fun selectedEntriesFor(paneId: Int): List<Entry> {
         val s = pane(paneId).state.value
         return s.visibleEntries.filter { !it.requiresAllFilesAccess && it.node.key in s.selectedKeys }

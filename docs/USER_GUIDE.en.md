@@ -1,6 +1,6 @@
 # AAA Naiwa Manager / LX Manager User Guide
 
-> Applies to version **0.21.4** (versionCode 45) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
+> Applies to version **0.21.5** (versionCode 46) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
 >
 > This guide covers every feature in order from overview → daily use → advanced → rarely used. It applies to both editions.
 

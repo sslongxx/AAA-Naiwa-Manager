@@ -36,6 +36,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -48,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -69,6 +74,7 @@ import com.lx.manager.core.files.fileKindOf
 import com.lx.manager.core.storage.AllFilesAccess
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.LocalNode
+import com.lx.manager.core.storage.Place
 import com.lx.manager.core.storage.RemoteNode
 import com.lx.manager.core.storage.SafNode
 import com.lx.manager.core.storage.StorageNode
@@ -101,6 +107,10 @@ fun BrowserScreen(
     val ui by viewModel.state.collectAsState()
     val activePaneId = ui.activePaneId
     val activeState by viewModel.paneFlow(activePaneId).collectAsState()
+    // 顶栏面包屑：卷根 → … → 当前目录；切栏或换目录时重算
+    val crumbs by produceState(emptyList(), activePaneId, activeState.placePath) {
+        value = viewModel.breadcrumbPlaces(activePaneId)
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val taskManager = remember { TaskManager.get(context) }
@@ -116,6 +126,14 @@ fun BrowserScreen(
     val wallpaper = rememberWallpaper(wallpaperPath)
     var showPlaces by remember { mutableStateOf(false) }
     var showShelf by remember { mutableStateOf(false) }
+    var category by remember { mutableStateOf<CategoryKind?>(null) }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    var drawerVolumes by remember { mutableStateOf<List<Entry>>(emptyList()) }
+    LaunchedEffect(drawerState.currentValue, drawerState.targetValue) {
+        if (drawerState.currentValue == DrawerValue.Open || drawerState.targetValue == DrawerValue.Open) {
+            drawerVolumes = viewModel.volumeEntries()
+        }
+    }
     var jumpPaneId by remember { mutableStateOf<Int?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var showNewFolder by remember { mutableStateOf(false) }
@@ -271,9 +289,32 @@ fun BrowserScreen(
         viewModel.goUp(activePaneId)
     }
 
-    Scaffold(
-        containerColor = c.ground,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                BrowserDrawerContent(
+                    volumes = drawerVolumes,
+                    onOpenFolder = { entry ->
+                        scope.launch { drawerState.close() }
+                        (entry.node as? LocalNode)?.let { viewModel.jumpTo(activePaneId, Place.Folder(it)) }
+                    },
+                    onOpenCategory = { kind ->
+                        scope.launch { drawerState.close() }
+                        category = kind
+                    },
+                    onOpenDownloads = {
+                        scope.launch { drawerState.close() }
+                        viewModel.openDownloads(activePaneId)
+                    },
+                )
+            }
+        },
+        gesturesEnabled = !activeState.searchOpen,
+    ) {
+        Scaffold(
+            containerColor = c.ground,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (!ui.dualMode && activeState.searchOpen) {
                 SearchTopBar(
@@ -314,6 +355,18 @@ fun BrowserScreen(
                                     )
                                 }
 
+                                activeState.isVolumesPlace -> IconButton(
+                                    onClick = { scope.launch { drawerState.open() } },
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_arke_menu),
+                                        contentDescription = tr("打开侧边栏"),
+                                        tint = c.ink,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+
                                 activeState.canGoUp -> IconButton(
                                     onClick = { viewModel.goUp(activePaneId) },
                                     modifier = Modifier.size(40.dp),
@@ -330,6 +383,18 @@ fun BrowserScreen(
                             }
                         } else if (activeHasSelection) {
                             Spacer(Modifier.width(8.dp))
+                        } else {
+                            IconButton(
+                                onClick = { scope.launch { drawerState.open() } },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_arke_menu),
+                                    contentDescription = tr("打开侧边栏"),
+                                    tint = c.ink,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                         if (activeHasSelection) {
                             Text(
@@ -354,28 +419,35 @@ fun BrowserScreen(
                             }
                         } else {
                             if (!ui.dualMode) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            if (!activeState.isVolumesPlace) jumpPaneId = activePaneId
-                                        }
-                                        .padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                                ) {
-                                    Text(
-                                        text = activeState.placeName,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = c.ink,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = activeState.placePath,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = c.muted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.MiddleEllipsis,
+                                if (activeState.isVolumesPlace) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                                    ) {
+                                        Text(
+                                            text = activeState.placeName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = c.ink,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = activeState.placePath,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = c.muted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.MiddleEllipsis,
+                                        )
+                                    }
+                                } else {
+                                    // 面包屑导航：逐段可点跳转（带完整层级栈），点空白处呼出「跳转路径」
+                                    BreadcrumbBar(
+                                        crumbs = crumbs,
+                                        onJump = { place -> viewModel.jumpTo(activePaneId, place) },
+                                        onOpenJumpDialog = { jumpPaneId = activePaneId },
+                                        modifier = Modifier.weight(1f),
                                     )
                                 }
                             } else {
@@ -622,6 +694,7 @@ fun BrowserScreen(
             }
         }
     }
+    } // ModalNavigationDrawer
 
     if (showCompress) {
         CompressDialog(
@@ -793,6 +866,16 @@ fun BrowserScreen(
             currentLocation = paneState.placePath,
             onDismiss = { jumpPaneId = null },
             onSubmit = { input -> viewModel.jumpToPath(paneId, input) },
+        )
+    }
+
+    category?.let { kind ->
+        CategoryPage(
+            kind = kind,
+            viewModel = viewModel,
+            paneId = activePaneId,
+            onClose = { category = null },
+            onPreview = onPreview,
         )
     }
 }
