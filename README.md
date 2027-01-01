@@ -18,7 +18,7 @@
 
 ## 下载安装
 
-从 [GitHub Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases) 下载最新签名 APK。每次发布提供 4 个安装包（2 个版本 × 2 种架构）：
+从 [GitHub Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases) 下载最新签名 APK。当前版本：**0.24.0**（versionCode 54）。每次发布提供 4 个安装包（2 个版本 × 2 种架构）：
 
 | 版本 | arm64-v8a（大多数手机） | x86_64（模拟器等） |
 | --- | --- | --- |

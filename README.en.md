@@ -18,7 +18,7 @@ The GitHub repository is named `AAA-Naiwa-Manager` (previously “LX管理器”
 
 ## Download
 
-Download signed APKs from [GitHub Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases). Each release includes 4 packages (2 editions × 2 CPU architectures):
+Download signed APKs from [GitHub Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases). Current release: **0.24.0** (versionCode 54). Each release includes 4 packages (2 editions × 2 CPU architectures):
 
 | Edition | arm64-v8a (most phones) | x86_64 (emulators, etc.) |
 | --- | --- | --- |
