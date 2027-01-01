@@ -24,14 +24,14 @@ Both editions share the same signing certificate, so either one can be installed
 
 ### 1.2 First Launch
 
-1. The **Storage** page lists internal storage, removable SD cards / USB drives, the app-specific folder (`LX`), and saved network locations. The app-specific folder ships with `欢迎使用.md` (welcome), `使用指南.md` (Chinese guide), and `User Guide.md` (this guide); they are written once on first launch or upgrade and are not restored after you delete them.
+1. The **Storage** page lists internal storage, removable SD cards / USB drives, the app-specific folder (`LX`), and saved network locations. The app-specific folder ships with `欢迎使用.md` (welcome), `使用指南.md` (Chinese guide), and `User Guide.md` (this guide); unmodified copies refresh with app updates (your edits are kept, and deleted copies are not restored).
 2. On Android 11+, grant **All files access** in system settings to read and write internal storage and SD cards. A permission card appears at the top of the Storage page; tap **Grant access**, enable the switch, and come back.
 3. Without that permission, the app-specific folder and folders authorized through SAF are still usable.
 4. If the permission is revoked later, panes showing protected locations fall back to the Storage page, and invalid clipboard / preview state is cleared.
 
 ## 2. Main Interface and Basics
 
-- **Top bar**: in single-pane mode the left arrow goes up one level (or exits selection); the middle shows the current name and path; the right side holds the customizable toolbar and **More**. In dual-pane mode each pane header has its own back button and the top bar shrinks to just the toolbar.
+- **Top bar**: in single-pane mode the left arrow goes up one level (or exits selection; the Storage page shows a drawer button instead); the middle is a **breadcrumb** — "volume root › … › current folder" on one line; tap any segment to jump there, tap empty space to open the path jump box. The right side holds the customizable toolbar and **More**. In dual-pane mode each pane header carries its own back button and a compact breadcrumb, and the top bar keeps only the toolbar.
 - **Tab strip**: create, switch, and close tabs; each tab keeps its own back stack.
 - **File area**: list, grid, and photo views.
 - **Bottom bar**: selection actions while items are selected; a paste bar when the clipboard has content.
@@ -40,7 +40,17 @@ Both editions share the same signing certificate, so either one can be installed
 
 ## 3. Browsing and Navigation
 
-### 3.1 Views and Sorting
+### 3.1 Left Drawer & Category Shortcuts
+
+- **Opening**: the drawer button at the top-left of the Storage page (or at the left of the top bar in dual-pane mode), or swipe in from the left screen edge; the drawer closes automatically after picking an item. The edge gesture pauses while selecting or searching.
+- **Storage card**: internal storage and removable volumes (SD card / USB) with capacity bars, usage percentage and "used · free"; when capacity can't be read only the name is shown. The app-specific folder shares the internal-storage partition and gets no separate bar.
+- **Category shortcuts**: Docs / Images / Videos / Audio / Archives / APKs / Recent, answered straight from the full-disk index (`ext:` / `file:` queries, no core changes), plus a Downloads shortcut; a pinned bar at the bottom of the drawer holds Network locations / Trash / Tasks / Settings.
+- **Category pages**: Images / Videos use the photo waterfall (grouped by month); the rest are lists, with Recent grouped into Today / Yesterday / This week / Earlier; filter chips at the top narrow the list by source folder (top 5 folders by count).
+- **Multi-select in category pages**: long-press to start, swipe for range selection; the bottom bar offers Copy / Move (to clipboard) / Rename / Properties / Delete / Share / Open with / Extract / Compress. Back clears the selection first, then leaves the page.
+- **Refresh** at the top-right re-queries the index; if the index isn't ready the page explains why and offers "Open global search".
+
+### 3.2 Views and Sorting
+
 
 - **List**: the default view with name and a "size · modified" subtitle (when **Show folder sizes** is on, folders show "Folder · total size").
 - **Grid**: adaptive columns with thumbnails and names.
@@ -49,7 +59,7 @@ Both editions share the same signing certificate, so either one can be installed
 - Sort by name, size, modified date, or type, ascending / descending, with folders first or mixed with files.
 - Settings → Browsing controls default view, hidden files, thumbnails, folder sizes, and top-bar toolbar buttons.
 
-### 3.2 Folder Sizes (Off by Default)
+### 3.3 Folder Sizes (Off by Default)
 
 Settings → Browsing → **Show folder sizes** is off by default. When enabled:
 
@@ -57,16 +67,16 @@ Settings → Browsing → **Show folder sizes** is off by default. When enabled:
 - Up to 200,000 entries are traversed; results are cached by path + modified time and recomputed after the folder changes.
 - Network locations are skipped; very large folders or SAF folders may take a while on first visit. Turn the switch off to hide sizes immediately.
 
-### 3.3 Path Jump
+### 3.4 Path Jump
 
-Tap the title in the top bar (or a pane header path) to open the jump box. It accepts:
+Tap empty space in the top-bar breadcrumb (or a dual-pane header) to open the jump box. It accepts:
 
 - Absolute paths: `/storage/emulated/0/DCIM`
 - Built-in aliases: `内部存储/Download`, `应用专属目录/LX`
 - Relative paths: `../folder`, `./subfolder`
 - Network URLs: `sftp://`, `https://`, `http://`, `ftp://`
 
-### 3.4 Bookmarks, Recent, Refresh
+### 3.5 Bookmarks, Recent, Refresh
 
 - **More → Bookmarks & recent** (also a toolbar action) lets you bookmark the current folder and jump back to recent locations (up to 30). The bookmarks panel adds the current folder or removes bookmarks.
 - Refresh the current tab from the toolbar; rebuild the global index from Settings → Tools.

@@ -129,31 +129,51 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         super.onCleared()
     }
 
-    /** 首次启动时放一份示例 Markdown，用来验证 Rust 预览管线。 */
+    /** 首次启动放一份示例 Markdown；说明文档随版本自动刷新（见 [seedDoc]）。 */
     private fun seedSamples(root: File) {
         runCatching {
             root.mkdirs()
             val app = getApplication<Application>()
-            // 首次启动（应用专属目录为空）时放入欢迎示例，连同使用指南一起。
-            if (root.listFiles().isNullOrEmpty()) {
-                copyAsset(app, "samples/欢迎使用.md", File(root, "欢迎使用.md"))
-            }
-            // 使用指南与欢迎示例放在一起；升级上来的老用户目录已有文件，单独补写一次，
-            // 之后不再重复写入（用户删掉后不会自己回来）。
-            if (!settings.guideSeeded) {
-                copyAsset(app, "guide/guide_zh.md", File(root, "使用指南.md"))
-                copyAsset(app, "guide/guide_en.md", File(root, "User Guide.md"))
-                settings.guideSeeded = true
-            }
+            // 使用指南（中 / 英）与欢迎示例都走同一套「未改动才刷新」逻辑
+            seedDoc(app, root, "guide/guide_zh.md", "使用指南.md", "guide_zh")
+            seedDoc(app, root, "guide/guide_en.md", "User Guide.md", "guide_en")
+            seedDoc(app, root, "samples/欢迎使用.md", "欢迎使用.md", "welcome")
         }
     }
 
-    private fun copyAsset(app: Application, asset: String, target: File) {
-        if (target.exists()) return
-        app.assets.open(asset).use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
+    /**
+     * 随包文档的写入 / 刷新规则（用内容哈希判断用户有没有改过）：
+     *  - 文件不存在且从没写过 → 写入并记下哈希（首次安装）；
+     *  - 存在且哈希等于上次写入（未改动）→ 新版覆盖为最新文档，并更新哈希；
+     *  - 存在且哈希不同于上次写入（用户改过）→ 保留用户版本，不再覆盖；
+     *  - 旧版本升级（尚无哈希记录）→ 视为旧版随包文档，覆盖一次并记下哈希；
+     *  - 写过但用户删除了 → 不再自动恢复。
+     */
+    private fun seedDoc(app: Application, root: File, asset: String, name: String, key: String) {
+        val target = File(root, name)
+        val assetBytes = app.assets.open(asset).use { it.readBytes() }
+        val assetHash = hashOf(assetBytes)
+        val stored = settings.docSeedHash(key)
+        if (!target.exists()) {
+            if (stored == null) {
+                target.writeBytes(assetBytes)
+                settings.setDocSeedHash(key, assetHash)
+            }
+            return
+        }
+        val current = runCatching { hashOf(target.readBytes()) }.getOrNull() ?: return
+        when {
+            current == assetHash -> if (stored != assetHash) settings.setDocSeedHash(key, assetHash)
+            stored == null || current == stored -> {
+                target.writeBytes(assetBytes)
+                settings.setDocSeedHash(key, assetHash)
+            }
+            else -> Unit // 用户改过：保留原样
         }
     }
+
+    private fun hashOf(bytes: ByteArray): String =
+        java.security.MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
 
     // ───────────── 栏 / 标签页 / 双栏 ─────────────
 
