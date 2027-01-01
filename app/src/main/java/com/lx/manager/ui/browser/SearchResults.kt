@@ -3,6 +3,7 @@ package com.lx.manager.ui.browser
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +40,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lx.manager.R
 import com.lx.manager.core.files.hasContentTerm
+import com.lx.manager.core.files.isFilterToken
+import com.lx.manager.core.files.queryPendingFilterTerms
+import com.lx.manager.core.files.queryTokens
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.ui.icons.ArkeEntryIcon
 import com.lx.manager.ui.theme.Arke
@@ -74,12 +82,14 @@ internal fun SearchPane(
                 ui = ui,
                 onRebuild = viewModel::rebuildIndex,
                 onSearchHitClick = onSearchHitClick,
+                onQueryChange = { viewModel.setQuery(paneId, it) },
                 modifier = Modifier.weight(1f),
             )
         } else if (state.recursive) {
             RecursiveResults(
                 state = state,
                 onSearchHitClick = onSearchHitClick,
+                onQueryChange = { viewModel.setQuery(paneId, it) },
                 modifier = Modifier.weight(1f),
             )
         } else {
@@ -100,6 +110,7 @@ private fun GlobalSearchResults(
     ui: BrowserUiState,
     onRebuild: () -> Unit,
     onSearchHitClick: (SearchResultItem) -> Unit,
+    onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -194,8 +205,11 @@ private fun GlobalSearchResults(
                 )
             }
 
-            else -> FilterEmptyState(
+            else -> SearchEmptyState(
+                query = state.query,
+                indexScanning = ui.indexScanning,
                 hint = tr("换个文件名关键词试试；全盘索引只匹配名称和筛选条件，不搜文件内容。"),
+                onQueryChange = onQueryChange,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -229,6 +243,12 @@ private fun GlobalSearchHint(indexRootsLabel: String, modifier: Modifier = Modif
             text = "ext:pdf   type:image   size:>10mb\ndm:today   file:   folder:",
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
             color = c.signal,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = tr("冒号后带空格也能识别（例如 size: > 10mb）；大小、时间也可直接点上方芯片。"),
+            style = MaterialTheme.typography.bodySmall,
+            color = c.muted,
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -271,7 +291,11 @@ private fun CurrentFolderFilter(
             }
         }
         if (state.visibleEntries.isEmpty() && state.query.isNotBlank()) {
-            FilterEmptyState(modifier = Modifier.weight(1f))
+            SearchEmptyState(
+                query = state.query,
+                onQueryChange = { viewModel.setQuery(paneId, it) },
+                modifier = Modifier.weight(1f),
+            )
         } else {
             EntryList(
                 entries = state.visibleEntries,
@@ -292,6 +316,7 @@ private fun CurrentFolderFilter(
 private fun RecursiveResults(
     state: PaneUiState,
     onSearchHitClick: (SearchResultItem) -> Unit,
+    onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.query.isBlank()) {
@@ -360,7 +385,11 @@ private fun RecursiveResults(
                 )
             }
 
-            else -> FilterEmptyState(modifier = Modifier.fillMaxSize())
+            else -> SearchEmptyState(
+                query = state.query,
+                onQueryChange = onQueryChange,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
@@ -419,6 +448,7 @@ internal fun SearchHitRow(
     } else {
         entrySubtitle(entry).orEmpty()
     }
+    val context = LocalContext.current
     val tokens = remember(query) { highlightTokens(query) }
     val highlightColor = c.signal
     val nameText = remember(entry.name, tokens, highlightColor) {
@@ -478,17 +508,39 @@ internal fun SearchHitRow(
                 )
             }
         }
+        val sizeBytes = entry.sizeBytes
+        if (!entry.isDirectory && sizeBytes != null && sizeBytes >= 0) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = android.text.format.Formatter.formatShortFileSize(context, sizeBytes),
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                color = c.muted,
+                maxLines = 1,
+            )
+        }
     }
 }
 
+/**
+ * 搜索无结果的空状态：区分「只有条件、没有名称词」与「名称搜不到」两种情况；
+ * 带上查询里的条件词（可点掉、可一键清空），条件太严格时不必重新输入；
+ * 索引还在建立时补一句说明，避免误以为真的没有。
+ */
 @Composable
-internal fun FilterEmptyState(
+internal fun SearchEmptyState(
+    query: String,
     modifier: Modifier = Modifier,
-    hint: String = tr("换个关键词，或者打开「包含子文件夹」搜索更深一层。"),
+    indexScanning: Boolean = false,
+    hint: String? = null,
+    onQueryChange: ((String) -> Unit)? = null,
 ) {
     val c = Arke.colors
+    val tokens = remember(query) { queryTokens(query) }
+    val filters = remember(tokens) { tokens.filter { isFilterToken(it) } }
+    val pending = remember(query) { queryPendingFilterTerms(query) }
+    val filterOnly = tokens.isNotEmpty() && filters.size == tokens.size
     Column(
-        modifier = modifier.padding(horizontal = 36.dp),
+        modifier = modifier.padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -499,12 +551,65 @@ internal fun FilterEmptyState(
             modifier = Modifier.size(40.dp),
         )
         Spacer(Modifier.height(8.dp))
-        Text(tr("没有匹配的项"), style = MaterialTheme.typography.titleSmall, color = c.ink)
+        Text(
+            text = if (filterOnly) tr("没有符合这些条件的文件") else tr("没有匹配的项"),
+            style = MaterialTheme.typography.titleSmall,
+            color = c.ink,
+        )
         Spacer(Modifier.height(2.dp))
         Text(
-            text = hint,
+            text = when {
+                pending.isNotEmpty() -> tr("条件还没写完，例如 size:>10mb、type:image。")
+                filterOnly -> tr("条件可能太严格。点下面的条件可以去掉，或清空条件重新搜索。")
+                hint != null -> hint
+                else -> tr("换个关键词，或者打开「包含子文件夹」搜索更深一层。")
+            },
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
         )
+        if (indexScanning) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = tr("索引仍在建立中，完成后结果可能更多。"),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+            )
+        }
+        if (onQueryChange != null && filters.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                filters.forEach { term ->
+                    FilterChip(
+                        selected = true,
+                        onClick = {
+                            onQueryChange(tokens.filterNot { it.equals(term, ignoreCase = true) }.joinToString(" "))
+                        },
+                        label = { Text(term) },
+                        trailingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arke_close),
+                                contentDescription = tr("去掉这个条件"),
+                                tint = c.ink,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = c.signalWash,
+                            selectedLabelColor = c.ink,
+                        ),
+                    )
+                }
+            }
+            ArkeTextButton(
+                text = tr("清空条件"),
+                onClick = {
+                    onQueryChange(tokens.filterNot { isFilterToken(it) }.joinToString(" "))
+                },
+            )
+        }
     }
 }

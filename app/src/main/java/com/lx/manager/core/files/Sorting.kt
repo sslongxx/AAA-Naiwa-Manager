@@ -50,7 +50,9 @@ fun sortEntries(entries: List<Entry>, order: SortOrder): List<Entry> {
  */
 fun filterEntries(entries: List<Entry>, query: String, similar: Boolean = true): FilterResult {
     if (query.isBlank() || entries.isEmpty()) return FilterResult(entries, 0)
-    val raw = ArkeNative.filterIndices(entries, query, similar)
+    val normalized = normalizeSearchQuery(query)
+    if (normalized.isEmpty()) return FilterResult(entries, 0)
+    val raw = ArkeNative.filterIndices(entries, normalized, similar)
     if (raw != null && raw.isNotEmpty()) {
         val picked = ArrayList<Entry>(raw.size - 1)
         for (i in 1 until raw.size) {
@@ -59,8 +61,9 @@ fun filterEntries(entries: List<Entry>, query: String, similar: Boolean = true):
         }
         return FilterResult(picked, raw[0])
     }
-    // 原生库不可用时的兜底：简单的包含匹配
-    val needle = query.trim()
+    // 原生库不可用时的兜底：简单的包含匹配（纯条件查询无法求值，退回全部）
+    val needle = queryNameText(normalized)
+    if (needle.isEmpty()) return FilterResult(entries, 0)
     return FilterResult(entries.filter { it.name.contains(needle, ignoreCase = true) }, 0)
 }
 

@@ -9,7 +9,7 @@
 
 AAA Naiwa Manager (repository `AAA-Naiwa-Manager`; Chinese name 「AAA奶蛙管理器」, formerly 「LX管理器」) is an unofficial Android port of the desktop file manager [Arke](https://github.com/Koimsurai/Arke). The interface is written in Kotlin with Jetpack Compose. Core capabilities — sorting, filtering, search, persistent indexing, archive handling, text rendering, and remote access — are reused from the upstream Rust crates (`arke-core`, `arke-formats`, `arke-remote`) and linked into the app through a JNI bridge in `rust/arke-android-bridge`.
 
-- Current version: **0.22.0** (versionCode 50)
+- Current version: **0.22.1** (versionCode 51)
 - Minimum system version: Android 8.0 (API 26)
 - Architectures: arm64-v8a, x86_64
 - Downloads: [Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
@@ -73,7 +73,7 @@ Both editions share the same signing certificate, can be installed side by side,
 - Local folders use `SearchService` for recursive search, including `content:` searches inside files. SAF folders and network locations are traversed level by level and matched by name.
 - Internal storage and removable volumes can be indexed persistently. Indexes are stored in the app's private directory, mapped with mmap at startup, and refreshed incrementally. The search page supports search-as-you-type and manual index rebuilds.
 - Background indexing is scheduled with WorkManager: a one-off keep-alive task runs while an in-app scan is in progress, and a periodic refresh runs every 12 hours.
-- Search results support keyword highlighting, recent searches (up to 20), and type filters.
+- Search results support keyword highlighting, recent searches (up to 20), and type filters; the search bar also has Size (Empty files / >1 MB / 10 MB / 100 MB / 1 GB) and Date (Today / Yesterday / This week / This month / This year) dropdown filter chips. Filter syntax is forgiving — `size: > 10 mb` or `size > 10mb` normalize to `size:>10mb`; when nothing matches, the filters are listed as removable chips with a Clear filters action, and each result row shows the file size.
 
 ### File operations
 
@@ -261,7 +261,7 @@ Change the `rev` in `rust/Cargo.toml`, then run `./scripts/build-rust.sh` and `c
 | Minimum Android version | Android 8.0 (API 26) |
 | Target Android version | Android 16 (API 36) |
 | Application ID | `com.lx.manager` (Naiwa) / `com.lx.manager.standard` (standard) |
-| Current version | 0.22.0 (versionCode 50) |
+| Current version | 0.22.1 (versionCode 51) |
 | Upgrading from older versions | Naiwa keeps `com.lx.manager`, so 0.17.0+ builds update in place; the standard edition uses the new `com.lx.manager.standard` ID and installs side by side with Naiwa; builds up to 0.16.1 (`com.arke.android`) must be uninstalled first |
 | Supported ABIs | arm64-v8a, x86_64 |
 

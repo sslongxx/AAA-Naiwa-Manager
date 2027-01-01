@@ -4,6 +4,7 @@ import com.lx.manager.core.i18n.tr
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -28,7 +31,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -44,7 +49,11 @@ import com.lx.manager.core.files.queryTokens
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeTextButton
 
-private val TYPE_CHIPS = listOf(
+/**
+ * 类型芯片（每次组合时取文案，切换语言后立即跟着变）。
+ * 条件词是 arke-core 的查询语法，与语言无关。
+ */
+private fun typeChips(): List<Pair<String, String>> = listOf(
     tr("图片") to "type:image",
     tr("文档") to "type:document",
     tr("视频") to "type:video",
@@ -52,6 +61,24 @@ private val TYPE_CHIPS = listOf(
     tr("代码") to "type:code",
     tr("压缩包") to "type:archive",
     tr("文件夹") to "type:folder",
+)
+
+/** 「大小」芯片的预设（对应 size: 语法，点一下就能用，不用记写法）。 */
+private fun sizePresets(): List<Pair<String, String>> = listOf(
+    tr("空文件") to "size:empty",
+    tr("大于 1 MB") to "size:>1mb",
+    tr("大于 10 MB") to "size:>10mb",
+    tr("大于 100 MB") to "size:>100mb",
+    tr("大于 1 GB") to "size:>1gb",
+)
+
+/** 「时间」芯片的预设（对应 dm: 语法）。 */
+private fun datePresets(): List<Pair<String, String>> = listOf(
+    tr("今天") to "dm:today",
+    tr("昨天") to "dm:yesterday",
+    tr("本周") to "dm:thisweek",
+    tr("本月") to "dm:thismonth",
+    tr("今年") to "dm:thisyear",
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -213,7 +240,25 @@ internal fun SearchChipRow(
             label = { Text(tr("包含子文件夹")) },
             colors = chipColors,
         )
-        TYPE_CHIPS.forEach { (label, token) ->
+        PresetFilterChip(
+            label = tr("大小"),
+            active = tokens.any { it.startsWith("size:", ignoreCase = true) },
+            tokens = tokens,
+            prefixes = listOf("size:"),
+            presets = sizePresets(),
+            onQueryChange = onQueryChange,
+        )
+        PresetFilterChip(
+            label = tr("时间"),
+            active = tokens.any {
+                it.startsWith("dm:", ignoreCase = true) || it.startsWith("datemodified:", ignoreCase = true)
+            },
+            tokens = tokens,
+            prefixes = listOf("dm:", "datemodified:"),
+            presets = datePresets(),
+            onQueryChange = onQueryChange,
+        )
+        typeChips().forEach { (label, token) ->
             val active = hasQueryToken(query, token)
             FilterChip(
                 selected = active,
@@ -228,6 +273,65 @@ internal fun SearchChipRow(
                 label = { Text(label) },
                 colors = chipColors,
             )
+        }
+    }
+}
+
+/**
+ * 带下拉预设的条件芯片（大小 / 时间）：点开选一项即写入查询，再点同项取消；
+ * 同类条件互斥（替换掉已有的 `size:` / `dm:` 词），其他条件与名称词保持不动。
+ */
+@Composable
+private fun PresetFilterChip(
+    label: String,
+    active: Boolean,
+    tokens: List<String>,
+    prefixes: List<String>,
+    presets: List<Pair<String, String>>,
+    onQueryChange: (String) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val colors = FilterChipDefaults.filterChipColors(
+        containerColor = Color.Transparent,
+        labelColor = Arke.colors.muted,
+        selectedContainerColor = Arke.colors.signalWash,
+        selectedLabelColor = Arke.colors.ink,
+    )
+    Box {
+        FilterChip(
+            selected = active,
+            onClick = { expanded = true },
+            label = { Text(label) },
+            colors = colors,
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            presets.forEach { (text, token) ->
+                val chosen = tokens.any { it.equals(token, ignoreCase = true) }
+                DropdownMenuItem(
+                    text = { Text(text) },
+                    trailingIcon = if (chosen) {
+                        {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arke_check),
+                                contentDescription = null,
+                                tint = Arke.colors.signal,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        val rest = tokens.filterNot { item ->
+                            item.equals(token, ignoreCase = true) ||
+                                prefixes.any { item.startsWith(it, ignoreCase = true) }
+                        }
+                        val next = if (chosen) rest else rest + token
+                        onQueryChange(next.joinToString(" "))
+                    },
+                )
+            }
         }
     }
 }

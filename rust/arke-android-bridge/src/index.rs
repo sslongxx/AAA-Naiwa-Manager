@@ -251,6 +251,9 @@ pub(crate) fn index_query_json(
 mod tests {
     use super::*;
 
+    /// 索引服务是进程级单例，测试之间串行，避免互相重启服务。
+    static INDEX_TEST_LOCK: Mutex<()> = Mutex::new(());
+
     /// 轮询直到索引建完（不再扫描）；返回是否成功。
     fn wait_ready(service_check: impl Fn() -> String, timeout: Duration) -> bool {
         let started = std::time::Instant::now();
@@ -266,6 +269,7 @@ mod tests {
 
     #[test]
     fn builds_queries_and_persists() {
+        let _guard = INDEX_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let base = std::env::temp_dir().join(format!("arke-index-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let root = base.join("root");
@@ -324,6 +328,53 @@ mod tests {
         );
         let again = index_query_json("report", 20, false, now, 0);
         assert!(again.contains("beta_report.md"), "重启后应仍可查询：{again}");
+
+        index_stop();
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// 纯条件查询（不带文件名关键词）也应命中：这是界面「全盘搜索 + 条件芯片 / size: > 10mb」依赖的前提。
+    #[test]
+    fn filter_only_queries_match() {
+        let _guard = INDEX_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let base = std::env::temp_dir().join(format!("arke-index-filter-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let root = base.join("root");
+        let cache_dir = base.join("cache");
+        std::fs::create_dir_all(root.join("sub")).unwrap();
+        std::fs::create_dir_all(&cache_dir).unwrap();
+        std::fs::write(root.join("big.bin"), vec![0u8; 4096]).unwrap();
+        std::fs::write(root.join("small.txt"), b"abc").unwrap();
+        std::fs::write(root.join("notes.pdf"), b"pdf").unwrap();
+
+        let cache = cache_dir.join("index.bin").to_string_lossy().into_owned();
+        let roots = vec![root.to_string_lossy().into_owned()];
+        let now = 1_700_000_000i64;
+        assert!(index_start(&cache, &roots, 0));
+        assert!(
+            wait_ready(index_status_json, Duration::from_secs(20)),
+            "索引没有在预期时间内建完：{}",
+            index_status_json()
+        );
+
+        // 大小条件（规范化后 `size: > 1kb` → `size:>1kb`）：只留大文件
+        let big = index_query_json("size:>1kb", 20, false, now, 0);
+        assert!(big.contains("big.bin"), "应命中 big.bin：{big}");
+        assert!(!big.contains("small.txt"), "不该出现 small.txt：{big}");
+
+        // 类型条件：只留 pdf
+        let pdf = index_query_json("ext:pdf", 20, false, now, 0);
+        assert!(pdf.contains("notes.pdf"), "应命中 notes.pdf：{pdf}");
+        assert!(!pdf.contains("big.bin"), "不该出现 big.bin：{pdf}");
+
+        // folder: 布尔条件：只留文件夹
+        let dirs = index_query_json("folder:", 20, false, now, 0);
+        assert!(dirs.contains("sub"), "应命中文件夹 sub：{dirs}");
+        assert!(!dirs.contains("notes.pdf"), "不该出现文件：{dirs}");
+
+        // 条件 + 名称关键词
+        let combined = index_query_json("size:>1kb big", 20, false, now, 0);
+        assert!(combined.contains("big.bin"), "条件+关键词应命中：{combined}");
 
         index_stop();
         let _ = std::fs::remove_dir_all(&base);

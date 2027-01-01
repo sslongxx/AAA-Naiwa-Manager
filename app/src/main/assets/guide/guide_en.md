@@ -1,6 +1,6 @@
 # AAA Naiwa Manager / LX Manager User Guide
 
-> Applies to version **0.22.0** (versionCode 50) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
+> Applies to version **0.22.1** (versionCode 51) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
 >
 > This guide covers every feature in order from overview → daily use → advanced → rarely used. It applies to both editions.
 
@@ -126,6 +126,8 @@ From left to right: Copy, Move, Stage, Pin / Unpin, Copy to other pane / Move to
 | `*` / `?` | Wildcards | `*.kt` |
 
 - Name matching tries literal text, pinyin initials, and fuzzy matching; matched keywords are highlighted; the last 20 searches are remembered.
+- **Forgiving filter syntax**: spaces after the colon, around the comparison operator, or between number and unit all work (`size: > 10 mb`, `size:> 10mb`, and `size > 10mb` all mean `size:>10mb`); full-width colons and spaces are accepted too.
+- After **Include subfolders**, the search bar has two dropdown chips: **Size** (Empty files / Over 1 MB / 10 MB / 100 MB / 1 GB) and **Date** (Today / Yesterday / This week / This month / This year). Pick one to add the filter, pick it again to remove it; a new choice replaces the old filter of the same kind.
 - **Content search**: with recursive search on, `content:keyword` searches inside files (text, Office, PDF, etc.) for local folders.
 
 ### 5.2 Global Search
@@ -134,6 +136,8 @@ From left to right: Copy, Move, Stage, Pin / Unpin, Copy to other pane / Move to
 - The global index is built in the background (WorkManager), covers internal storage and removable volumes, holds up to 300,000 items, and skips build folders such as `node_modules`, `.git`, and `target`. SAF folders and network locations are not indexed.
 - Settings → Tools → Full-disk index shows coverage and item count and offers **Rebuild**; the old index remains searchable during a rebuild.
 - The index cache lives in private storage and is reused after restarts.
+- When nothing matches: a filter-only query (like `size:>10mb`) says no files match these filters and lists the filters as tappable chips that remove each one, plus **Clear filters**; a half-typed filter (`size:`, `size:>`) says it isn't finished; a still-building index notes that more results may appear.
+- Each result row shows the file size on the right, handy for checking size filters.
 
 ## 6. Preview, APK, and Editing
 

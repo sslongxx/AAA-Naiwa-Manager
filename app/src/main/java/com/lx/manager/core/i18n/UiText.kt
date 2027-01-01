@@ -25,6 +25,23 @@ fun trF(template: String, vararg args: Any?): String {
 }
 
 private val EN: Map<String, String> = mapOf(
+    "条件还没写完，例如 size:>10mb、type:image。" to "That filter isn't finished yet — for example size:>10mb or type:image.",
+
+    "冒号后带空格也能识别（例如 size: > 10mb）；大小、时间也可直接点上方芯片。" to "Spaces after the colon also work (e.g. size: > 10mb); Size and Date are also available from the chips above.",
+    "没有符合这些条件的文件" to "No files match these filters",
+    "条件可能太严格。点下面的条件可以去掉，或清空条件重新搜索。" to "The filters may be too strict. Tap a filter below to remove it, or clear them and search again.",
+    "索引仍在建立中，完成后结果可能更多。" to "The index is still being built; more results may appear when it finishes.",
+    "去掉这个条件" to "Remove this filter",
+    "清空条件" to "Clear filters",
+    "空文件" to "Empty files",
+    "大于 1 MB" to "Over 1 MB",
+    "大于 10 MB" to "Over 10 MB",
+    "大于 100 MB" to "Over 100 MB",
+    "大于 1 GB" to "Over 1 GB",
+    "本月" to "This month",
+    "今年" to "This year",
+    "时间" to "Date",
+
     "所选条目里没有可解压的文件" to "No extractable files in the selection",
     "已开始解压所选，进度见通知或「任务」" to "Extracting the selected items; see notifications or Tasks",
     "搜索压缩包内文件" to "Search inside archive",

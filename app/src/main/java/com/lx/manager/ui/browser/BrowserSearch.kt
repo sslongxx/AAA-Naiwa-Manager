@@ -3,6 +3,7 @@ package com.lx.manager.ui.browser
 import androidx.lifecycle.viewModelScope
 import com.lx.manager.core.files.filterEntries
 import com.lx.manager.core.files.hasContentTerm
+import com.lx.manager.core.files.normalizeSearchQuery
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.LocalNode
 import com.lx.manager.core.storage.Place
@@ -66,7 +67,7 @@ internal fun BrowserViewModel.submitSearch(paneId: Int = activePaneId()) {
 }
 
 internal fun BrowserViewModel.recordQuery(raw: String) {
-    val text = raw.trim()
+    val text = normalizeSearchQuery(raw)
     if (text.isEmpty()) return
     viewModelScope.launch {
         val list = withContext(Dispatchers.IO) {
@@ -290,13 +291,13 @@ internal fun BrowserViewModel.startRecursiveSearch(paneId: Int, query: String) {
                 panes[other]?.let { stopNativeSearchIn(it) }
             }
             if (rt.nativeSearchActive && rt.nativeSearchRoot == root && rt.nativeSearchHidden == showHidden) {
-                ArkeNative.searchSetQuery(query)
+                ArkeNative.searchSetQuery(normalizeSearchQuery(query))
             } else {
                 rt.nativeSearchActive = true
                 rt.nativeSearchRoot = root
                 rt.nativeSearchHidden = showHidden
                 nativeSearchPane = paneId
-                ArkeNative.searchStart(root, showHidden, query)
+                ArkeNative.searchStart(root, showHidden, normalizeSearchQuery(query))
             }
         }
         if (generation < 0) {
@@ -463,10 +464,11 @@ internal fun BrowserViewModel.runGlobalSearch(paneId: Int, query: String) {
         )
     }
     val showHidden = _state.value.showHidden
+    val normalized = normalizeSearchQuery(query)
     rt.globalJob = viewModelScope.launch {
         delay(60)
         val result = withContext(Dispatchers.Default) {
-            ArkeNative.indexQuery(query, GLOBAL_LIMIT, showHidden)
+            ArkeNative.indexQuery(normalized, GLOBAL_LIMIT, showHidden)
         }
         val now = rt.state.value
         if (now.query != query || !now.searchGlobal || !now.searchOpen) return@launch
