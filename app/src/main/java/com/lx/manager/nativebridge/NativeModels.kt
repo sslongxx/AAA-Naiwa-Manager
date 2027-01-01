@@ -1,5 +1,7 @@
 package com.lx.manager.nativebridge
 
+import com.lx.manager.core.i18n.tr
+
 /** 递归搜索的一条命中。`modifiedAt` 为 0 表示未知；`snippet` 只在 `content:` 搜索时存在。 */
 data class NativeSearchHit(
     val rel: String,
@@ -57,7 +59,7 @@ data class NativeArchiveItem(
 /** 压缩包目录列表。`errorCode` 为 `encrypted` / `wrong_password` 等稳定错误码。 */
 data class NativeArchiveListing(
     val ok: Boolean = false,
-    val kindLabel: String = "压缩包",
+    val kindLabel: String = tr("压缩包"),
     val files: Int = 0,
     val dirs: Int = 0,
     val size: Long = 0,

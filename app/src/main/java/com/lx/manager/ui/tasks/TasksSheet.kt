@@ -37,6 +37,8 @@ import com.lx.manager.core.task.TaskStatus
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeColors
 import com.lx.manager.ui.theme.ArkeTextButton
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 主界面顶部的活动任务条：有任务在跑/排队/等确认时出现，点击打开任务面板。 */
 @Composable
@@ -83,7 +85,7 @@ internal fun TaskStrip(task: FileTask, queued: Int, onClick: () -> Unit) {
             )
         }
         Text(
-            text = "查看",
+            text = tr("查看"),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = c.signal,
@@ -92,13 +94,13 @@ internal fun TaskStrip(task: FileTask, queued: Int, onClick: () -> Unit) {
 }
 
 private fun taskStripDetail(task: FileTask, queued: Int): String {
-    val extra = if (queued > 0 && task.status != TaskStatus.QUEUED) " · 另有 $queued 项排队" else ""
+    val extra = if (queued > 0 && task.status != TaskStatus.QUEUED) trF(" · 另有 %1\$s 项排队", queued) else ""
     return when (task.status) {
         TaskStatus.WAITING_CONFLICT ->
-            "等待确认「${task.conflict?.entryName.orEmpty()}」如何处理"
+            trF("等待确认「%1\$s」如何处理", task.conflict?.entryName.orEmpty())
 
-        TaskStatus.RUNNING -> (task.detail ?: "进行中…") + extra
-        TaskStatus.QUEUED -> if (queued > 1) "排队中 · 前面还有 ${queued - 1} 项" else "排队中"
+        TaskStatus.RUNNING -> (task.detail ?: tr("进行中…")) + extra
+        TaskStatus.QUEUED -> if (queued > 1) trF("排队中 · 前面还有 %1\$s 项", queued - 1) else tr("排队中")
         else -> task.resultMessage ?: ""
     }
 }
@@ -137,20 +139,20 @@ internal fun TasksSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "任务",
+                    text = tr("任务"),
                     style = MaterialTheme.typography.titleMedium,
                     color = c.ink,
                     modifier = Modifier.weight(1f),
                 )
                 ArkeTextButton(
-                    text = "清除已完成",
+                    text = tr("清除已完成"),
                     onClick = onClearFinished,
                     enabled = finished.isNotEmpty(),
                 )
             }
             if (tasks.isEmpty()) {
                 Text(
-                    text = "没有任务。复制、移动、删除、压缩、解压会在这里显示进度；切到后台也会继续。",
+                    text = tr("没有任务。复制、移动、删除、压缩、解压会在这里显示进度；切到后台也会继续。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
@@ -158,7 +160,7 @@ internal fun TasksSheet(
             } else {
                 LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
                     if (active.isNotEmpty()) {
-                        item(key = "label:active") { TaskSectionLabel("进行中") }
+                        item(key = "label:active") { TaskSectionLabel(tr("进行中")) }
                         items(active, key = { it.id }) { task ->
                             TaskRow(
                                 task = task,
@@ -175,7 +177,7 @@ internal fun TasksSheet(
                         }
                     }
                     if (finished.isNotEmpty()) {
-                        item(key = "label:finished") { TaskSectionLabel("最近") }
+                        item(key = "label:finished") { TaskSectionLabel(tr("最近")) }
                         items(finished, key = { "f:${it.id}" }) { task ->
                             TaskRow(task = task, onCancel = null, onDismissSheet = onDismiss)
                         }
@@ -236,12 +238,12 @@ private fun TaskRow(task: FileTask, onCancel: (() -> Unit)?, onDismissSheet: () 
             }
             when {
                 task.status == TaskStatus.WAITING_CONFLICT -> ArkeTextButton(
-                    text = "处理",
+                    text = tr("处理"),
                     onClick = onDismissSheet,
                 )
 
                 onCancel != null -> ArkeTextButton(
-                    text = "取消",
+                    text = tr("取消"),
                     onClick = onCancel,
                     danger = true,
                 )
@@ -269,14 +271,14 @@ private fun TaskRow(task: FileTask, onCancel: (() -> Unit)?, onDismissSheet: () 
 
 private fun rowDetail(task: FileTask): String = when (task.status) {
     TaskStatus.WAITING_CONFLICT ->
-        "等待确认：「${task.conflict?.entryName.orEmpty()}」已存在，点「处理」选择保留两者、覆盖或跳过"
+        trF("等待确认：「%1\$s」已存在，点「处理」选择保留两者、覆盖或跳过", task.conflict?.entryName.orEmpty())
 
-    TaskStatus.RUNNING -> task.detail ?: "进行中…"
-    TaskStatus.QUEUED -> "排队中"
-    TaskStatus.DONE -> task.resultMessage ?: "已完成"
-    TaskStatus.FAILED -> task.resultMessage ?: "失败"
-    TaskStatus.CANCELLED -> task.resultMessage ?: "已取消"
-    TaskStatus.INTERRUPTED -> task.resultMessage ?: "应用在任务完成前被关闭"
+    TaskStatus.RUNNING -> task.detail ?: tr("进行中…")
+    TaskStatus.QUEUED -> tr("排队中")
+    TaskStatus.DONE -> task.resultMessage ?: tr("已完成")
+    TaskStatus.FAILED -> task.resultMessage ?: tr("失败")
+    TaskStatus.CANCELLED -> task.resultMessage ?: tr("已取消")
+    TaskStatus.INTERRUPTED -> task.resultMessage ?: tr("应用在任务完成前被关闭")
 }
 
 private fun iconFor(kind: TaskKind): Int = when (kind) {

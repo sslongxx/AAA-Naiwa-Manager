@@ -25,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.lx.manager.R
 import com.lx.manager.ui.theme.Arke
+import com.lx.manager.core.i18n.tr
 
 /**
  * 编辑器里的查找 / 替换面板：两行紧凑输入（查找、替换为），支持区分大小写、
@@ -67,13 +68,13 @@ internal fun FindReplacePanel(
             FindField(
                 value = query,
                 onValueChange = onQueryChange,
-                hint = "查找",
+                hint = tr("查找"),
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = when {
                     query.isEmpty() -> ""
-                    matchCount == 0 -> "无结果"
+                    matchCount == 0 -> tr("无结果")
                     else -> "${matchIndex + 1}/$matchCount"
                 },
                 style = MaterialTheme.typography.labelSmall,
@@ -104,7 +105,7 @@ internal fun FindReplacePanel(
             IconButton(onClick = onPrev, enabled = matchCount > 0, modifier = Modifier.size(34.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arke_arrow_up),
-                    contentDescription = "上一个",
+                    contentDescription = tr("上一个"),
                     tint = if (matchCount > 0) c.ink else c.disabled,
                     modifier = Modifier.size(18.dp),
                 )
@@ -112,7 +113,7 @@ internal fun FindReplacePanel(
             IconButton(onClick = onNext, enabled = matchCount > 0, modifier = Modifier.size(34.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arke_arrow_down),
-                    contentDescription = "下一个",
+                    contentDescription = tr("下一个"),
                     tint = if (matchCount > 0) c.ink else c.disabled,
                     modifier = Modifier.size(18.dp),
                 )
@@ -120,7 +121,7 @@ internal fun FindReplacePanel(
             IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arke_close),
-                    contentDescription = "关闭查找",
+                    contentDescription = tr("关闭查找"),
                     tint = c.ink,
                     modifier = Modifier.size(18.dp),
                 )
@@ -146,14 +147,14 @@ internal fun FindReplacePanel(
                 FindField(
                     value = replacement,
                     onValueChange = onReplacementChange,
-                    hint = "替换为",
+                    hint = tr("替换为"),
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = onReplace, enabled = matchCount > 0) {
-                    Text("替换", color = if (matchCount > 0) c.ink else c.disabled)
+                    Text(tr("替换"), color = if (matchCount > 0) c.ink else c.disabled)
                 }
                 TextButton(onClick = onReplaceAll, enabled = matchCount > 0) {
-                    Text("全部", color = if (matchCount > 0) c.signal else c.disabled)
+                    Text(tr("全部"), color = if (matchCount > 0) c.signal else c.disabled)
                 }
             }
         }

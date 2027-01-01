@@ -1,6 +1,7 @@
 package com.lx.manager.core.storage
 
 import com.lx.manager.core.Branding
+import com.lx.manager.core.i18n.tr
 /**
  * 目录里的一项。`node` 是底层存储节点；名称、大小、时间都是从节点读出来的快照，
  * 方便列表渲染时不用再做 IO。
@@ -31,8 +32,8 @@ sealed interface Place {
 
     /** 虚拟根页面：列出本机全部存储卷与应用专属目录。 */
     data object Volumes : Place {
-        override val displayName: String get() = "存储位置"
-        override val pathLabel: String get() = "选择要浏览的存储位置"
+        override val displayName: String get() = tr("存储位置")
+        override val pathLabel: String get() = tr("选择要浏览的存储位置")
     }
 
     data class Folder(val node: StorageNode, val title: String? = null) : Place {

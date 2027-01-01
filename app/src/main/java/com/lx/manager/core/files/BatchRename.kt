@@ -2,6 +2,7 @@ package com.lx.manager.core.files
 
 import com.lx.manager.core.storage.Entry
 import com.lx.manager.core.storage.NodeIo
+import com.lx.manager.core.i18n.tr
 
 /** 批量重命名规则：纯函数，界面可以直接用它生成预览。 */
 interface RenameRule {
@@ -57,7 +58,7 @@ fun planBatchRename(
     rule: RenameRule,
     reservedNames: Set<String>,
 ): RenamePlan {
-    if (entries.isEmpty()) return RenamePlan(emptyList(), "没有选中项目")
+    if (entries.isEmpty()) return RenamePlan(emptyList(), tr("没有选中项目"))
     val raws = entries.mapIndexed { index, entry -> rule.newName(entry.name, index) }
     var error: String? = null
     raws.forEachIndexed { index, raw ->

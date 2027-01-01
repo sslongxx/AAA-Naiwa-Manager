@@ -4,6 +4,8 @@ package com.lx.manager.core.storage
 import java.io.IOException
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 节点之间的复制、命名冲突处理与文件名校验。全部是阻塞 IO，调用方放到 `Dispatchers.IO`。 */
 object NodeIo {
@@ -64,8 +66,8 @@ object NodeIo {
         onBytes: ((Long) -> Unit)? = null,
         counter: LongArray = LongArray(1),
     ): Long {
-        val input = source.openInput() ?: throw IOException("无法读取：${source.name}")
-        val output = target.openOutput(false) ?: throw IOException("无法写入：${target.name}")
+        val input = source.openInput() ?: throw IOException(trF("无法读取：%1\$s", source.name))
+        val output = target.openOutput(false) ?: throw IOException(trF("无法写入：%1\$s", target.name))
         input.use { src ->
             output.use { dst ->
                 val buffer = ByteArray(BUFFER_SIZE)
@@ -108,9 +110,9 @@ object NodeIo {
     fun validateFileName(raw: String): String? {
         val name = raw.trim()
         return when {
-            name.isEmpty() -> "名称不能为空"
-            name == "." || name == ".." -> "名称无效"
-            name.any { it == '/' || it == '\u0000' } -> "名称不能包含 /"
+            name.isEmpty() -> tr("名称不能为空")
+            name == "." || name == ".." -> tr("名称无效")
+            name.any { it == '/' || it == '\u0000' } -> tr("名称不能包含 /")
             else -> null
         }
     }

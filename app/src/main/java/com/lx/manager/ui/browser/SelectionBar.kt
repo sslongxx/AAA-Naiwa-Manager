@@ -33,6 +33,7 @@ import com.lx.manager.R
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeHairline
 import com.lx.manager.ui.theme.ArkeTextButton
+import com.lx.manager.core.i18n.trF
 
 @Composable
 internal fun SelectionBar(
@@ -149,7 +150,7 @@ internal fun ClipboardBar(
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = if (clipboard.move) "待移动 ${clipboard.entries.size} 项" else "已复制 ${clipboard.entries.size} 项",
+                    text = if (clipboard.move) trF("待移动 %1\$s 项", clipboard.entries.size) else trF("已复制 %1\$s 项", clipboard.entries.size),
                     style = MaterialTheme.typography.bodyLarge,
                     color = c.ink,
                     modifier = Modifier.weight(1f),

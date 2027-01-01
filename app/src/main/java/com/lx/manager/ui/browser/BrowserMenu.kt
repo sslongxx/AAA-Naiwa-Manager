@@ -24,6 +24,7 @@ import com.lx.manager.R
 import com.lx.manager.core.files.SortColumn
 import com.lx.manager.core.prefs.ViewMode
 import com.lx.manager.ui.theme.Arke
+import com.lx.manager.core.i18n.trF
 
 /** 工具栏上的独立排序按钮：点开与「更多」菜单里相同的排序选项。 */
 @Composable
@@ -53,7 +54,7 @@ internal fun SortToolbarMenuButton(
             SortColumn.entries.forEach { column ->
                 val active = activeState.sortOrder.column == column
                 DropdownMenuItem(
-                    text = { Text(column.label) },
+                    text = { Text(tr(column.label)) },
                     onClick = { viewModel.setSortColumn(activePaneId, column) },
                     trailingIcon = {
                         if (active) {
@@ -216,7 +217,7 @@ internal fun BrowserOverflowMenu(
                 )
                 ViewMode.entries.forEach { mode ->
                     DropdownMenuItem(
-                        text = { Text(mode.label) },
+                        text = { Text(tr(mode.label)) },
                         onClick = { viewModel.setViewMode(activePaneId, mode) },
                         trailingIcon = {
                             if (activeState.viewMode == mode) {
@@ -248,7 +249,7 @@ internal fun BrowserOverflowMenu(
             SortColumn.entries.forEach { column ->
                 val active = activeState.sortOrder.column == column
                 DropdownMenuItem(
-                    text = { Text(column.label) },
+                    text = { Text(tr(column.label)) },
                     onClick = { viewModel.setSortColumn(activePaneId, column) },
                     trailingIcon = {
                         if (active) {
@@ -278,7 +279,7 @@ internal fun BrowserOverflowMenu(
                     val count = ui.shelf.size
                     if (count > 0) {
                         Text(
-                            text = "$count 项",
+                            text = trF("%1\$s 项", count),
                             style = MaterialTheme.typography.labelSmall,
                             color = c.signal,
                         )
@@ -295,7 +296,7 @@ internal fun BrowserOverflowMenu(
                 trailingIcon = {
                     if (activeTaskCount > 0) {
                         Text(
-                            text = "$activeTaskCount 进行中",
+                            text = trF("%1\$s 进行中", activeTaskCount),
                             style = MaterialTheme.typography.labelSmall,
                             color = c.signal,
                         )

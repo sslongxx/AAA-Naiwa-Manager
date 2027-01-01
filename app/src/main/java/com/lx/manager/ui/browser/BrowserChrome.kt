@@ -60,6 +60,7 @@ import com.lx.manager.ui.theme.ArkeHairline
 import com.lx.manager.ui.theme.ArkePrimaryButton
 import com.lx.manager.ui.theme.ArkeTextButton
 import kotlinx.coroutines.launch
+import com.lx.manager.core.i18n.trF
 
 /** 顶部标签页条：每个标签页记录一组栏（单栏 1 个，双栏 2 个），右端固定双栏开关。 */
 @Composable
@@ -505,7 +506,7 @@ internal fun PathJumpDialog(
         },
     ) {
         Text(
-            text = "当前位置：$currentLocation",
+            text = trF("当前位置：%1\$s", currentLocation),
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
             maxLines = 2,

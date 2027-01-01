@@ -5,6 +5,8 @@ import com.lx.manager.core.storage.Entry
 import java.util.TimeZone
 import org.json.JSONArray
 import org.json.JSONObject
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 object ArkeNative {
     private val loaded: Boolean = runCatching { System.loadLibrary("arke_android") }.isSuccess
@@ -13,27 +15,27 @@ object ArkeNative {
 
     fun version(): String =
         if (loaded) {
-            runCatching { nativeVersion() }.getOrDefault("原生库已加载，但读取版本失败")
+            runCatching { nativeVersion() }.getOrDefault(tr("原生库已加载，但读取版本失败"))
         } else {
-            "原生库未加载（当前 ABI 未打包 .so）"
+            tr("原生库未加载（当前 ABI 未打包 .so）")
         }
 
     /** 走 arke-formats 的 Markdown + 编码识别 + 高亮管线，返回整页 HTML。 */
     fun previewMarkdown(name: String, bytes: ByteArray): String =
         if (loaded) {
             runCatching { nativePreviewMarkdown(name, bytes) }
-                .getOrElse { fallbackError("原生预览失败：${it.message ?: it.javaClass.simpleName}") }
+                .getOrElse { fallbackError(trF("原生预览失败：%1\$s", it.message ?: it.javaClass.simpleName)) }
         } else {
-            fallbackError("当前设备 ABI 未包含原生库（仅包含 arm64-v8a 与 x86_64）")
+            fallbackError(tr("当前设备 ABI 未包含原生库（仅包含 arm64-v8a 与 x86_64）"))
         }
 
     /** docx / xlsx / pptx → 整页 HTML（走 arke-formats::office）。 */
     fun previewOffice(name: String, bytes: ByteArray): String =
         if (loaded) {
             runCatching { nativePreviewOffice(name, bytes) }
-                .getOrElse { fallbackError("原生 Office 预览失败：${it.message ?: it.javaClass.simpleName}") }
+                .getOrElse { fallbackError(trF("原生 Office 预览失败：%1\$s", it.message ?: it.javaClass.simpleName)) }
         } else {
-            fallbackError("当前设备 ABI 未包含原生库")
+            fallbackError(tr("当前设备 ABI 未包含原生库"))
         }
 
     /**
@@ -282,12 +284,12 @@ object ArkeNative {
             runCatching { parseRemoteResult(block()) }
                 .getOrElse {
                     NativeRemoteResult(
-                        error = "远程操作失败：${it.message ?: it.javaClass.simpleName}",
+                        error = trF("远程操作失败：%1\$s", it.message ?: it.javaClass.simpleName),
                         errorCode = "other",
                     )
                 }
         } else {
-            NativeRemoteResult(error = "当前设备 ABI 未包含原生库", errorCode = "other")
+            NativeRemoteResult(error = tr("当前设备 ABI 未包含原生库"), errorCode = "other")
         }
 
     private fun parseRemoteResult(json: String): NativeRemoteResult {
@@ -295,7 +297,7 @@ object ArkeNative {
         if (!root.optBoolean("ok")) {
             return NativeRemoteResult(
                 ok = false,
-                error = root.optString("error", "远程操作失败"),
+                error = root.optString("error", tr("远程操作失败")),
                 errorCode = root.optString("code").takeIf { it.isNotEmpty() } ?: "other",
                 hostKey = parseHostKey(root.optJSONObject("hostKey")),
             )
@@ -348,19 +350,19 @@ object ArkeNative {
             runCatching { parseArchiveListing(nativeArchiveEntriesPath(path, max, password)) }
                 .getOrElse {
                     NativeArchiveListing(
-                        error = "读取压缩包失败：${it.message ?: it.javaClass.simpleName}",
+                        error = trF("读取压缩包失败：%1\$s", it.message ?: it.javaClass.simpleName),
                         errorCode = "other",
                     )
                 }
         } else {
-            NativeArchiveListing(error = "当前设备 ABI 未包含原生库", errorCode = "other")
+            NativeArchiveListing(error = tr("当前设备 ABI 未包含原生库"), errorCode = "other")
         }
 
     private fun parseArchiveListing(json: String): NativeArchiveListing {
         val root = JSONObject(json)
         if (!root.optBoolean("ok")) {
             return NativeArchiveListing(
-                error = root.optString("error", "读取压缩包失败"),
+                error = root.optString("error", tr("读取压缩包失败")),
                 errorCode = root.optString("code").takeIf { it.isNotEmpty() } ?: "other",
             )
         }
@@ -377,7 +379,7 @@ object ArkeNative {
         }
         return NativeArchiveListing(
             ok = true,
-            kindLabel = root.optString("kind").ifBlank { "压缩包" },
+            kindLabel = root.optString("kind").ifBlank { tr("压缩包") },
             files = root.optInt("files"),
             dirs = root.optInt("dirs"),
             size = root.optLong("size"),
@@ -397,25 +399,25 @@ object ArkeNative {
         password: String? = null,
     ): NativeExtractStart =
         if (!loaded) {
-            NativeExtractStart(ok = false, error = "当前设备 ABI 未包含原生库")
+            NativeExtractStart(ok = false, error = tr("当前设备 ABI 未包含原生库"))
         } else {
             runCatching {
                 val root = JSONObject(nativeArchiveExtractStart(archivePath, destPath, password))
                 NativeExtractStart(root.optBoolean("ok"), root.optString("error").takeIf { it.isNotEmpty() })
-            }.getOrElse { NativeExtractStart(ok = false, error = "启动解压失败：${it.message ?: it.javaClass.simpleName}") }
+            }.getOrElse { NativeExtractStart(ok = false, error = trF("启动解压失败：%1\$s", it.message ?: it.javaClass.simpleName)) }
         }
 
     /** 创建压缩包（zip / 7z / tar 系列，ZIP 可 AES-256 加密，ZIP / 7Z 可分卷）；只支持本机路径。 */
     fun archiveCreate(specJson: String): NativeArchiveCreateResult =
         if (!loaded) {
-            NativeArchiveCreateResult(ok = false, error = "当前设备 ABI 未包含原生库", errorCode = "other")
+            NativeArchiveCreateResult(ok = false, error = tr("当前设备 ABI 未包含原生库"), errorCode = "other")
         } else {
             runCatching {
                 val root = JSONObject(nativeArchiveCreate(specJson))
                 if (!root.optBoolean("ok")) {
                     return@runCatching NativeArchiveCreateResult(
                         ok = false,
-                        error = root.optString("error", "压缩失败"),
+                        error = root.optString("error", tr("压缩失败")),
                         errorCode = root.optString("code").takeIf { it.isNotEmpty() } ?: "other",
                     )
                 }
@@ -437,7 +439,7 @@ object ArkeNative {
                     bytes = root.optLong("bytes"),
                 )
             }.getOrElse {
-                NativeArchiveCreateResult(ok = false, error = "压缩失败：${it.message ?: it.javaClass.simpleName}", errorCode = "other")
+                NativeArchiveCreateResult(ok = false, error = trF("压缩失败：%1\$s", it.message ?: it.javaClass.simpleName), errorCode = "other")
             }
         }
 
@@ -490,7 +492,7 @@ object ArkeNative {
         password: String? = null,
     ): NativeExtractOne =
         if (!loaded) {
-            NativeExtractOne(ok = false, error = "当前设备 ABI 未包含原生库", errorCode = "other")
+            NativeExtractOne(ok = false, error = tr("当前设备 ABI 未包含原生库"), errorCode = "other")
         } else {
             runCatching {
                 val root = JSONObject(nativeArchiveExtractOne(archivePath, entryPath, destDir, password))
@@ -516,7 +518,7 @@ object ArkeNative {
         password: String? = null,
     ): NativeArchiveChangeResult =
         if (!loaded) {
-            NativeArchiveChangeResult(ok = false, error = "当前设备 ABI 未包含原生库", errorCode = "other")
+            NativeArchiveChangeResult(ok = false, error = tr("当前设备 ABI 未包含原生库"), errorCode = "other")
         } else {
             runCatching {
                 val root = JSONObject(nativeArchiveChange(archivePath, opsJson, password))
@@ -546,11 +548,11 @@ object ArkeNative {
 
     /** RAW 的方向与拍摄信息。 */
     fun rawInfo(path: String): NativeRawInfo {
-        if (!loaded) return NativeRawInfo(error = "当前设备 ABI 未包含原生库")
+        if (!loaded) return NativeRawInfo(error = tr("当前设备 ABI 未包含原生库"))
         return runCatching {
             val root = JSONObject(nativeRawInfo(path))
             if (!root.optBoolean("ok")) {
-                return@runCatching NativeRawInfo(error = root.optString("error", "这个 RAW 文件里没有可显示的预览"))
+                return@runCatching NativeRawInfo(error = root.optString("error", tr("这个 RAW 文件里没有可显示的预览")))
             }
             val linesJson = root.optJSONArray("lines") ?: JSONArray()
             val lines = ArrayList<String>(linesJson.length())
@@ -562,7 +564,7 @@ object ArkeNative {
                 height = root.optInt("height"),
                 lines = lines,
             )
-        }.getOrElse { NativeRawInfo(error = "读取 RAW 信息失败：${it.message ?: it.javaClass.simpleName}") }
+        }.getOrElse { NativeRawInfo(error = trF("读取 RAW 信息失败：%1\$s", it.message ?: it.javaClass.simpleName)) }
     }
 
     private external fun nativeRemoteInit(knownHostsPath: String, cacheDir: String): String

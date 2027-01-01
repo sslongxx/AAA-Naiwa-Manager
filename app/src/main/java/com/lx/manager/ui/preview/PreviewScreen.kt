@@ -70,6 +70,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.trF
 
 /** 单个文件超过这个大小就先拒绝整页渲染（文本 / Office / 压缩包目录），避免占满内存。 */
 private const val MAX_HTML_BYTES = 64L * 1024 * 1024
@@ -255,7 +256,7 @@ private fun HtmlPreview(entry: Entry, render: (String, ByteArray) -> String) {
         runCatching {
             val size = entry.sizeBytes
             if (size != null && size > MAX_HTML_BYTES) {
-                error("文件太大（${Formatter.formatShortFileSize(context, size)}），暂不支持整页预览")
+                error(trF("文件太大（%1\$s），暂不支持整页预览", Formatter.formatShortFileSize(context, size)))
                 return@LaunchedEffect
             }
             val bytes = withContext(Dispatchers.IO) {
@@ -267,7 +268,7 @@ private fun HtmlPreview(entry: Entry, render: (String, ByteArray) -> String) {
     }
 
     when {
-        error != null -> MessageState("预览失败：$error")
+        error != null -> MessageState(trF("预览失败：%1\$s", error))
         html == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = Arke.colors.signal)
         }
@@ -338,7 +339,7 @@ private fun EpubPreview(entry: Entry, onSubtitle: (String) -> Unit) {
             CircularProgressIndicator(color = Arke.colors.signal)
         }
 
-        error != null -> MessageState("读取 EPUB 失败：$error")
+        error != null -> MessageState(trF("读取 EPUB 失败：%1\$s", error))
 
         cover == null -> MessageState(tr("没有找到这本书的封面图\n\n正文阅读后续接入"))
 
@@ -371,9 +372,9 @@ private fun UnsupportedPreview(entry: Entry) {
     val ext = remember(entry.name) { extensionOf(entry.name) }
     val message = remember(ext) {
         when (ext) {
-            "doc", "xls", "ppt" -> "旧版 Office 二进制格式（.$ext）暂不支持预览。\n可以交给其他应用打开。"
+            "doc", "xls", "ppt" -> trF("旧版 Office 二进制格式（.%1\$s）暂不支持预览。\n可以交给其他应用打开。", ext)
             "" -> tr("暂不支持预览这种文件，可以交给其他应用打开。")
-            else -> "暂不支持预览 .$ext 文件，可以交给其他应用打开。"
+            else -> trF("暂不支持预览 .%1\$s 文件，可以交给其他应用打开。", ext)
         }
     }
     MessageState(message) {

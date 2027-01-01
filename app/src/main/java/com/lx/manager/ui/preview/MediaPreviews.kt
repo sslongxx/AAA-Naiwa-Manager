@@ -60,6 +60,7 @@ import com.lx.manager.ui.theme.Arke
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.trF
 
 /**
  * 解析媒体地址：本机 / SAF 立刻完成，网络位置要先取缓存副本，所以放到 IO 线程。
@@ -173,13 +174,13 @@ internal fun VideoPreview(entry: Entry) {
                                         position = duration
                                     }
                                     mp.setOnErrorListener { _, what, extra ->
-                                        error = "视频播放失败（$what/$extra）"
+                                        error = trF("视频播放失败（%1\$s/%2\$s）", what, extra)
                                         playing = false
                                         true
                                     }
                                     mp.prepareAsync()
                                 }.onFailure {
-                                    error = "视频播放失败：${it.message ?: it.javaClass.simpleName}"
+                                    error = trF("视频播放失败：%1\$s", it.message ?: it.javaClass.simpleName)
                                     playing = false
                                 }
                             }
@@ -346,7 +347,7 @@ internal fun AudioPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                 onSubtitle(tr("播放完毕"))
             }
             setOnErrorListener { _, what, extra ->
-                error = "音频播放失败（$what/$extra）"
+                error = trF("音频播放失败（%1\$s/%2\$s）", what, extra)
                 playing = false
                 true
             }

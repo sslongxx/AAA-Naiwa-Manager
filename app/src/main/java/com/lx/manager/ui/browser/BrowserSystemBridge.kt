@@ -18,6 +18,8 @@ import com.lx.manager.core.task.TaskOperations
 import java.io.File
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 // ───────────── 系统入口（分享接收 / 用 Arke 打开 / 固定到桌面） ─────────────
 
@@ -34,19 +36,19 @@ internal fun BrowserViewModel.handleSystemRequest(request: SystemRequest) {
 internal fun BrowserViewModel.pinCurrentFolderToDesktop() {
     val place = currentFolder()
     if (place == null) {
-        postMessage("请先进入一个文件夹")
+        postMessage(tr("请先进入一个文件夹"))
         return
     }
     val node = place.node as? LocalNode
     if (node == null) {
-        postMessage("授权文件夹暂不支持固定到桌面，只能固定本机文件夹")
+        postMessage(tr("授权文件夹暂不支持固定到桌面，只能固定本机文件夹"))
         return
     }
     val label = place.displayName
     val ok = FolderShortcut.requestPin(getApplication(), node.file, label)
     postMessage(
-        if (ok) "已请求创建「${FileNames.shortcutLabel(label)}」的桌面快捷方式，请在桌面确认"
-        else "当前桌面不支持固定快捷方式",
+        if (ok) trF("已请求创建「%1\$s」的桌面快捷方式，请在桌面确认", FileNames.shortcutLabel(label))
+        else tr("当前桌面不支持固定快捷方式"),
     )
 }
 
@@ -66,9 +68,9 @@ internal suspend fun BrowserViewModel.openFolderPath(path: String) {
 internal fun BrowserViewModel.receiveShared(uris: List<Uri>, text: String?) {
     val app = getApplication<Application>()
     val target = ReceiveStore.resolve(app)
-    val what = if (uris.isEmpty()) "文本" else "${uris.size} 个文件"
+    val what = if (uris.isEmpty()) tr("文本") else trF("%1\$s 个文件", uris.size)
     taskManager.submit(TaskOperations.receive(app, target, uris, text))
-    postMessage("正在接收${what}到「${target.label}」，进度见通知或「任务」")
+    postMessage(trF("正在接收%1\$s到「%2\$s」，进度见通知或「任务」", what, tr(target.label)))
 }
 
 internal suspend fun BrowserViewModel.openExternalUri(uri: Uri) {
@@ -76,7 +78,7 @@ internal suspend fun BrowserViewModel.openExternalUri(uri: Uri) {
     when (uri.scheme?.lowercase()) {
         "file" -> openLocalFile(uri.path)
         "content" -> openContentUri(app, uri)
-        else -> postMessage("不支持的文件地址：$uri")
+        else -> postMessage(trF("不支持的文件地址：%1\$s", uri))
     }
 }
 
@@ -84,7 +86,7 @@ internal suspend fun BrowserViewModel.openExternalUri(uri: Uri) {
 internal suspend fun BrowserViewModel.openLocalFile(path: String?) {
     val file = path?.let { File(it) }
     if (file == null || !file.exists()) {
-        postMessage("找不到要打开的文件")
+        postMessage(tr("找不到要打开的文件"))
         return
     }
     if (file.isDirectory) {
@@ -97,17 +99,17 @@ internal suspend fun BrowserViewModel.openLocalFile(path: String?) {
             val error = jumpToPath(activePaneId(), parent.absolutePath)
             if (error == null) {
                 _systemEvents.trySend(SystemUiEvent.ShowFolder(parent.absolutePath))
-                postMessage("已定位到「${file.name}」所在文件夹（暂不支持预览此类型）")
+                postMessage(trF("已定位到「%1\$s」所在文件夹（暂不支持预览此类型）", file.name))
             } else {
                 postMessage(error)
             }
         } else {
-            postMessage("暂不支持预览此类型：${file.name}")
+            postMessage(trF("暂不支持预览此类型：%1\$s", file.name))
         }
         return
     }
     if (!file.canRead() && !AllFilesAccess.isGranted(getApplication())) {
-        postMessage("没有读取权限，请先授予「所有文件访问」")
+        postMessage(tr("没有读取权限，请先授予「所有文件访问」"))
         return
     }
     _systemEvents.trySend(SystemUiEvent.ShowPreview(Entry(LocalNode(file))))
@@ -120,19 +122,19 @@ internal suspend fun BrowserViewModel.openLocalFile(path: String?) {
 internal suspend fun BrowserViewModel.openContentUri(app: Application, uri: Uri) {
     val meta = ReceiveStore.query(app, uri)
     if (meta.isDirectory) {
-        postMessage("暂不支持直接打开外部文件夹")
+        postMessage(tr("暂不支持直接打开外部文件夹"))
         return
     }
-    val displayName = meta.name?.takeIf { it.isNotBlank() } ?: "外部文件"
+    val displayName = meta.name?.takeIf { it.isNotBlank() } ?: tr("外部文件")
     if (fileKindOf(displayName) == FileKind.UNKNOWN) {
         val target = ReceiveStore.resolve(app)
         taskManager.submit(TaskOperations.receive(app, target, listOf(uri), null))
-        postMessage("暂不支持预览此类型，正在保存到「${target.label}」")
+        postMessage(trF("暂不支持预览此类型，正在保存到「%1\$s」", tr(target.label)))
         return
     }
     val doc = runCatching { DocumentFile.fromSingleUri(app, uri) }.getOrNull()
     if (doc == null || !doc.exists()) {
-        postMessage("无法读取要打开的文件")
+        postMessage(tr("无法读取要打开的文件"))
         return
     }
     val node = SafNode(app, doc, uri, emptyList())

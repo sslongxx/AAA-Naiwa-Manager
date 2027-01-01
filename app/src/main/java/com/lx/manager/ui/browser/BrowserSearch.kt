@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
 
 /** 递归 / SAF 搜索最多扫描的条目数。 */
 private const val SCAN_LIMIT = 200_000L
@@ -304,7 +305,7 @@ internal fun BrowserViewModel.startRecursiveSearch(paneId: Int, query: String) {
             rt.state.update {
                 it.copy(recursive = false, searchRunning = false)
             }
-            _state.update { it.copy(message = "原生搜索不可用，已改为只筛选当前文件夹", canUndo = false) }
+            _state.update { it.copy(message = tr("原生搜索不可用，已改为只筛选当前文件夹"), canUndo = false) }
             applyFilter(paneId, query)
             return@launch
         }

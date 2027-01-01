@@ -68,6 +68,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 列表密度对应的尺寸：行内边距、图标盒、图标本身与网格最小列宽。 */
 internal data class ListMetrics(
@@ -179,8 +181,8 @@ private fun EntryRow(
             )
             val subtitle = if (entry.isDirectory) {
                 if (showFolderSizes) {
-                    val sizeText = folderSize?.let { Formatter.formatShortFileSize(context, it) } ?: "正在计算…"
-                    "文件夹 · $sizeText"
+                    val sizeText = folderSize?.let { Formatter.formatShortFileSize(context, it) } ?: tr("正在计算…")
+                    trF("文件夹 · %1\$s", sizeText)
                 } else {
                     null
                 }
@@ -201,7 +203,7 @@ private fun EntryRow(
             Spacer(Modifier.width(6.dp))
             Icon(
                 painter = painterResource(R.drawable.ic_arke_pin),
-                contentDescription = "已置顶",
+                contentDescription = tr("已置顶"),
                 tint = c.signal,
                 modifier = Modifier.size(15.dp),
             )
@@ -210,7 +212,7 @@ private fun EntryRow(
             Spacer(Modifier.width(8.dp))
             Icon(
                 painter = painterResource(R.drawable.ic_arke_check),
-                contentDescription = "已选中",
+                contentDescription = tr("已选中"),
                 tint = c.signal,
                 modifier = Modifier.size(18.dp),
             )
@@ -271,7 +273,7 @@ private fun photoSections(entries: List<Entry>, pinnedKeys: Set<String> = emptyS
     val format = SimpleDateFormat("yyyy年M月", Locale.getDefault())
     val sorted = rest.sortedByDescending { it.modifiedAt ?: 0L }
     val out = mutableListOf<PhotoSection>()
-    if (pinned.isNotEmpty()) out += PhotoSection("收藏置顶", pinned)
+    if (pinned.isNotEmpty()) out += PhotoSection(tr("收藏置顶"), pinned)
     var index = 0
     while (index < sorted.size) {
         val anchor = sorted[index].modifiedAt ?: 0L
@@ -287,7 +289,7 @@ private fun photoSections(entries: List<Entry>, pinnedKeys: Set<String> = emptyS
             group += sorted[next]
             next++
         }
-        val title = if (anchor > 0L) format.format(Date(anchor)) else "更早"
+        val title = if (anchor > 0L) format.format(Date(anchor)) else tr("更早")
         out += PhotoSection(title, group)
         index = next
     }
@@ -332,7 +334,7 @@ internal fun PhotoGrid(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "${section.entries.size} 项",
+                        text = trF("%1\$s 项", section.entries.size),
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = c.muted,
                     )
@@ -431,7 +433,7 @@ private fun GridTile(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arke_pin),
-                        contentDescription = "已置顶",
+                        contentDescription = tr("已置顶"),
                         tint = c.signal,
                         modifier = Modifier.size(12.dp),
                     )
@@ -449,7 +451,7 @@ private fun GridTile(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arke_check),
-                        contentDescription = "已选中",
+                        contentDescription = tr("已选中"),
                         tint = c.onSignal,
                         modifier = Modifier.size(12.dp),
                     )

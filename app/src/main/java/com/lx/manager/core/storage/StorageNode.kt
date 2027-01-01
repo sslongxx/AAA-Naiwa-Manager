@@ -14,6 +14,8 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /**
  * 统一的本机文件节点：把「真实路径（File）」和「SAF 授权文档（DocumentFile）」收在同一个接口后面，
@@ -86,13 +88,13 @@ data class LocalNode(val file: File) : StorageNode {
 
     override fun createDirectory(name: String): StorageNode {
         val target = File(file, name)
-        if (!target.mkdirs() && !target.isDirectory) throw IOException("无法创建文件夹：$name")
+        if (!target.mkdirs() && !target.isDirectory) throw IOException(trF("无法创建文件夹：%1\$s", name))
         return LocalNode(target)
     }
 
     override fun createFile(name: String): StorageNode {
         val target = File(file, name)
-        if (!target.createNewFile() && !target.isFile) throw IOException("无法创建文件：$name")
+        if (!target.createNewFile() && !target.isFile) throw IOException(trF("无法创建文件：%1\$s", name))
         return LocalNode(target)
     }
 
@@ -116,7 +118,7 @@ class SafNode(
     val treeUri: Uri,
     val segments: List<String> = emptyList(),
 ) : StorageNode {
-    override val name: String get() = doc.name ?: "（未命名）"
+    override val name: String get() = doc.name ?: tr("（未命名）")
     override val isDirectory: Boolean get() = doc.isDirectory
     override val sizeBytes: Long? get() = if (isDirectory) null else doc.length().takeIf { it >= 0 }
     override val modifiedAt: Long? get() = doc.lastModified().takeIf { it > 0 }
@@ -143,12 +145,12 @@ class SafNode(
     }
 
     override fun createDirectory(name: String): StorageNode {
-        val created = doc.createDirectory(name) ?: throw IOException("无法创建文件夹：$name")
+        val created = doc.createDirectory(name) ?: throw IOException(trF("无法创建文件夹：%1\$s", name))
         return SafNode(context, created, treeUri, segments + name)
     }
 
     override fun createFile(name: String): StorageNode {
-        val created = doc.createFile(mimeOf(name), name) ?: throw IOException("无法创建文件：$name")
+        val created = doc.createFile(mimeOf(name), name) ?: throw IOException(trF("无法创建文件：%1\$s", name))
         return SafNode(context, created, treeUri, segments + name)
     }
 

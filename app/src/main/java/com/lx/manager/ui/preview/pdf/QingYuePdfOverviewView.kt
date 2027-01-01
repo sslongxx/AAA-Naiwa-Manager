@@ -7,6 +7,7 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Scroller
+import com.lx.manager.core.i18n.tr
 
 /**
  * 「页面总览」：一屏缩略图网格，点一下就跳过去（移植自轻阅 PageOverviewView，MIT 协议）。
@@ -161,8 +162,8 @@ class QingYuePdfOverviewView @JvmOverloads constructor(
             night = night,
             density = density(),
             thumb = { index -> thumbs.get(index) },
-            title = "页面总览",
-            close = "关闭",
+            title = tr("页面总览"),
+            close = tr("关闭"),
             accent = accent,
         )
     }

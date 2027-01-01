@@ -22,6 +22,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 由界面直接提交给 [TaskManager] 的任务构造器（与界面状态无关的操作）。 */
 object TaskOperations {
@@ -35,7 +37,7 @@ object TaskOperations {
         password: String? = null,
     ): TaskSpec = TaskSpec(
         kind = TaskKind.EXTRACT,
-        title = "解压「${entry.name}」",
+        title = trF("解压「%1\$s」", entry.name),
     ) { ctx -> runExtract(entry, destParent, password, ctx) }
 
     private suspend fun runExtract(
@@ -60,8 +62,8 @@ object TaskOperations {
         ctx: TaskScope,
     ): String {
         val localFile = (entry.node as? LocalNode)?.file
-            ?: throw IOException("只能解压本机文件")
-        val parent = destParent ?: entry.node.parent() ?: throw IOException("找不到压缩包所在文件夹")
+            ?: throw IOException(tr("只能解压本机文件"))
+        val parent = destParent ?: entry.node.parent() ?: throw IOException(tr("找不到压缩包所在文件夹"))
         val folderName = if (flat && !destFolderName.isNullOrBlank()) {
             NodeIo.uniqueName(parent, destFolderName)
         } else {
@@ -71,31 +73,31 @@ object TaskOperations {
         val destFile = (destNode as? LocalNode)?.file
         if (destFile == null) {
             runCatching { destNode.delete() }
-            throw IOException("只能解压到本机文件夹")
+            throw IOException(tr("只能解压到本机文件夹"))
         }
         val start = ArkeNative.archiveExtractStart(localFile.absolutePath, destFile.absolutePath, password)
         if (!start.ok) {
             runCatching { destNode.delete() }
-            throw IOException(start.error ?: "无法开始解压")
+            throw IOException(start.error ?: tr("无法开始解压"))
         }
         var lastFiles = 0
         try {
             while (true) {
                 delay(180)
-                val status = ArkeNative.archiveExtractStatus() ?: throw IOException("解压状态丢失")
+                val status = ArkeNative.archiveExtractStatus() ?: throw IOException(tr("解压状态丢失"))
                 lastFiles = status.files
                 if (status.finished) {
                     if (status.error != null) throw IOException(status.error)
                     if (status.cancelled) {
                         throw TaskCancelledException(
-                            "已取消解压（已解压的 ${status.files} 个文件保留在「$folderName」）",
+                            trF("已取消解压（已解压的 %1\$s 个文件保留在「%2\$s」）", status.files, folderName),
                         )
                     }
-                    ctx.detail("已解压 ${status.files} 个文件")
+                    ctx.detail(trF("已解压 %1\$s 个文件", status.files))
                     return buildString {
-                        append("已解压 ${status.files} 个文件到「$folderName」")
-                        if (status.skippedExisting > 0) append("，跳过已存在 ${status.skippedExisting} 项")
-                        if (status.skippedUnsafe > 0) append("，跳过不安全/不支持 ${status.skippedUnsafe} 项")
+                        append(trF("已解压 %1\$s 个文件到「%2\$s」", status.files, folderName))
+                        if (status.skippedExisting > 0) append(trF("，跳过已存在 %1\$s 项", status.skippedExisting))
+                        if (status.skippedUnsafe > 0) append(trF("，跳过不安全/不支持 %1\$s 项", status.skippedUnsafe))
                     }
                 }
                 ctx.bytes(status.done, if (status.total > 0) status.total else null)
@@ -115,7 +117,7 @@ object TaskOperations {
                     if (status.finished || !status.started) break
                 }
             }
-            throw TaskCancelledException("已取消解压（已解压的 $lastFiles 个文件保留在「$folderName」）")
+            throw TaskCancelledException(trF("已取消解压（已解压的 %1\$s 个文件保留在「%2\$s」）", lastFiles, folderName))
         }
     }
 
@@ -131,9 +133,9 @@ object TaskOperations {
     ): TaskSpec {
         val total = uris.size + if (text != null) 1 else 0
         val title = when {
-            uris.isEmpty() && text != null -> "接收文本到「${target.label}」"
-            total == 1 -> "接收文件到「${target.label}」"
-            else -> "接收 $total 项到「${target.label}」"
+            uris.isEmpty() && text != null -> trF("接收文本到「%1\$s」", tr(target.label))
+            total == 1 -> trF("接收文件到「%1\$s」", tr(target.label))
+            else -> trF("接收 %1\$s 项到「%2\$s」", total, tr(target.label))
         }
         return TaskSpec(kind = TaskKind.RECEIVE, title = title) { ctx ->
             runReceive(context.applicationContext, target, uris, text, total, ctx)
@@ -149,7 +151,7 @@ object TaskOperations {
         ctx: TaskScope,
     ): TaskResult {
         if (!target.dir.isDirectory && !target.dir.mkdirs()) {
-            throw IOException("无法创建接收文件夹：${target.dir.absolutePath}")
+            throw IOException(trF("无法创建接收文件夹：%1\$s", target.dir.absolutePath))
         }
         val folder = LocalNode(target.dir)
         val metas = uris.map { ReceiveStore.query(context, it) }
@@ -166,13 +168,13 @@ object TaskOperations {
         try {
             uris.forEachIndexed { i, uri ->
                 val meta = metas[i]
-                val label = meta.name?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "文件"
-                val wanted = FileNames.safeReceiveName(meta.name, "接收文件-${i + 1}")
+                val label = meta.name?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: tr("文件")
+                val wanted = FileNames.safeReceiveName(meta.name, trF("接收文件-%1\$s", i + 1))
                 val name = NodeIo.uniqueName(folder, wanted)
                 val dest = File(target.dir, name)
-                ctx.detail("正在保存 ${i + 1}/$total：$name")
+                ctx.detail(trF("正在保存 %1\$s/%2\$s：%3\$s", i + 1, total, name))
                 try {
-                    val input = openUriInput(context, uri) ?: throw IOException("无法读取来源")
+                    val input = openUriInput(context, uri) ?: throw IOException(tr("无法读取来源"))
                     input.use { src ->
                         dest.outputStream().use { dst ->
                             val buffer = ByteArray(64 * 1024)
@@ -205,7 +207,7 @@ object TaskOperations {
             if (text != null) {
                 val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
                 val name = NodeIo.uniqueName(folder, FileNames.sharedTextFileName(stamp))
-                ctx.detail("正在保存 $total/$total：$name")
+                ctx.detail(trF("正在保存 %1\$s/%2\$s：%3\$s", total, total, name))
                 try {
                     File(target.dir, name).writeText(text, Charsets.UTF_8)
                     saved++
@@ -214,16 +216,16 @@ object TaskOperations {
                 }
             }
         } catch (c: CancellationException) {
-            throw TaskCancelledException("已取消接收（已保存 $saved 项）")
+            throw TaskCancelledException(trF("已取消接收（已保存 %1\$s 项）", saved))
         }
 
         if (saved == 0 && failures.isNotEmpty()) {
-            throw IOException("接收失败：${failures.first()}")
+            throw IOException(trF("接收失败：%1\$s", failures.first()))
         }
         val message = buildString {
-            append("已接收 $saved 项到「${target.label}」")
-            if (failures.isNotEmpty()) append("，失败 ${failures.size} 项")
-            if (!target.isPublic) append("（未授权所有文件访问，已存到应用专属目录）")
+            append(trF("已接收 %1\$s 项到「%2\$s」", saved, tr(target.label)))
+            if (failures.isNotEmpty()) append(trF("，失败 %1\$s 项", failures.size))
+            if (!target.isPublic) append(tr("（未授权所有文件访问，已存到应用专属目录）"))
         }
         return TaskResult(message = message)
     }

@@ -20,6 +20,8 @@ import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /**
  * 轻阅版 PDF 阅读视图（移植自 github.com/sslongxx/qingyue 的 PdfPageView，MIT 协议）。
@@ -419,7 +421,7 @@ class QingYuePdfView @JvmOverloads constructor(
         // 复制一份独立的 fd：过期任务即使与 resetDocument 并发，也不会因为原 fd 被关而报错
         val dup = runCatching { ParcelFileDescriptor.dup(fd.fileDescriptor) }.getOrNull()
         if (dup == null) {
-            if (gen == probeGen && !closed) postError("无法读取文件描述符")
+            if (gen == probeGen && !closed) postError(tr("无法读取文件描述符"))
             return
         }
         runCatching {
@@ -439,7 +441,7 @@ class QingYuePdfView @JvmOverloads constructor(
                 r = rv
                 val n = rv.pageCount
                 if (n <= 0) {
-                    fail("文件没有页面")
+                    fail(tr("文件没有页面"))
                     return@execute
                 }
 
@@ -472,7 +474,7 @@ class QingYuePdfView @JvmOverloads constructor(
                     i++
                 }
                 if (refPage < 0) {
-                    fail("前几页都无法显示，文件可能已损坏")
+                    fail(tr("前几页都无法显示，文件可能已损坏"))
                     return@execute
                 }
 
@@ -504,7 +506,7 @@ class QingYuePdfView @JvmOverloads constructor(
                 // 其余页的真实尺寸在后台分块补齐（用户开始滚动就停，避免重排跳动）
                 probePageSizes(rv, n, asp, broken, missing, gen)
             } catch (se: SecurityException) {
-                fail("有密码保护，暂不支持预览")
+                fail(tr("有密码保护，暂不支持预览"))
             } catch (t: Throwable) {
                 val detail = t.message?.takeIf { it.isNotEmpty() } ?: t.javaClass.simpleName
                 fail(detail)
@@ -662,7 +664,7 @@ class QingYuePdfView @JvmOverloads constructor(
             prepareTextPaint(if (night) 0xFFBDBDBD.toInt() else 0xFF666666.toInt())
             drawCenteredMultiline(
                 canvas,
-                errorMessage ?: "正在加载…",
+                errorMessage ?: tr("正在加载…"),
                 viewW / 2f,
                 viewH / 2f,
             )
@@ -698,9 +700,9 @@ class QingYuePdfView @JvmOverloads constructor(
             canvas.drawRoundRect(dstRect, r, r, borderPaint)
             prepareTextPaint(if (night) 0xFF9E9E9E.toInt() else 0xFF888888.toInt())
             val msg = if (isMissing(index)) {
-                "第 ${index + 1} 页在文件里缺失"
+                trF("第 %1\$s 页在文件里缺失", index + 1)
             } else {
-                "第 ${index + 1} 页渲染失败"
+                trF("第 %1\$s 页渲染失败", index + 1)
             }
             canvas.drawText(msg, left + w / 2f, top + h / 2f, textPaint)
             return
@@ -727,7 +729,7 @@ class QingYuePdfView @JvmOverloads constructor(
             canvas.drawRoundRect(dstRect, r, r, borderPaint)
             prepareTextPaint(if (night) 0xFF9E9E9E.toInt() else 0xFF888888.toInt())
             canvas.drawText(
-                "正在渲染第 ${index + 1} 页…",
+                trF("正在渲染第 %1\$s 页…", index + 1),
                 left + w / 2f,
                 top + h / 2f,
                 textPaint,

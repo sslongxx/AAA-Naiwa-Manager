@@ -49,6 +49,7 @@ import com.lx.manager.ui.theme.ArkeTextButton
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
 
 /** 压缩包内重命名 / 新建文件夹共用的一行输入对话框。 */
 @Composable
@@ -65,7 +66,7 @@ internal fun ArchiveTextDialog(
         onDismissRequest = onDismiss,
         title = title,
         buttons = {
-            ArkeTextButton(text = "取消", onClick = onDismiss)
+            ArkeTextButton(text = tr("取消"), onClick = onDismiss)
             ArkePrimaryButton(
                 text = confirmLabel,
                 enabled = text.isNotBlank(),
@@ -96,7 +97,7 @@ internal fun ArchiveConfirmDialog(
         onDismissRequest = onDismiss,
         title = title,
         buttons = {
-            ArkeTextButton(text = "取消", onClick = onDismiss)
+            ArkeTextButton(text = tr("取消"), onClick = onDismiss)
             ArkePrimaryButton(text = confirmLabel, danger = danger, onClick = onConfirm)
         },
     ) {
@@ -119,12 +120,12 @@ internal fun ArchivePasswordDialog(
     var text by remember { mutableStateOf(initial) }
     ArkeDialog(
         onDismissRequest = onDismiss,
-        title = "输入压缩包密码",
+        title = tr("输入压缩包密码"),
         subtitle = message,
         buttons = {
-            ArkeTextButton(text = "取消", onClick = onDismiss)
+            ArkeTextButton(text = tr("取消"), onClick = onDismiss)
             ArkePrimaryButton(
-                text = "确定",
+                text = tr("确定"),
                 enabled = text.isNotEmpty(),
                 onClick = { onConfirm(text) },
             )
@@ -134,7 +135,7 @@ internal fun ArchivePasswordDialog(
             value = text,
             onValueChange = { text = it },
             singleLine = true,
-            label = { Text("密码") },
+            label = { Text(tr("密码")) },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),
@@ -177,14 +178,14 @@ internal fun ArchiveFolderPickerDialog(
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    text = "解压到…",
+                    text = tr("解压到…"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = c.ink,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "会在所选文件夹里新建一个同名文件夹再解压。",
+                    text = tr("会在所选文件夹里新建一个同名文件夹再解压。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                 )
@@ -197,13 +198,13 @@ internal fun ArchiveFolderPickerDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (archiveDir != null && archiveDir.isDirectory) {
-                        ArkeTextButton(text = "压缩包所在目录", onClick = { current = archiveDir })
+                        ArkeTextButton(text = tr("压缩包所在目录"), onClick = { current = archiveDir })
                     }
                     if (internalRoot.isDirectory) {
-                        ArkeTextButton(text = "内部存储", onClick = { current = internalRoot })
+                        ArkeTextButton(text = tr("内部存储"), onClick = { current = internalRoot })
                     }
                     if (downloads.isDirectory) {
-                        ArkeTextButton(text = "下载", onClick = { current = downloads })
+                        ArkeTextButton(text = tr("下载"), onClick = { current = downloads })
                     }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -217,7 +218,7 @@ internal fun ArchiveFolderPickerDialog(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arke_arrow_up),
-                            contentDescription = "上一级",
+                            contentDescription = tr("上一级"),
                             tint = if (current.parentFile != null) c.ink else c.disabled,
                         )
                     }
@@ -240,11 +241,11 @@ internal fun ArchiveFolderPickerDialog(
                 ) {
                     when {
                         loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("正在读取…", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                            Text(tr("正在读取…"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
 
                         children.isEmpty() -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("这里没有子文件夹", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                            Text(tr("这里没有子文件夹"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
 
                         else -> LazyColumn(contentPadding = PaddingValues(vertical = 4.dp)) {
@@ -281,9 +282,9 @@ internal fun ArchiveFolderPickerDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ArkeTextButton(text = "取消", onClick = onDismiss)
+                    ArkeTextButton(text = tr("取消"), onClick = onDismiss)
                     ArkePrimaryButton(
-                        text = "解压到这里",
+                        text = tr("解压到这里"),
                         onClick = {
                             onPick(current)
                             onDismiss()

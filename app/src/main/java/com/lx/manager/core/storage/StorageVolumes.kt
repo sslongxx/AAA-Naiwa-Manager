@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import com.lx.manager.core.i18n.tr
 
 /** 一个已挂载的可移除存储卷（SD 卡 / U 盘）；`path` 是挂载根目录，也是卷的稳定标识。 */
 data class VolumeInfo(val path: String, val label: String)
@@ -78,7 +79,7 @@ object StorageVolumes {
                 if (v.state != Environment.MEDIA_MOUNTED) return@mapNotNull null
                 val dir = runCatching { v.directory }.getOrNull() ?: return@mapNotNull null
                 if (dir.absolutePath == primaryPath) return@mapNotNull null
-                val label = v.getDescription(context)?.takeIf { it.isNotBlank() } ?: "可移除存储"
+                val label = v.getDescription(context)?.takeIf { it.isNotBlank() } ?: tr("可移除存储")
                 VolumeInfo(dir.absolutePath, label)
             }.distinctBy { it.path }
         }
@@ -87,7 +88,7 @@ object StorageVolumes {
             .map { it.absolutePath.substringBefore("/Android/data") }
             .filter { it.isNotEmpty() && it != primaryPath && File(it).exists() }
             .distinct()
-            .map { VolumeInfo(it, "可移除存储") }
+            .map { VolumeInfo(it, tr("可移除存储")) }
     }
 
     private fun primaryPath(): String =

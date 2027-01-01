@@ -1,6 +1,7 @@
 package com.lx.manager.core.storage
 
 import java.io.File
+import com.lx.manager.core.i18n.tr
 
 /** 本机存储卷根：标签 + 目录。内部存储、可移除卷与应用专属目录统一成一列。 */
 internal data class VolumeRoot(val label: String, val dir: File)
@@ -11,9 +12,9 @@ internal fun localVolumeRoots(
     removable: List<Pair<String, File>>,
     appHome: File,
 ): List<VolumeRoot> = buildList {
-    add(VolumeRoot("内部存储", primary))
+    add(VolumeRoot(tr("内部存储"), primary))
     removable.forEach { (label, dir) -> add(VolumeRoot(label, dir)) }
-    add(VolumeRoot("应用专属目录", appHome))
+    add(VolumeRoot(tr("应用专属目录"), appHome))
 }
 
 /** 把绝对路径换成界面上的位置文字（如「内部存储/DCIM」）；嵌套根取最长匹配（应用专属目录优先于内部存储）。 */

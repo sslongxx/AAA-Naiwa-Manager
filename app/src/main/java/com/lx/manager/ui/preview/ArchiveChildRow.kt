@@ -79,7 +79,7 @@ internal fun ArchiveChildRow(
                 IconButton(onClick = onMenuOpen, modifier = Modifier.size(36.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arke_more),
-                        contentDescription = "更多操作",
+                        contentDescription = tr("更多操作"),
                         tint = c.muted,
                         modifier = Modifier.size(20.dp),
                     )

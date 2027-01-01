@@ -109,6 +109,8 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 private val ZOOM_STEPS = floatArrayOf(
     0.16f, 0.25f, 0.4f, 0.6f, 0.8f, 1f, 1.3f, 1.6f, 2f, 2.5f, 3.2f, 4f,
@@ -163,15 +165,15 @@ private fun copyToCache(context: Context, node: StorageNode, force: Boolean = fa
                 copied += n
             }
         }
-    } ?: error("无法读取文件")
+    } ?: error(tr("无法读取文件"))
     if (copied <= 0L) {
         runCatching { tmp.delete() }
-        error("文件内容为空")
+        error(tr("文件内容为空"))
     }
     if (target.exists()) runCatching { target.delete() }
     if (!tmp.renameTo(target)) {
         tmp.delete()
-        error("无法写入缓存文件")
+        error(tr("无法写入缓存文件"))
     }
     return target
 }
@@ -191,7 +193,7 @@ private fun preparePdf(context: Context, node: StorageNode): PreparedPdf = runCa
                 lastError = result.exceptionOrNull()
                 if (attempt < 2) runCatching { Thread.sleep(300L * (attempt + 1)) }
             }
-            PreparedPdf.Local(copied ?: throw (lastError ?: IllegalStateException("无法读取文件")))
+            PreparedPdf.Local(copied ?: throw (lastError ?: IllegalStateException(tr("无法读取文件"))))
         }
 
         // 远程文档：取到本机缓存（按修改时间 / 大小复用）后本地打开
@@ -374,7 +376,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         override fun onError(message: String) {
                             val view = pdfView
                             val retryable = entry.node is SafNode && !fallbackTried &&
-                                !message.contains("密码") && !message.contains("没有页面")
+                                !message.contains(tr("密码")) && !message.contains(tr("没有页面"))
                             if (retryable && view != null) {
                                 // SAF 缓存副本可能不完整或已过期：强制重新复制一次再试
                                 fallbackTried = true
@@ -464,11 +466,11 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         modifier = Modifier.size(40.dp),
                     )
                     Text(
-                        text = "无法打开 PDF：${errorMessage.orEmpty()}",
+                        text = trF("无法打开 PDF：%1\$s", errorMessage.orEmpty()),
                         color = fgColor,
                         textAlign = TextAlign.Center,
                     )
-                    ArkeTextButton(text = "返回", onClick = onClose)
+                    ArkeTextButton(text = tr("返回"), onClick = onClose)
                 }
             }
         }
@@ -488,7 +490,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         modifier = Modifier.size(28.dp),
                     )
                     Text(
-                        text = "正在准备文档…",
+                        text = tr("正在准备文档…"),
                         color = fgMuted,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -515,7 +517,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                     IconButton(onClick = onClose) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arke_arrow_left),
-                            contentDescription = "返回",
+                            contentDescription = tr("返回"),
                             tint = fgColor,
                         )
                     }
@@ -530,7 +532,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                     IconButton(onClick = { openOverview() }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arke_view_grid),
-                            contentDescription = "页面总览",
+                            contentDescription = tr("页面总览"),
                             tint = fgMuted,
                         )
                     }
@@ -540,12 +542,12 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                             QingYuePdfPrefs.NIGHT_DIM -> Icons.Filled.Contrast
                             else -> Icons.Filled.LightMode
                         }
-                        Icon(icon, contentDescription = "夜间模式", tint = fgMuted)
+                        Icon(icon, contentDescription = tr("夜间模式"), tint = fgMuted)
                     }
                     IconButton(onClick = { showMore = true }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arke_more),
-                            contentDescription = "更多",
+                            contentDescription = tr("更多"),
                             tint = fgMuted,
                         )
                     }
@@ -574,7 +576,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                 ) {
                     ZoomStepButton(
                         icon = Icons.Filled.Remove,
-                        contentDescription = "缩小",
+                        contentDescription = tr("缩小"),
                         enabled = zoomStep > 0,
                         tint = fgColor,
                         onClick = { applyZoomIndex(zoomStep - 1) },
@@ -589,7 +591,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                     )
                     ZoomStepButton(
                         icon = Icons.Filled.Add,
-                        contentDescription = "放大",
+                        contentDescription = tr("放大"),
                         enabled = zoomStep < ZOOM_STEPS.size - 1,
                         tint = fgColor,
                         onClick = { applyZoomIndex(zoomStep + 1) },
@@ -659,7 +661,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                     ) {
                         MoreRow(
                             icon = Icons.Filled.GridView,
-                            label = "页面总览",
+                            label = tr("页面总览"),
                             tint = fgColor,
                         ) {
                             showMore = false
@@ -667,7 +669,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         }
                         MoreRow(
                             icon = Icons.Filled.SwapVert,
-                            label = "跳页",
+                            label = tr("跳页"),
                             tint = fgColor,
                         ) {
                             showMore = false
@@ -676,7 +678,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         val marked = ready && PdfBookmarks.has(marks, currentPage)
                         MoreRow(
                             icon = if (marked) Icons.Filled.Bookmark else Icons.Filled.BookmarkAdd,
-                            label = if (marked) "移除书签" else "添加书签",
+                            label = if (marked) tr("移除书签") else tr("添加书签"),
                             tint = fgColor,
                         ) {
                             showMore = false
@@ -692,7 +694,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         }
                         MoreRow(
                             icon = Icons.Filled.Bookmarks,
-                            label = "书签列表",
+                            label = tr("书签列表"),
                             tint = fgColor,
                         ) {
                             showMore = false
@@ -700,7 +702,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         }
                         MoreRow(
                             icon = Icons.Filled.FitScreen,
-                            label = "适应宽度",
+                            label = tr("适应宽度"),
                             tint = fgColor,
                             checked = kotlin.math.abs(zoomPercent / 100f - 1f) < 0.01f,
                         ) {
@@ -714,7 +716,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         }
                         MoreRow(
                             icon = Icons.Filled.LightMode,
-                            label = if (keepScreenOn) "关闭常亮" else "阅读时常亮",
+                            label = if (keepScreenOn) tr("关闭常亮") else tr("阅读时常亮"),
                             tint = fgColor,
                         ) {
                             keepScreenOn = !keepScreenOn
@@ -723,7 +725,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         }
                         MoreRow(
                             icon = if (zoomLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                            label = if (zoomLocked) "取消锁定" else "锁定倍率",
+                            label = if (zoomLocked) tr("取消锁定") else tr("锁定倍率"),
                             tint = fgColor,
                         ) {
                             zoomLocked = !zoomLocked
@@ -733,7 +735,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         ArkeHairline(modifier = Modifier.padding(vertical = 4.dp))
                         MoreRow(
                             icon = Icons.Filled.Close,
-                            label = "关闭文档",
+                            label = tr("关闭文档"),
                             tint = palette.danger,
                         ) {
                             showMore = false
@@ -785,7 +787,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
             val submit = {
                 val p = input.toIntOrNull()
                 if (p == null || p < 1 || p > pageCount) {
-                    error = "请输入 1 到 $pageCount 之间的页码"
+                    error = trF("请输入 1 到 %1\$s 之间的页码", pageCount)
                 } else {
                     pdfView?.jumpToPage(p - 1)
                     jumpOpen = false
@@ -793,10 +795,10 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
             }
             ArkeDialog(
                 onDismissRequest = { jumpOpen = false },
-                title = "跳页",
+                title = tr("跳页"),
                 buttons = {
-                    ArkeTextButton(text = "取消", onClick = { jumpOpen = false })
-                    ArkePrimaryButton(text = "跳转", onClick = { submit() })
+                    ArkeTextButton(text = tr("取消"), onClick = { jumpOpen = false })
+                    ArkePrimaryButton(text = tr("跳转"), onClick = { submit() })
                 },
             ) {
                 OutlinedTextField(
@@ -806,7 +808,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                         error = null
                     },
                     singleLine = true,
-                    label = { Text("页码（1 – $pageCount）") },
+                    label = { Text(trF("页码（1 – %1\$s）", pageCount)) },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Done,
@@ -828,16 +830,16 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
 
         // ───── 添加书签：命名 ─────
         bookmarkNamePage?.let { page ->
-            var name by remember(page) { mutableStateOf("第 ${page + 1} 页") }
+            var name by remember(page) { mutableStateOf(trF("第 %1\$s 页", page + 1)) }
             ArkeDialog(
                 onDismissRequest = { bookmarkNamePage = null },
-                title = "添加书签",
+                title = tr("添加书签"),
                 buttons = {
-                    ArkeTextButton(text = "取消", onClick = { bookmarkNamePage = null })
+                    ArkeTextButton(text = tr("取消"), onClick = { bookmarkNamePage = null })
                     ArkePrimaryButton(
-                        text = "确定",
+                        text = tr("确定"),
                         onClick = {
-                            val finalName = name.trim().ifEmpty { "第 ${page + 1} 页" }
+                            val finalName = name.trim().ifEmpty { trF("第 %1\$s 页", page + 1) }
                             val updated = marks.toMutableList()
                             PdfBookmarks.add(updated, page, finalName)
                             marks = updated
@@ -851,7 +853,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text("书签名称") },
+                    label = { Text(tr("书签名称")) },
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -862,14 +864,14 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
         if (bookmarkListOpen) {
             ArkeDialog(
                 onDismissRequest = { bookmarkListOpen = false },
-                title = "书签列表",
+                title = tr("书签列表"),
                 buttons = {
-                    ArkeTextButton(text = "关闭", onClick = { bookmarkListOpen = false })
+                    ArkeTextButton(text = tr("关闭"), onClick = { bookmarkListOpen = false })
                 },
             ) {
                 if (marks.isEmpty()) {
                     Text(
-                        text = "还没有书签。在「更多」里可以为当前页添加书签。",
+                        text = tr("还没有书签。在「更多」里可以为当前页添加书签。"),
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.muted,
                     )
@@ -896,7 +898,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                                 modifier = Modifier.width(42.dp),
                             )
                             Text(
-                                text = mark.name.ifEmpty { "第 ${mark.page + 1} 页" },
+                                text = mark.name.ifEmpty { trF("第 %1\$s 页", mark.page + 1) },
                                 color = palette.ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -905,7 +907,7 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
                             IconButton(onClick = { bookmarkDeleteMark = mark }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_arke_trash),
-                                    contentDescription = "删除书签",
+                                    contentDescription = tr("删除书签"),
                                     tint = palette.muted,
                                 )
                             }
@@ -918,15 +920,15 @@ fun QingYuePdfReader(entry: Entry, onClose: () -> Unit) {
 
         // ───── 删除书签确认 ─────
         bookmarkDeleteMark?.let { mark ->
-            val markName = mark.name.ifEmpty { "第 ${mark.page + 1} 页" }
+            val markName = mark.name.ifEmpty { trF("第 %1\$s 页", mark.page + 1) }
             ArkeDialog(
                 onDismissRequest = { bookmarkDeleteMark = null },
-                title = "删除书签",
-                subtitle = "确定删除「$markName」吗？",
+                title = tr("删除书签"),
+                subtitle = trF("确定删除「%1\$s」吗？", markName),
                 buttons = {
-                    ArkeTextButton(text = "取消", onClick = { bookmarkDeleteMark = null })
+                    ArkeTextButton(text = tr("取消"), onClick = { bookmarkDeleteMark = null })
                     ArkePrimaryButton(
-                        text = "删除",
+                        text = tr("删除"),
                         danger = true,
                         onClick = {
                             val updated = marks.toMutableList()
@@ -972,7 +974,7 @@ private fun MoreRow(
         )
         if (checked) {
             Text(
-                text = "当前",
+                text = tr("当前"),
                 color = Arke.colors.signal,
                 style = MaterialTheme.typography.labelSmall,
             )

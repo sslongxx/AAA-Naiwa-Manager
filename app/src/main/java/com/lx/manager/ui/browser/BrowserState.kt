@@ -11,6 +11,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 待粘贴的剪贴板：一批被复制或标记移动的项；[id] 用来让异步完成的任务只清理自己那一批。 */
 data class Clipboard(
@@ -31,7 +33,7 @@ data class SearchResultItem(
 
 /** 一个浏览栏的状态：每个标签页有 1 或 2 个栏，各栏独立路径、视图、选中与搜索。 */
 data class PaneUiState(
-    val placeName: String = "存储位置",
+    val placeName: String = tr("存储位置"),
     val placePath: String = "",
     val isVolumesPlace: Boolean = true,
     val entries: List<Entry> = emptyList(),
@@ -139,10 +141,10 @@ internal data class TabData(val id: Int, val paneIds: MutableList<Int>)
 
 /** 索引状态的简短描述，首页卡片与全盘搜索页共用。 */
 internal fun indexStatusLine(state: BrowserUiState): String = when {
-    state.indexScanning && state.indexReady -> "已索引 ${state.indexCount} 项 · 正在更新…"
-    state.indexScanning -> "正在建立索引 · 已扫描 ${state.indexScanned} 项"
+    state.indexScanning && state.indexReady -> trF("已索引 %1\$s 项 · 正在更新…", state.indexCount)
+    state.indexScanning -> trF("正在建立索引 · 已扫描 %1\$s 项", state.indexScanned)
     state.indexReady && state.indexPartial ->
-        "已索引 ${state.indexCount} 项 · 部分文件夹未实时监听，新文件可点「重建索引」"
-    state.indexReady -> "已索引 ${state.indexCount} 项"
-    else -> "索引准备中…"
+        trF("已索引 %1\$s 项 · 部分文件夹未实时监听，新文件可点「重建索引」", state.indexCount)
+    state.indexReady -> trF("已索引 %1\$s 项", state.indexCount)
+    else -> tr("索引准备中…")
 }

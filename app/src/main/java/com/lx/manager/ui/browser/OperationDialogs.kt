@@ -51,6 +51,8 @@ import com.lx.manager.ui.theme.ArkeTextButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 打开批量重命名时拍下的快照：选中的项，以及同级未选中的名字（用来判断冲突）。 */
 internal data class BatchTargets(val entries: List<Entry>, val reservedNames: Set<String>)
@@ -71,15 +73,15 @@ internal fun ConflictDialog(prompt: TaskConflict, onAnswer: (ConflictDecision?, 
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("目标位置已有同名项目", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                Text(tr("目标位置已有同名项目"), style = MaterialTheme.typography.titleMedium, color = c.ink)
                 Text(
-                    text = "「${prompt.entryName}」已存在（第 ${prompt.index}/${prompt.total} 项）。要如何处理？",
+                    text = trF("「%1\$s」已存在（第 %2\$s/%3\$s 项）。要如何处理？", prompt.entryName, prompt.index, prompt.total),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                 )
                 if (prompt.existingIsDirectory) {
                     Text(
-                        text = "已有的同名项目是文件夹，选「覆盖」会连同里面的内容一起删除。",
+                        text = tr("已有的同名项目是文件夹，选「覆盖」会连同里面的内容一起删除。"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.danger,
                     )
@@ -89,27 +91,27 @@ internal fun ConflictDialog(prompt: TaskConflict, onAnswer: (ConflictDecision?, 
                     modifier = Modifier.clickable { applyAll = !applyAll },
                 ) {
                     Checkbox(checked = applyAll, onCheckedChange = { applyAll = it })
-                    Text("后续冲突都这样处理", style = MaterialTheme.typography.bodyMedium, color = c.ink)
+                    Text(tr("后续冲突都这样处理"), style = MaterialTheme.typography.bodyMedium, color = c.ink)
                 }
                 Spacer(Modifier.height(2.dp))
                 ArkePrimaryButton(
-                    text = "保留两者（自动加序号）",
+                    text = tr("保留两者（自动加序号）"),
                     onClick = { onAnswer(ConflictDecision.KEEP_BOTH, applyAll) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 ArkeSecondaryButton(
-                    text = "覆盖已有项目",
+                    text = tr("覆盖已有项目"),
                     onClick = { onAnswer(ConflictDecision.OVERWRITE, applyAll) },
                     modifier = Modifier.fillMaxWidth(),
                     danger = true,
                 )
                 ArkeSecondaryButton(
-                    text = "跳过这一项",
+                    text = tr("跳过这一项"),
                     onClick = { onAnswer(ConflictDecision.SKIP, applyAll) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 ArkeTextButton(
-                    text = "取消剩余操作",
+                    text = tr("取消剩余操作"),
                     onClick = { onAnswer(null, false) },
                     modifier = Modifier.fillMaxWidth(),
                     danger = true,
@@ -148,11 +150,11 @@ internal fun BatchRenameDialog(
     val plan = remember(entries, rule, reservedNames) { planBatchRename(entries, rule, reservedNames) }
     ArkeDialog(
         onDismissRequest = onDismiss,
-        title = "批量重命名（${entries.size} 项）",
+        title = trF("批量重命名（%1\$s 项）", entries.size),
         buttons = {
-            ArkeTextButton(text = "取消", onClick = onDismiss)
+            ArkeTextButton(text = tr("取消"), onClick = onDismiss)
             ArkePrimaryButton(
-                text = "重命名 ${plan.changedCount} 项",
+                text = trF("重命名 %1\$s 项", plan.changedCount),
                 enabled = plan.error == null && plan.changedCount > 0,
                 onClick = { onConfirm(plan) },
             )
@@ -162,7 +164,7 @@ internal fun BatchRenameDialog(
             FilterChip(
                 selected = numberedMode,
                 onClick = { numberedMode = true },
-                label = { Text("加序号") },
+                label = { Text(tr("加序号")) },
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = Color.Transparent,
                     selectedContainerColor = c.signalWash,
@@ -171,7 +173,7 @@ internal fun BatchRenameDialog(
             FilterChip(
                 selected = !numberedMode,
                 onClick = { numberedMode = false },
-                label = { Text("查找替换") },
+                label = { Text(tr("查找替换")) },
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = Color.Transparent,
                     selectedContainerColor = c.signalWash,
@@ -183,7 +185,7 @@ internal fun BatchRenameDialog(
                 value = prefix,
                 onValueChange = { prefix = it },
                 singleLine = true,
-                label = { Text("前缀") },
+                label = { Text(tr("前缀")) },
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -191,7 +193,7 @@ internal fun BatchRenameDialog(
                     value = startText,
                     onValueChange = { startText = it.filter { ch -> ch.isDigit() }.take(6) },
                     singleLine = true,
-                    label = { Text("起始序号") },
+                    label = { Text(tr("起始序号")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                 )
@@ -199,7 +201,7 @@ internal fun BatchRenameDialog(
                     value = digitsText,
                     onValueChange = { digitsText = it.filter { ch -> ch.isDigit() }.take(1) },
                     singleLine = true,
-                    label = { Text("位数") },
+                    label = { Text(tr("位数")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                 )
@@ -209,26 +211,26 @@ internal fun BatchRenameDialog(
                 modifier = Modifier.clickable { keepExtension = !keepExtension },
             ) {
                 Checkbox(checked = keepExtension, onCheckedChange = { keepExtension = it })
-                Text("保留原扩展名", style = MaterialTheme.typography.bodyMedium, color = c.ink)
+                Text(tr("保留原扩展名"), style = MaterialTheme.typography.bodyMedium, color = c.ink)
             }
         } else {
             OutlinedTextField(
                 value = findText,
                 onValueChange = { findText = it },
                 singleLine = true,
-                label = { Text("查找") },
+                label = { Text(tr("查找")) },
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = replaceText,
                 onValueChange = { replaceText = it },
                 singleLine = true,
-                label = { Text("替换为（可留空）") },
+                label = { Text(tr("替换为（可留空）")) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         Text(
-            text = "预览",
+            text = tr("预览"),
             style = MaterialTheme.typography.labelMedium,
             color = c.muted,
         )
@@ -237,7 +239,7 @@ internal fun BatchRenameDialog(
                 text = if (preview.changed) {
                     "${preview.entry.name} → ${preview.newName}"
                 } else {
-                    "${preview.entry.name}（不变）"
+                    trF("%1\$s（不变）", preview.entry.name)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = c.ink,
@@ -247,7 +249,7 @@ internal fun BatchRenameDialog(
         }
         if (plan.previews.size > 4) {
             Text(
-                text = "… 还有 ${plan.previews.size - 4} 项",
+                text = trF("… 还有 %1\$s 项", plan.previews.size - 4),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
@@ -256,7 +258,7 @@ internal fun BatchRenameDialog(
             Text(plan.error, style = MaterialTheme.typography.bodySmall, color = c.danger)
         } else if (!numberedMode && findText.isEmpty()) {
             Text(
-                text = "输入要查找的文字",
+                text = tr("输入要查找的文字"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
@@ -288,7 +290,7 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
             } catch (c: kotlinx.coroutines.CancellationException) {
                 throw c
             } catch (t: Throwable) {
-                state = PropertiesState.Failed(t.message ?: "无法统计")
+                state = PropertiesState.Failed(t.message ?: tr("无法统计"))
             }
         } else {
             try {
@@ -297,22 +299,22 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
             } catch (c: kotlinx.coroutines.CancellationException) {
                 throw c
             } catch (t: Throwable) {
-                state = PropertiesState.Failed(t.message ?: "无法计算")
+                state = PropertiesState.Failed(t.message ?: tr("无法计算"))
             }
         }
     }
     ArkeDialog(
         onDismissRequest = onDismiss,
-        title = "属性",
+        title = tr("属性"),
         buttons = {
-            ArkePrimaryButton(text = "关闭", onClick = onDismiss)
+            ArkePrimaryButton(text = tr("关闭"), onClick = onDismiss)
         },
     ) {
-        PropertyText("名称", entry.name)
-        PropertyText("位置", viewModel.describeLocation(entry))
-        PropertyText("类型", propertyTypeLabel(entry))
+        PropertyText(tr("名称"), entry.name)
+        PropertyText(tr("位置"), viewModel.describeLocation(entry))
+        PropertyText(tr("类型"), propertyTypeLabel(entry))
         if (entry.isDirectory) {
-            entry.modifiedAt?.let { PropertyText("修改时间", formatFullTime(it)) }
+            entry.modifiedAt?.let { PropertyText(tr("修改时间"), formatFullTime(it)) }
             when (val s = state) {
                 is PropertiesState.Computing -> {
                     LinearProgressIndicator(
@@ -321,19 +323,19 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
-                        text = "正在统计内容… 已扫描 $progressCount 项",
+                        text = trF("正在统计内容… 已扫描 %1\$s 项", progressCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
                 }
 
                 is PropertiesState.Folder -> {
-                    PropertyText("包含", "${s.count} 项")
-                    PropertyText("合计大小", Formatter.formatShortFileSize(context, s.bytes))
+                    PropertyText(tr("包含"), trF("%1\$s 项", s.count))
+                    PropertyText(tr("合计大小"), Formatter.formatShortFileSize(context, s.bytes))
                 }
 
                 is PropertiesState.Failed -> Text(
-                    text = "统计失败：${s.message}",
+                    text = trF("统计失败：%1\$s", s.message),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.danger,
                 )
@@ -341,8 +343,8 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
                 is PropertiesState.Sha -> Unit
             }
         } else {
-            entry.sizeBytes?.let { PropertyText("大小", Formatter.formatShortFileSize(context, it)) }
-            entry.modifiedAt?.let { PropertyText("修改时间", formatFullTime(it)) }
+            entry.sizeBytes?.let { PropertyText(tr("大小"), Formatter.formatShortFileSize(context, it)) }
+            entry.modifiedAt?.let { PropertyText(tr("修改时间"), formatFullTime(it)) }
             when (val s = state) {
                 is PropertiesState.Computing -> {
                     PropertyTextLabel("SHA-256")
@@ -355,7 +357,7 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            text = "正在计算 ${(progressBytes * 100 / total).coerceIn(0, 100)}%",
+                            text = trF("正在计算 %1\$s%%", (progressBytes * 100 / total).coerceIn(0, 100)),
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                         )
@@ -366,7 +368,7 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            text = "正在计算…",
+                            text = tr("正在计算…"),
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                         )
@@ -385,7 +387,7 @@ internal fun PropertiesDialog(entry: Entry, viewModel: BrowserViewModel, onDismi
                 }
 
                 is PropertiesState.Failed -> Text(
-                    text = "SHA-256 计算失败：${s.message}",
+                    text = trF("SHA-256 计算失败：%1\$s", s.message),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.danger,
                 )
@@ -416,9 +418,9 @@ private fun PropertyText(label: String, value: String) {
 }
 
 private fun propertyTypeLabel(entry: Entry): String {
-    if (entry.isDirectory) return "文件夹"
+    if (entry.isDirectory) return tr("文件夹")
     val ext = extensionOf(entry.name)
-    return if (ext.isEmpty()) "文件" else "${ext.uppercase()} 文件"
+    return if (ext.isEmpty()) tr("文件") else trF("%1\$s 文件", ext.uppercase())
 }
 
 private fun formatFullTime(millis: Long): String =

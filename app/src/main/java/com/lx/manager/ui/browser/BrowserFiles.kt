@@ -25,6 +25,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 // ───────────── 文件操作 ─────────────
 
@@ -35,10 +37,10 @@ internal fun BrowserViewModel.createFolder(rawName: String) {
         _state.update { it.copy(message = msg, canUndo = false) }
         return
     }
-    launchBusy("正在新建文件夹") {
+    launchBusy(tr("正在新建文件夹")) {
         val created = repo.createFolder(folder, rawName)
         lastUndo = UndoOp.CreateFolder(created)
-        "已创建文件夹「${created.name}」"
+        trF("已创建文件夹「%1\$s」", created.name)
     }
 }
 
@@ -47,14 +49,14 @@ internal fun BrowserViewModel.rename(entry: Entry, rawName: String) {
         _state.update { it.copy(message = msg, canUndo = false) }
         return
     }
-    launchBusy("正在重命名") {
+    launchBusy(tr("正在重命名")) {
         val after = repo.rename(entry, rawName)
         pane(activePaneId()).state.update { it.copy(selectedKeys = emptySet(), selectionAnchorKey = null) }
         if (after.name == entry.name) {
-            "名称没有变化"
+            tr("名称没有变化")
         } else {
             lastUndo = UndoOp.Rename(after, entry.name)
-            "已重命名为「${after.name}」"
+            trF("已重命名为「%1\$s」", after.name)
         }
     }
 }
@@ -66,16 +68,16 @@ internal fun BrowserViewModel.batchRename(plan: RenamePlan) {
         return
     }
     if (plan.changedCount == 0) {
-        _state.update { it.copy(message = "名称没有变化", canUndo = false) }
+        _state.update { it.copy(message = tr("名称没有变化"), canUndo = false) }
         return
     }
-    launchBusy("正在批量重命名") {
+    launchBusy(tr("正在批量重命名")) {
         val outcome = repo.batchRename(plan.previews)
         pane(activePaneId()).state.update { it.copy(selectedKeys = emptySet(), selectionAnchorKey = null) }
         buildString {
-            append("已重命名 ${outcome.renamed} 项")
+            append(trF("已重命名 %1\$s 项", outcome.renamed))
             if (outcome.failed.isNotEmpty()) {
-                append("，${outcome.failed.size} 项失败：${outcome.failed.first()}")
+                append(trF("，%1\$s 项失败：%2\$s", outcome.failed.size, outcome.failed.first()))
             }
         }
     }
@@ -97,7 +99,7 @@ internal fun BrowserViewModel.deleteEntries(entries: List<Entry>, clearPaneId: I
         submitTask(
             TaskSpec(
                 kind = TaskKind.DELETE,
-                title = "永久删除（${remoteEntries.size} 项）",
+                title = trF("永久删除（%1\$s 项）", remoteEntries.size),
             ) { ctx ->
                 var deleted = 0
                 val failures = mutableListOf<String>()
@@ -114,10 +116,10 @@ internal fun BrowserViewModel.deleteEntries(entries: List<Entry>, clearPaneId: I
                     }
                 }
                 val message = when {
-                    deleted == 0 -> "删除失败：${failures.firstOrNull() ?: "未知原因"}"
+                    deleted == 0 -> trF("删除失败：%1\$s", failures.firstOrNull()  ?: "未知原因")
                     failures.isNotEmpty() ->
-                        "已永久删除 $deleted 项，${failures.size} 项失败：${failures.first()}"
-                    else -> "已永久删除 $deleted 项"
+                        trF("已永久删除 %1\$s 项，%2\$s 项失败：%3\$s", deleted, failures.size, failures.first())
+                    else -> trF("已永久删除 %1\$s 项", deleted)
                 }
                 TaskResult(message = message, clearSelectionPaneId = clearPaneId)
             },
@@ -128,7 +130,7 @@ internal fun BrowserViewModel.deleteEntries(entries: List<Entry>, clearPaneId: I
     submitTask(
         TaskSpec(
             kind = TaskKind.TRASH,
-            title = "移到回收站（${trashEntries.size} 项）",
+            title = trF("移到回收站（%1\$s 项）", trashEntries.size),
         ) { ctx ->
             val outcome = repo.moveToTrash(
                 entries = trashEntries,
@@ -136,10 +138,10 @@ internal fun BrowserViewModel.deleteEntries(entries: List<Entry>, clearPaneId: I
                 onBytes = { done, total -> ctx.bytes(done, total) },
             )
             val message = when {
-                outcome.moved == 0 -> "删除失败：${outcome.failed.firstOrNull() ?: "未知原因"}"
+                outcome.moved == 0 -> trF("删除失败：%1\$s", outcome.failed.firstOrNull()  ?: "未知原因")
                 outcome.failed.isNotEmpty() ->
-                    "已把 ${outcome.moved} 项移入回收站，${outcome.failed.size} 项失败：${outcome.failed.first()}"
-                else -> "已把 ${outcome.moved} 项移入回收站，点「撤销」可立即还原"
+                    trF("已把 %1\$s 项移入回收站，%2\$s 项失败：%3\$s", outcome.moved, outcome.failed.size, outcome.failed.first())
+                else -> trF("已把 %1\$s 项移入回收站，点「撤销」可立即还原", outcome.moved)
             }
             TaskResult(
                 message = message,
@@ -171,21 +173,21 @@ internal fun BrowserViewModel.compressEntries(
     submitTask(
         TaskSpec(
             kind = TaskKind.COMPRESS,
-            title = "压缩为 ${request.format.label}（${entries.size} 项）",
+            title = trF("压缩为 %1\$s（%2\$s 项）", tr(request.format.label), entries.size),
         ) { ctx ->
             val outcome = ArchiveCreator.create(entries, destFolder.node, request) { done, total ->
                 ctx.bytes(done, total)
             }
             val message = buildString {
                 if (outcome.partCount > 1) {
-                    append("已创建分卷「${outcome.firstName}」等 ${outcome.partCount} 个文件")
+                    append(trF("已创建分卷「%1\$s」等 %2\$s 个文件", outcome.firstName, outcome.partCount))
                 } else {
-                    append("已创建压缩包「${outcome.firstName}」")
+                    append(trF("已创建压缩包「%1\$s」", outcome.firstName))
                 }
-                append("：${outcome.fileCount} 个文件")
-                if (outcome.dirCount > 0) append("、${outcome.dirCount} 个文件夹")
+                append(trF("：%1\$s 个文件", outcome.fileCount))
+                if (outcome.dirCount > 0) append(trF("、%1\$s 个文件夹", outcome.dirCount))
                 if (outcome.sourceBytes > 0) {
-                    append("，原始 ${Formatter.formatShortFileSize(getApplication(), outcome.sourceBytes)}")
+                    append(trF("，原始 %1\$s", Formatter.formatShortFileSize(getApplication(), outcome.sourceBytes)))
                 }
             }
             TaskResult(
@@ -212,21 +214,21 @@ internal fun BrowserViewModel.extractSelected(
     val folder = currentFolder(paneId)?.node as? LocalNode
         ?: (targets.first().node as? LocalNode)?.file?.parentFile?.let { LocalNode(it) }
         ?: run {
-            _state.update { it.copy(message = "没有可用的本机目标目录，无法解压", canUndo = false) }
+            _state.update { it.copy(message = tr("没有可用的本机目标目录，无法解压"), canUndo = false) }
             return
         }
     val destParent: StorageNode = if (options.useOtherPane) {
         val otherId = otherPaneOf(paneId)
         val other = otherId?.let { currentFolder(it)?.node as? LocalNode }
         if (other == null) {
-            _state.update { it.copy(message = "另一栏当前不在本机文件夹上，无法解压过去", canUndo = false) }
+            _state.update { it.copy(message = tr("另一栏当前不在本机文件夹上，无法解压过去"), canUndo = false) }
             return
         }
         other
     } else {
         folder
     }
-    val title = if (targets.size == 1) "解压「${targets.first().name}」" else "解压 ${targets.size} 个压缩包"
+    val title = if (targets.size == 1) trF("解压「%1\$s」", targets.first().name) else trF("解压 %1\$s 个压缩包", targets.size)
     submitTask(
         TaskSpec(
             kind = TaskKind.EXTRACT,
@@ -246,7 +248,7 @@ internal fun BrowserViewModel.extractSelected(
                         ctx = ctx,
                     )
                     okNames += entry.name
-                    extractedFiles += message.substringAfter("已解压 ").substringBefore(" 个文件").toIntOrNull() ?: 0
+                    extractedFiles += Regex("\\d+").find(message.take(40))?.value?.toIntOrNull() ?: 0
                 } catch (e: TaskCancelledException) {
                     throw e
                 } catch (e: CancellationException) {
@@ -256,24 +258,24 @@ internal fun BrowserViewModel.extractSelected(
                 }
             }
             if (okNames.isEmpty()) {
-                throw IOException(failed.firstOrNull() ?: "解压失败")
+                throw IOException(failed.firstOrNull() ?: tr("解压失败"))
             }
             if (options.moveToTrashAfter && failed.isEmpty()) {
                 val outcome = repo.moveToTrash(targets, onProgress = { progress ->
                     ctx.detail(progress)
                 })
-                if (outcome.moved > 0) ctx.detail("源压缩包已移入回收站")
+                if (outcome.moved > 0) ctx.detail(tr("源压缩包已移入回收站"))
             }
             val message = buildString {
-                append("已解压 ")
+                append(tr("已解压 "))
                 append(extractedFiles)
-                append(" 个文件")
-                if (okNames.size == 1) append("（${okNames.first()}）") else append("（${okNames.size} 个压缩包）")
-                if (options.moveToTrashAfter && failed.isEmpty()) append("，源文件已移入回收站")
+                append(tr(" 个文件"))
+                if (okNames.size == 1) append("（${okNames.first()}）") else append(trF("（%1\$s 个压缩包）", okNames.size))
+                if (options.moveToTrashAfter && failed.isEmpty()) append(tr("，源文件已移入回收站"))
                 if (failed.isNotEmpty()) {
-                    append("；${failed.size} 个失败：")
+                    append(trF("；%1\$s 个失败：", failed.size))
                     append(failed.take(3).joinToString("；"))
-                    if (failed.size > 3) append(" 等")
+                    if (failed.size > 3) append(tr(" 等"))
                 }
             }
             TaskResult(
@@ -295,12 +297,12 @@ internal fun BrowserViewModel.transferSelectedToOther(move: Boolean) {
     val entries = selectedEntries()
     if (entries.isEmpty()) return
     if (otherId == null) {
-        _state.update { it.copy(message = "请先打开双栏模式", canUndo = false) }
+        _state.update { it.copy(message = tr("请先打开双栏模式"), canUndo = false) }
         return
     }
     val folder = currentFolder(otherId)
     if (folder == null) {
-        _state.update { it.copy(message = "另一栏还没进入文件夹，先点开一个位置", canUndo = false) }
+        _state.update { it.copy(message = tr("另一栏还没进入文件夹，先点开一个位置"), canUndo = false) }
         return
     }
     pasteInto(otherId, Clipboard(entries, move))
@@ -320,9 +322,9 @@ internal fun BrowserViewModel.markClipboardEntries(entries: List<Entry>, move: B
             clipboard = Clipboard(entries, move),
             canUndo = false,
             message = if (move) {
-                "已标记 ${entries.size} 项，进入目标文件夹后点「粘贴到此」"
+                trF("已标记 %1\$s 项，进入目标文件夹后点「粘贴到此」", entries.size)
             } else {
-                "已复制 ${entries.size} 项，进入目标文件夹后点「粘贴到此」"
+                trF("已复制 %1\$s 项，进入目标文件夹后点「粘贴到此」", entries.size)
             },
         )
     }
@@ -344,7 +346,7 @@ internal fun BrowserViewModel.pasteInto(paneId: Int, clip: Clipboard) {
         lastUndo = null
         _state.update {
             it.copy(
-                message = "请先在这个栏进入目标文件夹再粘贴",
+                message = tr("请先在这个栏进入目标文件夹再粘贴"),
                 clipboard = if (clip === _state.value.clipboard) null else it.clipboard,
                 canUndo = false,
             )
@@ -352,11 +354,11 @@ internal fun BrowserViewModel.pasteInto(paneId: Int, clip: Clipboard) {
         return
     }
     val destLabel = pane(paneId).state.value.placeName
-    val verb = if (clip.move) "移动" else "复制"
+    val verb = if (clip.move) tr("移动") else tr("复制")
     submitTask(
         TaskSpec(
             kind = if (clip.move) TaskKind.MOVE else TaskKind.COPY,
-            title = "$verb ${clip.entries.size} 项到「$destLabel」",
+            title = trF("%1\$s %2\$s 项到「%3\$s」", verb, clip.entries.size, destLabel),
         ) { ctx ->
             val outcome = repo.paste(
                 entries = clip.entries,
@@ -369,11 +371,11 @@ internal fun BrowserViewModel.pasteInto(paneId: Int, clip: Clipboard) {
                 },
             )
             val message = buildString {
-                append(if (outcome.cancelled) "已取消，" else "")
-                append("已${verb} ${outcome.created.size} 项")
-                if (outcome.skipped > 0) append("，跳过 ${outcome.skipped} 项")
+                append(if (outcome.cancelled) tr("已取消，") else "")
+                append(trF("已%1\$s %2\$s 项", verb, outcome.created.size))
+                if (outcome.skipped > 0) append(trF("，跳过 %1\$s 项", outcome.skipped))
                 if (outcome.failures.isNotEmpty()) {
-                    append("，${outcome.failures.size} 项失败：${outcome.failures.first()}")
+                    append(trF("，%1\$s 项失败：%2\$s", outcome.failures.size, outcome.failures.first()))
                 }
             }
             TaskResult(
@@ -415,56 +417,56 @@ internal fun BrowserViewModel.undoLast() {
     lastUndo = null
     _state.update { it.copy(canUndo = false) }
     when (op) {
-        is UndoOp.Trash -> launchBusy("正在撤销") {
+        is UndoOp.Trash -> launchBusy(tr("正在撤销")) {
             val outcome = repo.restoreTrashMany(op.ids)
             when {
-                outcome.restored == op.ids.size -> "已撤销：还原 ${outcome.restored} 项"
+                outcome.restored == op.ids.size -> trF("已撤销：还原 %1\$s 项", outcome.restored)
                 outcome.restored > 0 ->
-                    "已还原 ${outcome.restored} 项，${outcome.failed.size} 项未能还原：${outcome.failed.firstOrNull().orEmpty()}"
+                    trF("已还原 %1\$s 项，%2\$s 项未能还原：%3\$s", outcome.restored, outcome.failed.size, outcome.failed.firstOrNull().orEmpty())
 
-                else -> "未能撤销：${outcome.failed.firstOrNull() ?: "原位置已不可写"}"
+                else -> trF("未能撤销：%1\$s", outcome.failed.firstOrNull()  ?: "原位置已不可写")
             }
         }
 
-        is UndoOp.Rename -> launchBusy("正在撤销") {
+        is UndoOp.Rename -> launchBusy(tr("正在撤销")) {
             try {
                 repo.renameNode(op.nodeAfter, op.oldName)
-                "已撤销重命名，改回「${op.oldName}」"
+                trF("已撤销重命名，改回「%1\$s」", op.oldName)
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
-                throw IllegalStateException("无法撤销：${t.message ?: "重命名失败"}")
+                throw IllegalStateException(trF("无法撤销：%1\$s", t.message  ?: "重命名失败"))
             }
         }
 
-        is UndoOp.CreateFolder -> launchBusy("正在撤销") {
+        is UndoOp.CreateFolder -> launchBusy(tr("正在撤销")) {
             if (repo.deleteIfEmpty(op.node)) {
-                "已撤销：删除了新建的文件夹「${op.node.name}」"
+                trF("已撤销：删除了新建的文件夹「%1\$s」", op.node.name)
             } else {
-                throw IllegalStateException("无法撤销：「${op.node.name}」里已有内容")
+                throw IllegalStateException(trF("无法撤销：「%1\$s」里已有内容", op.node.name))
             }
         }
 
-        is UndoOp.Zip -> launchBusy("正在撤销") {
+        is UndoOp.Zip -> launchBusy(tr("正在撤销")) {
             val all = listOf(op.node) + op.extras
             val failed = all.filter { it.exists() && !it.delete() }
             if (failed.isEmpty()) {
-                if (all.size > 1) "已撤销：删除了 ${all.size} 个分卷文件" else "已撤销：删除了压缩包「${op.node.name}」"
+                if (all.size > 1) trF("已撤销：删除了 %1\$s 个分卷文件", all.size) else trF("已撤销：删除了压缩包「%1\$s」", op.node.name)
             } else {
-                throw IllegalStateException("无法撤销：压缩包已不存在或无法删除")
+                throw IllegalStateException(tr("无法撤销：压缩包已不存在或无法删除"))
             }
         }
 
-        is UndoOp.Paste -> launchBusy("正在撤销") {
+        is UndoOp.Paste -> launchBusy(tr("正在撤销")) {
             val outcome = repo.undoPaste(
                 created = op.created,
                 move = op.move,
-                onProgress = { detail -> busyProgress("撤销 $detail") },
+                onProgress = { detail -> busyProgress(trF("撤销 %1\$s", detail)) },
                 onBytes = { done, total -> busyBytes(done, total) },
             )
             when {
-                outcome.failed.isEmpty() && op.move -> "已撤销：把 ${outcome.reverted} 项移回原处"
-                outcome.failed.isEmpty() -> "已撤销：删除了 ${outcome.reverted} 项新复制的项目"
-                else -> "已撤销 ${outcome.reverted} 项，${outcome.failed.size} 项失败：${outcome.failed.first()}"
+                outcome.failed.isEmpty() && op.move -> trF("已撤销：把 %1\$s 项移回原处", outcome.reverted)
+                outcome.failed.isEmpty() -> trF("已撤销：删除了 %1\$s 项新复制的项目", outcome.reverted)
+                else -> trF("已撤销 %1\$s 项，%2\$s 项失败：%3\$s", outcome.reverted, outcome.failed.size, outcome.failed.first())
             }
         }
     }
@@ -495,7 +497,7 @@ internal fun BrowserViewModel.busyBytes(done: Long, total: Long?) {
             val pct = ((done.toDouble() / total) * 100).toInt().coerceIn(0, 100)
             "${Formatter.formatShortFileSize(app, done)} / ${Formatter.formatShortFileSize(app, total)} · $pct%"
         } else {
-            "已处理 ${Formatter.formatShortFileSize(app, done)}"
+            trF("已处理 %1\$s", Formatter.formatShortFileSize(app, done))
         }
         val fraction = if (total != null && total > 0) {
             (done.toFloat() / total).coerceIn(0f, 1f)
@@ -519,7 +521,7 @@ internal fun BrowserViewModel.launchBusy(title: String, block: suspend () -> Str
             refreshActiveTab()
         } catch (c: CancellationException) {
             lastUndo = null
-            _state.update { it.copy(busy = null, message = "操作已取消", canUndo = false) }
+            _state.update { it.copy(busy = null, message = tr("操作已取消"), canUndo = false) }
             refreshActiveTab()
         } catch (t: Throwable) {
             lastUndo = null
@@ -527,7 +529,7 @@ internal fun BrowserViewModel.launchBusy(title: String, block: suspend () -> Str
             val text = if (t is IOException || t is IllegalStateException || t is IllegalArgumentException) {
                 reason
             } else {
-                "操作失败：$reason"
+                trF("操作失败：%1\$s", reason)
             }
             _state.update { it.copy(busy = null, message = text, canUndo = false) }
             refreshActiveTab()

@@ -63,6 +63,7 @@ import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeCard
 import com.lx.manager.ui.theme.ArkePrimaryButton
 import kotlinx.coroutines.launch
+import com.lx.manager.core.i18n.trF
 
 /** 一个浏览栏的主体：列目录 / 搜索 / 双栏标题条都在这里，各栏状态互相独立。 */
 @Composable
@@ -96,7 +97,7 @@ internal fun PaneHost(
     fun showUnsupported(entry: Entry) {
         scope.launch {
             val result = snackbarHostState.showSnackbar(
-                message = "暂不支持预览 .${entry.name.substringAfterLast('.', "未知")}",
+                message = trF("暂不支持预览 .%1\$s", entry.name.substringAfterLast('.', "未知")),
                 actionLabel = tr("用其他应用打开"),
                 withDismissAction = true,
             )
@@ -353,7 +354,7 @@ private fun GlobalSearchCard(state: BrowserUiState, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(tr("全盘搜索"), style = MaterialTheme.typography.titleSmall, color = c.ink)
                 Text(
-                    text = "在${roots}里即输即搜 · ${indexStatusLine(state)}",
+                    text = trF("在%1\$s里即输即搜 · %2\$s", roots, indexStatusLine(state)),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                     maxLines = 2,
@@ -426,7 +427,7 @@ private fun PinnedStrip(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arke_close),
-                            contentDescription = "取消置顶 ${ref.name}",
+                            contentDescription = trF("取消置顶 %1\$s", ref.name),
                             tint = c.muted,
                             modifier = Modifier.size(12.dp),
                         )

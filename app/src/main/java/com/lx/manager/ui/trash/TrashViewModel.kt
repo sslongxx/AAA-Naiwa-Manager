@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 data class TrashUiState(
     val items: List<TrashItem> = emptyList(),
@@ -36,31 +38,31 @@ class TrashViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 .onFailure { err ->
                     _state.update {
-                        it.copy(items = emptyList(), loading = false, message = "读取回收站失败：${err.message ?: "未知错误"}")
+                        it.copy(items = emptyList(), loading = false, message = trF("读取回收站失败：%1\$s", err.message  ?: "未知错误"))
                     }
                 }
         }
     }
 
     fun restore(item: TrashItem) {
-        runBusy("正在还原「${item.name}」") {
+        runBusy(trF("正在还原「%1\$s」", item.name)) {
             val ok = repo.restoreTrash(item)
-            if (!ok) throw IllegalStateException("原位置已不存在或无法写入，未能还原")
-            "已还原「${item.name}」"
+            if (!ok) throw IllegalStateException(tr("原位置已不存在或无法写入，未能还原"))
+            trF("已还原「%1\$s」", item.name)
         }
     }
 
     fun deleteForever(item: TrashItem) {
-        runBusy("正在永久删除「${item.name}」") {
+        runBusy(trF("正在永久删除「%1\$s」", item.name)) {
             repo.deleteTrashForever(item.id)
-            "已永久删除「${item.name}」"
+            trF("已永久删除「%1\$s」", item.name)
         }
     }
 
     fun clearAll() {
-        runBusy("正在清空回收站") {
+        runBusy(tr("正在清空回收站")) {
             repo.clearTrash()
-            "回收站已清空"
+            tr("回收站已清空")
         }
     }
 
@@ -78,7 +80,7 @@ class TrashViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(busy = null) }
                 throw c
             } catch (t: Throwable) {
-                _state.update { it.copy(busy = null, message = t.message ?: "操作失败") }
+                _state.update { it.copy(busy = null, message = t.message ?: tr("操作失败")) }
             } finally {
                 load()
             }

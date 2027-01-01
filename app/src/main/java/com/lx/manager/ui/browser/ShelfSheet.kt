@@ -35,6 +35,8 @@ import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkePrimaryButton
 import com.lx.manager.ui.theme.ArkeSecondaryButton
 import com.lx.manager.ui.theme.ArkeTextButton
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /**
  * 暂存架底部面板：跨目录收集的文件 / 文件夹列表。
@@ -75,29 +77,29 @@ internal fun ShelfSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "暂存架",
+                        text = tr("暂存架"),
                         style = MaterialTheme.typography.titleMedium,
                         color = c.ink,
                     )
                     Text(
                         text = if (items.isEmpty()) {
-                            "暂存要复制或移动的文件与文件夹，不会改动原文件"
+                            tr("暂存要复制或移动的文件与文件夹，不会改动原文件")
                         } else {
-                            "${items.size} 项 · 不移动原文件，可随时复制或移动到当前文件夹"
+                            trF("%1\$s 项 · 不移动原文件，可随时复制或移动到当前文件夹", items.size)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
                 }
                 if (items.isNotEmpty()) {
-                    ArkeTextButton(text = "清空", onClick = onClear, danger = true)
+                    ArkeTextButton(text = tr("清空"), onClick = onClear, danger = true)
                 }
             }
 
             if (items.isEmpty()) {
                 Text(
-                    text = "暂存架是空的。\n长按或进入多选后点「暂存」，就能先把文件或文件夹放到这里；" +
-                        "切到别的文件夹，再从「更多 → 暂存架」里复制或移动过来。",
+                    text = tr("暂存架是空的。\n长按或进入多选后点「暂存」，就能先把文件或文件夹放到这里；") +
+                        tr("切到别的文件夹，再从「更多 → 暂存架」里复制或移动过来。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
@@ -110,13 +112,13 @@ internal fun ShelfSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ArkePrimaryButton(
-                    text = "复制到此",
+                    text = tr("复制到此"),
                     onClick = onCopyHere,
                     enabled = canPaste,
                     modifier = Modifier.weight(1f),
                 )
                 ArkeSecondaryButton(
-                    text = "移动到此",
+                    text = tr("移动到此"),
                     onClick = onMoveHere,
                     enabled = canPaste,
                     modifier = Modifier.weight(1f),
@@ -124,7 +126,7 @@ internal fun ShelfSheet(
             }
             if (!canPaste) {
                 Text(
-                    text = "先进入一个文件夹，再复制或移动暂存架里的项目。",
+                    text = tr("先进入一个文件夹，再复制或移动暂存架里的项目。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
@@ -165,7 +167,7 @@ internal fun ShelfSheet(
                         IconButton(onClick = { onRemove(ref.key) }, modifier = Modifier.size(40.dp)) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_arke_close),
-                                contentDescription = "从暂存架移除 ${ref.name}",
+                                contentDescription = trF("从暂存架移除 %1\$s", ref.name),
                                 tint = c.muted,
                                 modifier = Modifier.size(15.dp),
                             )

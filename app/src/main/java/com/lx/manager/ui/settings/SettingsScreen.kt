@@ -57,10 +57,10 @@ import com.lx.manager.ui.theme.ThemeMode
 
 /** 设置分组：手机上按顺序全部展示，宽屏（≥ 720dp）左侧导航、右侧只显示当前分组。 */
 private enum class SettingsTab(val label: String, val icon: Int) {
-    APPEARANCE("外观", R.drawable.ic_arke_theme),
-    BROWSING("浏览", R.drawable.ic_arke_folder),
-    TOOLS("工具", R.drawable.ic_arke_settings),
-    ABOUT("关于", R.drawable.ic_arke_info),
+    APPEARANCE(tr("外观"), R.drawable.ic_arke_theme),
+    BROWSING(tr("浏览"), R.drawable.ic_arke_folder),
+    TOOLS(tr("工具"), R.drawable.ic_arke_settings),
+    ABOUT(tr("关于"), R.drawable.ic_arke_info),
 }
 
 /**

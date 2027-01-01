@@ -13,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 需要用户在弹框里回答的网络连接问题：密码、主机指纹、明文传输确认。 */
 sealed interface RemotePrompt {
@@ -51,7 +53,7 @@ internal fun BrowserViewModel.handleRemoteFailure(error: Throwable, place: Place
     val connection = repo.remoteStore.findByOrigin(RemoteUrls.origin(url))
     if (connection == null) {
         _state.update {
-            it.copy(message = "这个网络地址还没有保存连接，请先在「设置 → 工具 → 网络位置」里添加", canUndo = false)
+            it.copy(message = tr("这个网络地址还没有保存连接，请先在「设置 → 工具 → 网络位置」里添加"), canUndo = false)
         }
         return
     }
@@ -83,7 +85,7 @@ private fun BrowserViewModel.attemptRemoteConnect(connection: RemoteConnection, 
             result.errorCode == "host_unknown" || result.errorCode == "host_changed" -> {
                 val key = result.hostKey
                 if (key == null) {
-                    failRemoteConnect(result.error ?: "无法确认主机指纹")
+                    failRemoteConnect(result.error ?: tr("无法确认主机指纹"))
                 } else {
                     _state.update {
                         it.copy(
@@ -102,11 +104,11 @@ private fun BrowserViewModel.attemptRemoteConnect(connection: RemoteConnection, 
             }
 
             result.errorCode == "login_failed" || result.errorCode == "needs_login" -> {
-                val message = if (passwordOverride != null) "密码不正确，请重试" else result.error
+                val message = if (passwordOverride != null) tr("密码不正确，请重试") else result.error
                 _state.update { it.copy(remotePrompt = RemotePrompt.Password(connection, message)) }
             }
 
-            else -> failRemoteConnect(result.error ?: "连接失败")
+            else -> failRemoteConnect(result.error ?: tr("连接失败"))
         }
     }
 }
@@ -141,7 +143,7 @@ fun BrowserViewModel.trustRemoteHostKey(hostKey: NativeRemoteHostKey) {
         if (result.ok) {
             attemptRemoteConnect(prompt.connection, passwordOverride = null)
         } else {
-            failRemoteConnect(result.error ?: "无法保存主机指纹")
+            failRemoteConnect(result.error ?: tr("无法保存主机指纹"))
         }
     }
 }
@@ -171,7 +173,7 @@ fun BrowserViewModel.saveRemoteConnection(connection: RemoteConnection, password
     _state.update {
         it.copy(
             remoteConnections = repo.remoteStore.connections(),
-            message = "已保存网络位置「${next.label}」",
+            message = trF("已保存网络位置「%1\$s」", tr(next.label)),
             canUndo = false,
         )
     }
@@ -184,7 +186,7 @@ fun BrowserViewModel.removeRemoteConnection(connection: RemoteConnection) {
     _state.update {
         it.copy(
             remoteConnections = repo.remoteStore.connections(),
-            message = "已移除网络位置「${connection.label}」",
+            message = trF("已移除网络位置「%1\$s」", tr(connection.label)),
             canUndo = false,
         )
     }
@@ -194,5 +196,5 @@ fun BrowserViewModel.removeRemoteConnection(connection: RemoteConnection) {
 /** 断开某个连接的会话（保留已保存的连接配置）。 */
 fun BrowserViewModel.disconnectRemote(connection: RemoteConnection) {
     runCatching { ArkeNative.remoteDisconnect(connection.origin) }
-    _state.update { it.copy(message = "已断开「${connection.label}」", canUndo = false) }
+    _state.update { it.copy(message = trF("已断开「%1\$s」", tr(connection.label)), canUndo = false) }
 }

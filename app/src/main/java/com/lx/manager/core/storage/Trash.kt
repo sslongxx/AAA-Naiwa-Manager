@@ -12,6 +12,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 回收站里的一项。原位置信息足以把它放回原处（本机路径或 SAF 树 + 相对分段）。 */
 data class TrashItem(
@@ -91,10 +93,10 @@ class TrashStore(private val context: Context) {
                     val srcPath = source.file.absolutePath
                     val rootPath = root.absolutePath
                     if (srcPath == rootPath || srcPath.startsWith("$rootPath/")) {
-                        throw IOException("不能删除回收站里的内容")
+                        throw IOException(tr("不能删除回收站里的内容"))
                     }
                 }
-                if (!dataDir.mkdirs()) throw IOException("无法写入回收站")
+                if (!dataDir.mkdirs()) throw IOException(tr("无法写入回收站"))
                 writeMeta(dir, entry, id)
                 // 同卷本机文件：直接原子改名进回收站，大文件也是瞬间完成
                 val renamed = (source as? LocalNode)?.let { local ->
@@ -105,7 +107,7 @@ class TrashStore(private val context: Context) {
                     NodeIo.copyNode(source, LocalNode(dataDir), entry.name) { done ->
                         onBytes(done, total)
                     }
-                    if (source.exists() && !source.delete()) throw IOException("无法删除：${entry.name}")
+                    if (source.exists() && !source.delete()) throw IOException(trF("无法删除：%1\$s", entry.name))
                 }
                 movedIds += id
             } catch (c: kotlinx.coroutines.CancellationException) {
@@ -141,7 +143,7 @@ class TrashStore(private val context: Context) {
         }
         // id 存在但读不出 meta 的也算失败（给用户一个数量差）
         val missing = (ids.size - items.size).coerceAtLeast(0)
-        if (missing > 0) failed += "$missing 项记录无法读取"
+        if (missing > 0) failed += trF("%1\$s 项记录无法读取", missing)
         TrashRestoreOutcome(restored = restored, failed = failed)
     }
 
@@ -203,7 +205,7 @@ class TrashStore(private val context: Context) {
                 }
 
                 // 远程位置不经过回收站（界面会走永久删除），这里仅保证分支穷举
-                is RemoteNode -> throw IOException("网络位置上的项目不支持移入回收站")
+                is RemoteNode -> throw IOException(tr("网络位置上的项目不支持移入回收站"))
             }
         }
         File(dir, "meta.json").writeText(meta.toString())

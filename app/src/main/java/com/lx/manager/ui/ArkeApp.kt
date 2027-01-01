@@ -53,6 +53,7 @@ import com.lx.manager.ui.theme.ArkeTheme
 import com.lx.manager.ui.theme.ThemeMode
 import com.lx.manager.ui.trash.TrashScreen
 import kotlinx.coroutines.launch
+import com.lx.manager.core.i18n.tr
 
 /**
  * 根界面：文件列表 ⇄ 预览页、回收站与设置页。
@@ -122,7 +123,7 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
             wallpaperScope.launch {
                 val next = Wallpaper.import(context, uri)
                 if (next == null) {
-                    Toast.makeText(context, "无法读取所选图片", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("无法读取所选图片"), Toast.LENGTH_SHORT).show()
                 } else {
                     val old = wallpaperPath
                     wallpaperPath = next

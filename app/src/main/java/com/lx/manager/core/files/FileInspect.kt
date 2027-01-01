@@ -6,6 +6,7 @@ import java.io.IOException
 import java.security.MessageDigest
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
+import com.lx.manager.core.i18n.trF
 
 /** 属性页用的只读检查：文件 SHA-256、文件夹条目数与总大小。全部可取消。 */
 object FileInspect {
@@ -15,7 +16,7 @@ object FileInspect {
     /** 流式计算 SHA-256；[onProgress] 回调已读字节数（每约 1MB 一次），协程取消会立刻停下。 */
     suspend fun sha256(node: StorageNode, onProgress: (Long) -> Unit = {}): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        val input = node.openInput() ?: throw IOException("无法读取：${node.name}")
+        val input = node.openInput() ?: throw IOException(trF("无法读取：%1\$s", node.name))
         input.use { stream ->
             val buffer = ByteArray(BUFFER_SIZE)
             var total = 0L

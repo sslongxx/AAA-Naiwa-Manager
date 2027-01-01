@@ -33,6 +33,8 @@ import com.lx.manager.nativebridge.ArkeNative
 import com.lx.manager.ui.theme.Arke
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 private const val MAX_RAW_SIDE = 2560
 private const val MAX_SVG_BYTES = 8L * 1024 * 1024
@@ -52,7 +54,7 @@ internal fun RawPreview(entry: Entry, onSubtitle: (String) -> Unit) {
             (entry.node as? RemoteNode)?.let { node -> runCatching { node.cachedFile() }.getOrNull() }
         }
         if (file == null) {
-            error = "RAW 预览只支持本机文件，或先下载到本机目录再打开"
+            error = tr("RAW 预览只支持本机文件，或先下载到本机目录再打开")
             return@LaunchedEffect
         }
         runCatching {
@@ -62,9 +64,9 @@ internal fun RawPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                 preview to meta
             }
             val meta = pair.second
-            val preview = pair.first ?: error(meta.error ?: "这个 RAW 文件里没有可显示的嵌入预览")
+            val preview = pair.first ?: error(meta.error ?: tr("这个 RAW 文件里没有可显示的嵌入预览"))
             val decoded = withContext(Dispatchers.Default) { decodeSampled(preview, MAX_RAW_SIDE) }
-                ?: error("无法解码 RAW 内的预览图")
+                ?: error(tr("无法解码 RAW 内的预览图"))
             val oriented = withContext(Dispatchers.Default) { rotateForOrientation(decoded, meta.orientation) }
             oriented to meta
         }.onSuccess { (image, meta) ->
@@ -72,7 +74,7 @@ internal fun RawPreview(entry: Entry, onSubtitle: (String) -> Unit) {
             info = buildString {
                 if (meta.lines.isNotEmpty()) append(meta.lines.joinToString("\n"))
                 if (meta.lines.isNotEmpty()) append("\n")
-                append("只读取了文件内嵌的预览图，不是 RAW 原始数据")
+                append(tr("只读取了文件内嵌的预览图，不是 RAW 原始数据"))
             }
             val size = entry.sizeBytes?.let { Formatter.formatShortFileSize(context, it) }
             val dims = if (meta.width > 0 && meta.height > 0) "${meta.width} × ${meta.height}" else "${image.width} × ${image.height}"
@@ -82,7 +84,7 @@ internal fun RawPreview(entry: Entry, onSubtitle: (String) -> Unit) {
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         when {
-            error != null -> MessageState("无法预览 RAW：$error")
+            error != null -> MessageState(trF("无法预览 RAW：%1\$s", error))
 
             bitmap == null -> CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center),
@@ -156,13 +158,13 @@ internal fun SvgPreview(entry: Entry, onSubtitle: (String) -> Unit) {
         runCatching {
             val size = entry.sizeBytes
             if (size != null && size > MAX_SVG_BYTES) {
-                error("SVG 太大（${Formatter.formatShortFileSize(context, size)}），暂不支持预览")
+                error(trF("SVG 太大（%1\$s），暂不支持预览", Formatter.formatShortFileSize(context, size)))
                 return@LaunchedEffect
             }
             val bytes = withContext(Dispatchers.IO) {
-                entry.node.openInput()?.use { it.readBytes() } ?: error("无法打开文件")
+                entry.node.openInput()?.use { it.readBytes() } ?: error(tr("无法打开文件"))
             }
-            if (bytes.isEmpty()) error("SVG 文件是空的")
+            if (bytes.isEmpty()) error(tr("SVG 文件是空的"))
             val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
             html = "<!doctype html><html><head><meta charset=\"utf-8\">" +
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
@@ -176,7 +178,7 @@ internal fun SvgPreview(entry: Entry, onSubtitle: (String) -> Unit) {
     }
 
     when {
-        error != null -> MessageState("无法预览 SVG：$error")
+        error != null -> MessageState(trF("无法预览 SVG：%1\$s", error))
 
         html == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()

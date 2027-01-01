@@ -80,13 +80,13 @@ enum class CategoryKind(
     val iconRes: Int,
     val iconTint: Color,
 ) {
-    IMAGES("images", "图片", "ext:jpg;jpeg;png;webp;gif;bmp;heic;heif", R.drawable.ic_arke_cat_image, Color(0xFFE0668F)),
-    VIDEOS("videos", "视频", "ext:mp4;mkv;avi;mov;webm;3gp;3g2;m4v;ts", R.drawable.ic_arke_cat_video, Color(0xFF8A6CF0)),
-    AUDIO("audio", "音频", "ext:mp3;flac;wav;ogg;oga;m4a;aac;opus;amr;wma", R.drawable.ic_arke_cat_audio, Color(0xFFE8A33D)),
-    DOCS("docs", "文档", "ext:pdf;doc;docx;xls;xlsx;ppt;pptx;odt;ods;odp;epub;md;csv;rtf", R.drawable.ic_arke_cat_doc, Color(0xFF4E8DE8)),
-    APKS("apks", "安装包", "ext:apk", R.drawable.ic_arke_cat_apk, Color(0xFF3CB179)),
-    ARCHIVES("archives", "压缩包", "ext:zip;7z;rar;tar;gz;tgz;xz;bz2;tbz2;zst;tzst", R.drawable.ic_arke_zip, Color(0xFF7B8CA6)),
-    RECENT("recent", "最近文件", "file:", R.drawable.ic_arke_history, Color(0xFF64748B)),
+    IMAGES("images", tr("图片"), "ext:jpg;jpeg;png;webp;gif;bmp;heic;heif", R.drawable.ic_arke_cat_image, Color(0xFFE0668F)),
+    VIDEOS("videos", tr("视频"), "ext:mp4;mkv;avi;mov;webm;3gp;3g2;m4v;ts", R.drawable.ic_arke_cat_video, Color(0xFF8A6CF0)),
+    AUDIO("audio", tr("音频"), "ext:mp3;flac;wav;ogg;oga;m4a;aac;opus;amr;wma", R.drawable.ic_arke_cat_audio, Color(0xFFE8A33D)),
+    DOCS("docs", tr("文档"), "ext:pdf;doc;docx;xls;xlsx;ppt;pptx;odt;ods;odp;epub;md;csv;rtf", R.drawable.ic_arke_cat_doc, Color(0xFF4E8DE8)),
+    APKS("apks", tr("安装包"), "ext:apk", R.drawable.ic_arke_cat_apk, Color(0xFF3CB179)),
+    ARCHIVES("archives", tr("压缩包"), "ext:zip;7z;rar;tar;gz;tgz;xz;bz2;tbz2;zst;tzst", R.drawable.ic_arke_zip, Color(0xFF7B8CA6)),
+    RECENT("recent", tr("最近文件"), "file:", R.drawable.ic_arke_history, Color(0xFF64748B)),
     ;
 
     companion object {

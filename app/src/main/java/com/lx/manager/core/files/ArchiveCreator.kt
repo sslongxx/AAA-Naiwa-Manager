@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import com.lx.manager.core.i18n.tr
 
 /** 创建压缩包时可选的格式。密码仅 ZIP（AES-256）；分卷仅 ZIP / 7Z（`.001`、`.002`…）。 */
 enum class CompressFormat(
@@ -64,7 +65,7 @@ object ArchiveCreator {
             name = name.dropLast(format.extension.length).trimEnd()
         }
         name = name.trimEnd('.')
-        return name.ifBlank { "压缩包" }
+        return name.ifBlank { tr("压缩包") }
     }
 
     private fun uniqueFileName(destFolder: StorageNode, baseName: String, format: CompressFormat, split: Boolean): String {
@@ -89,14 +90,14 @@ object ArchiveCreator {
         request: ArchiveCompressRequest,
         onProgress: (done: Long, total: Long) -> Unit = { _, _ -> },
     ): ArchiveCreateOutcome {
-        if (sources.isEmpty()) throw IOException("没有要压缩的项目")
+        if (sources.isEmpty()) throw IOException(tr("没有要压缩的项目"))
         val base = cleanBaseName(request.baseName, request.format)
         val password = if (request.format.supportsPassword) request.password else ""
         val splitBytes = if (request.format.supportsSplit) request.splitBytes.coerceAtLeast(0L) else 0L
 
         if (!supportsAdvanced(sources, destFolder)) {
             if (request.format != CompressFormat.ZIP || password.isNotEmpty() || splitBytes > 0L) {
-                throw IOException("仅本机文件夹支持该压缩格式、加密或分卷；当前选择只支持普通 ZIP")
+                throw IOException(tr("仅本机文件夹支持该压缩格式、加密或分卷；当前选择只支持普通 ZIP"))
             }
             val name = NodeIo.uniqueName(destFolder, base + request.format.extension)
             val outcome = ZipCreator.create(sources, destFolder, name) { done, total, _ ->
@@ -124,11 +125,11 @@ object ArchiveCreator {
 
         val result = runNativeCreate(spec, onProgress)
         if (!result.ok) {
-            if (result.errorCode == "cancelled") throw CancellationException(result.error ?: "已取消压缩")
-            throw IOException(result.error ?: "压缩失败")
+            if (result.errorCode == "cancelled") throw CancellationException(result.error ?: tr("已取消压缩"))
+            throw IOException(result.error ?: tr("压缩失败"))
         }
         val files = result.files.mapNotNull { created -> destFolder.child(created.name) }
-        if (files.isEmpty()) throw IOException("压缩完成但找不到生成的压缩包")
+        if (files.isEmpty()) throw IOException(tr("压缩完成但找不到生成的压缩包"))
         return ArchiveCreateOutcome(
             files = files,
             firstName = result.files.first().name,

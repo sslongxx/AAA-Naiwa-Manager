@@ -60,6 +60,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 编辑器一次最多打开多大的文件：再大就读进内存 + EditText 都会明显拖慢界面。 */
 private const val MAX_EDIT_BYTES = 4 * 1024 * 1024
@@ -199,12 +201,12 @@ fun EditorScreen(
                 originalEncoding = encodeAs
                 originalBom = withBom
                 onSaved?.invoke()
-                snackbarHostState.showSnackbar("已保存")
+                snackbarHostState.showSnackbar(tr("已保存"))
             }.onFailure { err ->
                 if (err is CancellationException) throw err
                 saving = false
                 snackbarHostState.showSnackbar(
-                    message = "保存失败：${err.message ?: err.javaClass.simpleName}",
+                    message = trF("保存失败：%1\$s", err.message ?: err.javaClass.simpleName),
                     withDismissAction = true,
                 )
             }
@@ -234,7 +236,7 @@ fun EditorScreen(
                     IconButton(onClick = requestClose) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arke_arrow_left),
-                            contentDescription = "返回",
+                            contentDescription = tr("返回"),
                             tint = c.ink,
                         )
                     }
@@ -279,7 +281,7 @@ fun EditorScreen(
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = option.label,
+                                                text = tr(option.label),
                                                 color = if (option == encoding) c.signal else c.ink,
                                             )
                                         },
@@ -287,7 +289,7 @@ fun EditorScreen(
                                             {
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_arke_check),
-                                                    contentDescription = "当前编码",
+                                                    contentDescription = tr("当前编码"),
                                                     tint = c.signal,
                                                     modifier = Modifier.size(18.dp),
                                                 )
@@ -320,7 +322,7 @@ fun EditorScreen(
                                 } else {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_arke_check),
-                                        contentDescription = "保存",
+                                        contentDescription = tr("保存"),
                                         tint = if (dirty) c.signal else c.disabled,
                                     )
                                 }
@@ -413,11 +415,11 @@ fun EditorScreen(
                                 snackbarHostState.showSnackbar(result.error)
                             } else if (result.count > 0) {
                                 if (controller.currentText() != snapshot) {
-                                    snackbarHostState.showSnackbar("文本已变化，请重新查找后替换")
+                                    snackbarHostState.showSnackbar(tr("文本已变化，请重新查找后替换"))
                                 } else if (controller.replaceWholeText(result.text)) {
                                     pendingJump = true
                                     textVersion++
-                                    snackbarHostState.showSnackbar("已替换 ${result.count} 处")
+                                    snackbarHostState.showSnackbar(trF("已替换 %1\$s 处", result.count))
                                 }
                             }
                         }
@@ -464,12 +466,12 @@ fun EditorScreen(
     if (showLeaveDialog) {
         ArkeDialog(
             onDismissRequest = { showLeaveDialog = false },
-            title = "放弃未保存的修改？",
+            title = tr("放弃未保存的修改？"),
             subtitle = entry.name,
             buttons = {
-                ArkeTextButton(text = "取消", onClick = { showLeaveDialog = false })
+                ArkeTextButton(text = tr("取消"), onClick = { showLeaveDialog = false })
                 ArkeTextButton(
-                    text = "放弃",
+                    text = tr("放弃"),
                     danger = true,
                     onClick = {
                         showLeaveDialog = false
@@ -477,7 +479,7 @@ fun EditorScreen(
                     },
                 )
                 ArkePrimaryButton(
-                    text = "保存并退出",
+                    text = tr("保存并退出"),
                     enabled = !saving,
                     onClick = {
                         startSave {
@@ -512,21 +514,21 @@ private fun EditorToolbar(
     ) {
         EditorToolbarButton(
             icon = R.drawable.ic_arke_undo,
-            label = "撤销",
+            label = tr("撤销"),
             enabled = canUndo,
             active = false,
             onClick = onUndo,
         )
         EditorToolbarButton(
             icon = R.drawable.ic_arke_redo,
-            label = "重做",
+            label = tr("重做"),
             enabled = canRedo,
             active = false,
             onClick = onRedo,
         )
         EditorToolbarButton(
             icon = R.drawable.ic_arke_search,
-            label = "查找与替换",
+            label = tr("查找与替换"),
             enabled = true,
             active = findOpen,
             onClick = onToggleFind,
@@ -537,7 +539,7 @@ private fun EditorToolbar(
             modifier = Modifier.height(36.dp),
         ) {
             Text(
-                text = "换行",
+                text = tr("换行"),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (wrapLines) c.signal else c.ink,
             )
@@ -585,21 +587,21 @@ private fun EditorFailed(message: String, onClose: () -> Unit) {
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(16.dp))
-        ArkeSecondaryButton(text = "返回", onClick = onClose)
+        ArkeSecondaryButton(text = tr("返回"), onClick = onClose)
     }
 }
 
 private fun loadText(entry: Entry, limit: Int): LoadedText {
     val declared = entry.sizeBytes
     if (declared != null && declared > limit) {
-        throw IllegalStateException("文件超过 ${limit / (1024 * 1024)} MB，暂不支持编辑，可以先在预览页查看")
+        throw IllegalStateException(trF("文件超过 %1\$s MB，暂不支持编辑，可以先在预览页查看", limit / (1024 * 1024)))
     }
-    val bytes = TextFileStore.readBytes(entry.node, limit) ?: throw IllegalStateException("无法打开这个文件")
+    val bytes = TextFileStore.readBytes(entry.node, limit) ?: throw IllegalStateException(tr("无法打开这个文件"))
     if (bytes.size > limit) {
-        throw IllegalStateException("文件超过 ${limit / (1024 * 1024)} MB，暂不支持编辑，可以先在预览页查看")
+        throw IllegalStateException(trF("文件超过 %1\$s MB，暂不支持编辑，可以先在预览页查看", limit / (1024 * 1024)))
     }
     return when (val decoded = TextCodec.detect(bytes)) {
-        is TextDecode.Binary -> throw IllegalStateException("这个文件看起来是二进制内容，无法当作文本编辑")
+        is TextDecode.Binary -> throw IllegalStateException(tr("这个文件看起来是二进制内容，无法当作文本编辑"))
         is TextDecode.Ok -> LoadedText(
             text = decoded.text,
             encoding = decoded.encoding,
@@ -626,18 +628,18 @@ private fun editorSubtitle(
     line: Int,
     column: Int,
 ): String {
-    if (phase !is EditorPhase.Ready) return "读取中…"
+    if (phase !is EditorPhase.Ready) return tr("读取中…")
     val parts = buildList {
         add(
             when {
-                encoding == TextEncoding.UTF_16_LE && !bom -> "UTF-16 LE（无 BOM）"
-                encoding == TextEncoding.UTF_16_BE && !bom -> "UTF-16 BE（无 BOM）"
-                else -> encoding.label
+                encoding == TextEncoding.UTF_16_LE && !bom -> tr("UTF-16 LE（无 BOM）")
+                encoding == TextEncoding.UTF_16_BE && !bom -> tr("UTF-16 BE（无 BOM）")
+                else -> tr(encoding.label)
             },
         )
-        if (readOnly) add("只读")
-        if (dirty) add("已修改")
-        add("行 $line，列 $column")
+        if (readOnly) add(tr("只读"))
+        if (dirty) add(tr("已修改"))
+        add(trF("行 %1\$s，列 %2\$s", line, column))
     }
     return parts.joinToString(" · ")
 }

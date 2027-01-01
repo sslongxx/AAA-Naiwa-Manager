@@ -39,6 +39,8 @@ import com.lx.manager.core.storage.Entry
 import com.lx.manager.ui.icons.ArkeEntryIcon
 import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeTextButton
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 @Composable
 internal fun SearchPane(
@@ -111,7 +113,7 @@ private fun GlobalSearchResults(
                 Text(
                     text = buildString {
                         append(indexStatusLine(ui))
-                        if (ui.indexRootsLabel.isNotEmpty()) append(" · 覆盖 ${ui.indexRootsLabel}")
+                        if (ui.indexRootsLabel.isNotEmpty()) append(trF(" · 覆盖 %1\$s", ui.indexRootsLabel))
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = Arke.colors.muted,
@@ -119,16 +121,16 @@ private fun GlobalSearchResults(
                 if (state.query.isNotBlank() && !hasContentTerm(state.query)) {
                     Text(
                         text = if (state.searchRunning) {
-                            "正在查找…"
+                            tr("正在查找…")
                         } else {
-                            "命中 ${state.searchMatched} 项"
+                            trF("命中 %1\$s 项", state.searchMatched)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = Arke.colors.muted,
                     )
                 }
             }
-            ArkeTextButton(text = "重建索引", onClick = onRebuild)
+            ArkeTextButton(text = tr("重建索引"), onClick = onRebuild)
         }
         if (state.query.isNotBlank()) {
             if (hasContentTerm(state.query)) {
@@ -138,19 +140,19 @@ private fun GlobalSearchResults(
                         .padding(horizontal = 20.dp, vertical = 6.dp),
                 ) {
                     Text(
-                        text = "全盘索引只匹配文件名和条件，不读文件内容。",
+                        text = tr("全盘索引只匹配文件名和条件，不读文件内容。"),
                         style = MaterialTheme.typography.bodySmall,
                         color = Arke.colors.muted,
                     )
                     Text(
-                        text = "要按内容找，请关掉「全盘搜索」并打开「包含子文件夹」，在当前文件夹里搜。",
+                        text = tr("要按内容找，请关掉「全盘搜索」并打开「包含子文件夹」，在当前文件夹里搜。"),
                         style = MaterialTheme.typography.bodySmall,
                         color = Arke.colors.signal,
                     )
                 }
             } else if (state.searchTruncated || state.searchMatched > state.searchHits.size) {
                 Text(
-                    text = "只列出前 ${state.searchHits.size} 项，关键词再具体一些可以缩小范围",
+                    text = trF("只列出前 %1\$s 项，关键词再具体一些可以缩小范围", state.searchHits.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = Arke.colors.muted,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
@@ -193,7 +195,7 @@ private fun GlobalSearchResults(
             }
 
             else -> FilterEmptyState(
-                hint = "换个文件名关键词试试；全盘索引只匹配名称和筛选条件，不搜文件内容。",
+                hint = tr("换个文件名关键词试试；全盘索引只匹配名称和筛选条件，不搜文件内容。"),
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -215,10 +217,10 @@ private fun GlobalSearchHint(indexRootsLabel: String, modifier: Modifier = Modif
             modifier = Modifier.size(44.dp),
         )
         Spacer(Modifier.height(10.dp))
-        Text("全盘即输即搜", style = MaterialTheme.typography.titleSmall, color = c.ink)
+        Text(tr("全盘即输即搜"), style = MaterialTheme.typography.titleSmall, color = c.ink)
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "在${indexRootsLabel.ifEmpty { "本机存储" }}里按文件名搜索，输入即出结果；支持拼音首字母、模糊匹配和条件筛选：",
+            text = trF("在%1\$s里按文件名搜索，输入即出结果；支持拼音首字母、模糊匹配和条件筛选：", indexRootsLabel.ifEmpty { tr("本机存储") }),
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
         )
@@ -230,7 +232,7 @@ private fun GlobalSearchHint(indexRootsLabel: String, modifier: Modifier = Modif
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "索引保存在应用目录里，下次打开直接可用；文件有变化时可点右上角「重建索引」。content: 内容搜索请在「包含子文件夹」里用。",
+            text = tr("索引保存在应用目录里，下次打开直接可用；文件有变化时可点右上角「重建索引」。content: 内容搜索请在「包含子文件夹」里用。"),
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
         )
@@ -253,16 +255,16 @@ private fun CurrentFolderFilter(
         ) {
             Text(
                 text = buildString {
-                    append("筛选结果 ${state.visibleEntries.size} / ${state.entries.size} 项")
-                    if (state.query.isBlank()) append(" · 输入名称或 ext:pdf 等条件")
-                    if (state.similarCount > 0) append(" · 其中 ${state.similarCount} 项为近似匹配")
+                    append(trF("筛选结果 %1\$s / %2\$s 项", state.visibleEntries.size, state.entries.size))
+                    if (state.query.isBlank()) append(tr(" · 输入名称或 ext:pdf 等条件"))
+                    if (state.similarCount > 0) append(trF(" · 其中 %1\$s 项为近似匹配", state.similarCount))
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = Arke.colors.muted,
             )
             if (hasContentTerm(state.query)) {
                 Text(
-                    text = "content: 内容搜索需要打开「包含子文件夹」",
+                    text = tr("content: 内容搜索需要打开「包含子文件夹」"),
                     style = MaterialTheme.typography.labelSmall,
                     color = Arke.colors.signal,
                 )
@@ -304,29 +306,29 @@ private fun RecursiveResults(
         ) {
             Text(
                 text = buildString {
-                    append(if (state.searchRunning) "正在搜索 · " else "搜索完成 · ")
-                    append("已扫描 ${state.searchScanned} 项 · 命中 ${state.searchMatched} 项")
+                    append(if (state.searchRunning) tr("正在搜索 · ") else tr("搜索完成 · "))
+                    append(trF("已扫描 %1\$s 项 · 命中 %2\$s 项", state.searchScanned, state.searchMatched))
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = Arke.colors.muted,
             )
             if (state.searchFromSaf) {
                 Text(
-                    text = "SAF 目录 / 网络位置：按名称和筛选条件搜索，不支持 content: 内容搜索",
+                    text = tr("SAF 目录 / 网络位置：按名称和筛选条件搜索，不支持 content: 内容搜索"),
                     style = MaterialTheme.typography.labelSmall,
                     color = Arke.colors.muted,
                 )
             }
             if (state.searchErrors > 0) {
                 Text(
-                    text = "有 ${state.searchErrors} 个目录读取失败，已跳过",
+                    text = trF("有 %1\$s 个目录读取失败，已跳过", state.searchErrors),
                     style = MaterialTheme.typography.labelSmall,
                     color = Arke.colors.muted,
                 )
             }
             if (state.searchTruncated || state.searchMatched > state.searchHits.size) {
                 Text(
-                    text = "只列出前 ${state.searchHits.size} 项，关键词再具体一些可以缩小范围",
+                    text = trF("只列出前 %1\$s 项，关键词再具体一些可以缩小范围", state.searchHits.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = Arke.colors.muted,
                 )
@@ -380,22 +382,22 @@ private fun SearchHint(modifier: Modifier = Modifier) {
             modifier = Modifier.size(44.dp),
         )
         Spacer(Modifier.height(10.dp))
-        Text("搜索当前文件夹及子文件夹", style = MaterialTheme.typography.titleSmall, color = c.ink)
+        Text(tr("搜索当前文件夹及子文件夹"), style = MaterialTheme.typography.titleSmall, color = c.ink)
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "直接输入名称即可，支持拼音首字母和多个词；也可以加条件：",
+            text = tr("直接输入名称即可，支持拼音首字母和多个词；也可以加条件："),
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "ext:pdf   type:image   size:>10mb\ndm:today   file:   folder:   content:关键词",
+            text = tr("ext:pdf   type:image   size:>10mb\ndm:today   file:   folder:   content:关键词"),
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
             color = c.signal,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "content: 会读取本地文件内容，SAF 目录不支持；关掉「包含子文件夹」则只在当前目录筛选。",
+            text = tr("content: 会读取本地文件内容，SAF 目录不支持；关掉「包含子文件夹」则只在当前目录筛选。"),
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
         )
@@ -482,7 +484,7 @@ internal fun SearchHitRow(
 @Composable
 internal fun FilterEmptyState(
     modifier: Modifier = Modifier,
-    hint: String = "换个关键词，或者打开「包含子文件夹」搜索更深一层。",
+    hint: String = tr("换个关键词，或者打开「包含子文件夹」搜索更深一层。"),
 ) {
     val c = Arke.colors
     Column(
@@ -497,7 +499,7 @@ internal fun FilterEmptyState(
             modifier = Modifier.size(40.dp),
         )
         Spacer(Modifier.height(8.dp))
-        Text("没有匹配的项", style = MaterialTheme.typography.titleSmall, color = c.ink)
+        Text(tr("没有匹配的项"), style = MaterialTheme.typography.titleSmall, color = c.ink)
         Spacer(Modifier.height(2.dp))
         Text(
             text = hint,

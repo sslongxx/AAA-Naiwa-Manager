@@ -22,6 +22,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 「存储位置」页里「添加网络位置」入口的占位节点 key（点击时按 [Entry.action] 处理，不访问网络）。 */
 private const val ADD_REMOTE_KEY = "remote:add"
@@ -55,12 +57,12 @@ class StorageRepository(private val context: Context) {
     }
 
     fun readBytes(entry: Entry): ByteArray =
-        entry.node.openInput()?.use { it.readBytes() } ?: error("无法打开文件")
+        entry.node.openInput()?.use { it.readBytes() } ?: error(tr("无法打开文件"))
 
     fun openTree(uri: Uri): Place.Folder? {
         val doc = DocumentFile.fromTreeUri(context, uri) ?: return null
         if (!doc.isDirectory) return null
-        return Place.Folder(SafNode(context, doc, uri, emptyList()), title = doc.name ?: "已选文件夹")
+        return Place.Folder(SafNode(context, doc, uri, emptyList()), title = doc.name ?: tr("已选文件夹"))
     }
 
     /** 新建文件夹；返回创建好的节点（同名时自动加序号）。 */
@@ -81,9 +83,9 @@ class StorageRepository(private val context: Context) {
         val name = rawName.trim()
         NodeIo.validateFileName(name)?.let { throw IllegalArgumentException(it) }
         if (name == node.name) return@withContext node
-        val parent = node.parent() ?: throw IllegalStateException("无法找到上级目录")
-        if (parent.child(name) != null) throw IllegalStateException("已存在同名项目：$name")
-        node.rename(name) ?: throw IllegalStateException("重命名失败：$name")
+        val parent = node.parent() ?: throw IllegalStateException(tr("无法找到上级目录"))
+        if (parent.child(name) != null) throw IllegalStateException(trF("已存在同名项目：%1\$s", name))
+        node.rename(name) ?: throw IllegalStateException(trF("重命名失败：%1\$s", name))
     }
 
     suspend fun moveToTrash(
@@ -137,7 +139,7 @@ class StorageRepository(private val context: Context) {
                     continue
                 }
                 if (entry.isDirectory && isInside(entry.node, dest)) {
-                    throw IOException("不能把文件夹「${entry.name}」放到它自己里面")
+                    throw IOException(trF("不能把文件夹「%1\$s」放到它自己里面", entry.name))
                 }
                 var targetName = entry.name
                 val existing = dest.child(entry.name)
@@ -163,7 +165,7 @@ class StorageRepository(private val context: Context) {
                         }
 
                         ConflictDecision.OVERWRITE -> {
-                            if (!existing.delete()) throw IOException("无法覆盖已有项目：${entry.name}")
+                            if (!existing.delete()) throw IOException(trF("无法覆盖已有项目：%1\$s", entry.name))
                             targetName = entry.name
                         }
                     }
@@ -174,7 +176,7 @@ class StorageRepository(private val context: Context) {
                     moveNode(entry.node, dest, targetName, onCopyBytes)
                 } else {
                     NodeIo.copyNode(entry.node, dest, targetName, onBytes = onCopyBytes)
-                    dest.child(targetName) ?: throw IOException("无法确认复制结果：$targetName")
+                    dest.child(targetName) ?: throw IOException(trF("无法确认复制结果：%1\$s", targetName))
                 }
                 created += PasteCreated(entry, node, node.name)
             } catch (c: CancellationException) {
@@ -202,9 +204,9 @@ class StorageRepository(private val context: Context) {
             try {
                 if (!item.node.exists()) continue
                 if (move) {
-                    val parent = item.original.node.parent() ?: throw IOException("找不到原目录")
+                    val parent = item.original.node.parent() ?: throw IOException(tr("找不到原目录"))
                     if (parent is LocalNode && !parent.exists() && !parent.file.mkdirs()) {
-                        throw IOException("原目录已不存在")
+                        throw IOException(tr("原目录已不存在"))
                     }
                     val targetName = if (parent.child(item.original.name) == null) {
                         item.original.name
@@ -214,7 +216,7 @@ class StorageRepository(private val context: Context) {
                     val byteTotal = if (item.node.isDirectory) null else item.node.sizeBytes
                     moveNode(item.node, parent, targetName) { done -> onBytes(done, byteTotal) }
                 } else {
-                    if (!item.node.delete()) throw IOException("无法删除")
+                    if (!item.node.delete()) throw IOException(tr("无法删除"))
                 }
                 reverted++
             } catch (c: CancellationException) {
@@ -237,7 +239,7 @@ class StorageRepository(private val context: Context) {
             val tempName = ".arke_tmp_${UUID.randomUUID()}"
             val renamed = item.entry.node.rename(tempName)
             if (renamed == null) {
-                failures += "${item.entry.name}：无法重命名"
+                failures += trF("%1\$s：无法重命名", item.entry.name)
             } else {
                 temped += item to renamed
             }
@@ -252,7 +254,7 @@ class StorageRepository(private val context: Context) {
             val finalNode = node.rename(item.newName)
             if (finalNode == null) {
                 node.rename(item.entry.name)
-                failures += "${item.entry.name}：无法改为「${item.newName}」"
+                failures += trF("%1\$s：无法改为「%2\$s」", item.entry.name, item.newName)
             } else {
                 renamedCount++
             }
@@ -296,8 +298,8 @@ class StorageRepository(private val context: Context) {
             )
         }
         NodeIo.copyNode(source, dest, targetName, onBytes = onBytes)
-        val created = dest.child(targetName) ?: throw IOException("无法确认移动结果：$targetName")
-        if (source.exists() && !source.delete()) throw IOException("已复制但无法删除原项目：${source.name}")
+        val created = dest.child(targetName) ?: throw IOException(trF("无法确认移动结果：%1\$s", targetName))
+        if (source.exists() && !source.delete()) throw IOException(trF("已复制但无法删除原项目：%1\$s", source.name))
         return created
     }
 
@@ -329,7 +331,7 @@ class StorageRepository(private val context: Context) {
         val primary = primaryStorage()
         out += Entry(
             node = LocalNode(primary),
-            name = "内部存储",
+            name = tr("内部存储"),
             subtitle = volumeSubtitle(primary, removable = false),
             requiresAllFilesAccess = true,
         )
@@ -345,8 +347,8 @@ class StorageRepository(private val context: Context) {
 
         out += Entry(
             node = LocalNode(appHome()),
-            name = "应用专属目录",
-            subtitle = "无需权限 · 存放示例文件",
+            name = tr("应用专属目录"),
+            subtitle = tr("无需权限 · 存放示例文件"),
         )
 
         // 已保存的网络位置（SFTP / WebDAV / FTP）：点击直接进入，连接在「设置 → 工具 → 网络位置」管理
@@ -359,8 +361,8 @@ class StorageRepository(private val context: Context) {
             )
         }
         out += Entry(
-            node = RemoteNode(url = ADD_REMOTE_KEY, name = "添加网络位置", isDirectory = true),
-            name = "添加网络位置",
+            node = RemoteNode(url = ADD_REMOTE_KEY, name = tr("添加网络位置"), isDirectory = true),
+            name = tr("添加网络位置"),
             subtitle = "SFTP · WebDAV · FTP",
             isDirectory = true,
             action = EntryAction.ADD_REMOTE,
@@ -373,9 +375,9 @@ class StorageRepository(private val context: Context) {
      * 未授权时只有不需要权限的应用专属目录。SAF 目录没有真实路径，不在这里。
      */
     fun indexVolumes(permissionGranted: Boolean): List<Pair<String, File>> {
-        if (!permissionGranted) return listOf("应用专属目录" to appHome())
+        if (!permissionGranted) return listOf(tr("应用专属目录") to appHome())
         val out = mutableListOf<Pair<String, File>>()
-        out += "内部存储" to primaryStorage()
+        out += tr("内部存储") to primaryStorage()
         out += removableVolumes()
         return out
     }
@@ -472,7 +474,7 @@ class StorageRepository(private val context: Context) {
                 listOf(place)
             } else {
                 val out = mutableListOf<Place.Folder>()
-                val rootTitle = if (node.segments.isEmpty()) place.displayName else rootDoc.name ?: "已选文件夹"
+                val rootTitle = if (node.segments.isEmpty()) place.displayName else rootDoc.name ?: tr("已选文件夹")
                 out += Place.Folder(SafNode(context, rootDoc, tree, emptyList()), title = rootTitle)
                 for (size in 1..node.segments.size) {
                     val segs = node.segments.take(size)
@@ -544,10 +546,10 @@ class StorageRepository(private val context: Context) {
 
     private fun volumeSubtitle(dir: File, removable: Boolean): String {
         val stat = runCatching { StatFs(dir.absolutePath) }.getOrNull()
-            ?: return if (removable) "可移除存储" else "内部存储"
+            ?: return if (removable) tr("可移除存储") else tr("内部存储")
         val available = Formatter.formatShortFileSize(context, stat.availableBytes)
         val total = Formatter.formatShortFileSize(context, stat.totalBytes)
-        val prefix = if (removable) "可移除 · " else ""
-        return "${prefix}可用 $available / 共 $total"
+        val prefix = if (removable) tr("可移除 · ") else ""
+        return trF("%1\$s可用 %2\$s / 共 %3\$s", prefix, available, total)
     }
 }

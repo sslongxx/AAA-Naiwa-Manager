@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /**
  * 浏览器状态机：多标签页 + 双栏 + 每栏独立的位置栈/列目录/多选/搜索，外加文件操作、
@@ -105,7 +107,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             activePanePerTab[tab.id] = first.id
             _state.update {
                 it.copy(
-                    tabs = tabs.map { t -> TabInfo(t.id, t.paneIds.toList(), panes[t.paneIds.first()]?.state?.value?.placeName ?: "存储位置") },
+                    tabs = tabs.map { t -> TabInfo(t.id, t.paneIds.toList(), panes[t.paneIds.first()]?.state?.value?.placeName ?: tr("存储位置")) },
                     activeTabId = tab.id,
                     activePaneId = first.id,
                 )
@@ -172,7 +174,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     /** 把当前标签页列表同步到全局界面状态（有变化才写，避免无谓重组）。 */
     internal fun publishTabs() {
-        val list = tabs.map { TabInfo(it.id, it.paneIds.toList(), panes[it.paneIds.first()]?.state?.value?.placeName ?: "存储位置") }
+        val list = tabs.map { TabInfo(it.id, it.paneIds.toList(), panes[it.paneIds.first()]?.state?.value?.placeName ?: tr("存储位置")) }
         _state.update { if (it.tabs == list) it else it.copy(tabs = list) }
     }
 
@@ -197,7 +199,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         activePanePerTab[tab.id] = rt.id
         _state.update {
             it.copy(
-                tabs = tabs.map { t -> TabInfo(t.id, t.paneIds.toList(), panes[t.paneIds.first()]?.state?.value?.placeName ?: "存储位置") },
+                tabs = tabs.map { t -> TabInfo(t.id, t.paneIds.toList(), panes[t.paneIds.first()]?.state?.value?.placeName ?: tr("存储位置")) },
                 activeTabId = tab.id,
                 activePaneId = rt.id,
             )
@@ -368,9 +370,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     /** 输入路径跳转：支持绝对路径、卷名路径（内部存储/…）、相对当前目录的路径。 */
     suspend fun jumpToPath(paneId: Int, input: String): String? {
         val text = input.trim()
-        if (text.isEmpty()) return "请输入要跳转的路径"
+        if (text.isEmpty()) return tr("请输入要跳转的路径")
         val place = withContext(Dispatchers.IO) { repo.resolvePathInput(text, currentFolder(paneId)) }
-            ?: return "找不到这个文件夹：$text"
+            ?: return trF("找不到这个文件夹：%1\$s", text)
         jumpTo(paneId, place)
         return null
     }
@@ -417,10 +419,10 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val allPinned = keys.all { key -> pinnedStore.pinned.any { it.key == key } }
         val message = if (allPinned) {
             pinnedStore.removeAll(keys)
-            "已取消置顶 ${refs.size} 项"
+            trF("已取消置顶 %1\$s 项", refs.size)
         } else {
             pinnedStore.addAll(refs)
-            "已置顶 ${refs.size} 项，始终显示在列表最前"
+            trF("已置顶 %1\$s 项，始终显示在列表最前", refs.size)
         }
         pane(paneId).state.update { it.copy(selectedKeys = emptySet(), selectionAnchorKey = null) }
         _state.update { it.copy(pinned = pinnedStore.pinned, message = message, canUndo = false) }
@@ -433,10 +435,10 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val pinned = pinnedStore.pinned.any { it.key == ref.key }
         val message = if (pinned) {
             pinnedStore.remove(ref.key)
-            "已取消置顶「${ref.name}」"
+            trF("已取消置顶「%1\$s」", ref.name)
         } else {
             pinnedStore.addAll(listOf(ref))
-            "已置顶「${ref.name}」，会出现在首页与列表最前"
+            trF("已置顶「%1\$s」，会出现在首页与列表最前", ref.name)
         }
         _state.update { it.copy(pinned = pinnedStore.pinned, message = message, canUndo = false) }
     }
@@ -453,9 +455,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val refs = entries.mapNotNull { EntryRef.from(it) }
         val added = shelfStore.addAll(refs)
         val message = if (added > 0) {
-            "已加入暂存架 $added 项，可从「更多 → 暂存架」查看"
+            trF("已加入暂存架 %1\$s 项，可从「更多 → 暂存架」查看", added)
         } else {
-            "所选项目已在暂存架中"
+            tr("所选项目已在暂存架中")
         }
         pane(paneId).state.update { it.copy(selectedKeys = emptySet(), selectionAnchorKey = null) }
         _state.update { it.copy(shelf = shelfStore.items, message = message, canUndo = false) }
@@ -477,7 +479,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         if (refs.isEmpty()) return
         val paneId = activePaneId()
         if (currentFolder(paneId) == null) {
-            _state.update { it.copy(message = "请先进入目标文件夹，再粘贴暂存架", canUndo = false) }
+            _state.update { it.copy(message = tr("请先进入目标文件夹，再粘贴暂存架"), canUndo = false) }
             return
         }
         viewModelScope.launch {
@@ -486,7 +488,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             }
             if (entries.isEmpty()) {
                 _state.update {
-                    it.copy(message = "暂存架里的项目已找不到，可能已被移动或删除", canUndo = false)
+                    it.copy(message = tr("暂存架里的项目已找不到，可能已被移动或删除"), canUndo = false)
                 }
                 return@launch
             }
@@ -500,20 +502,20 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             val entry = withContext(Dispatchers.IO) { runCatching { repo.resolveEntryRef(ref) }.getOrNull() }
             if (entry == null) {
                 _state.update {
-                    it.copy(message = "找不到「${ref.name}」：位置可能已移动或删除", canUndo = false)
+                    it.copy(message = trF("找不到「%1\$s」：位置可能已移动或删除", ref.name), canUndo = false)
                 }
                 return@launch
             }
             if (entry.requiresAllFilesAccess && !_state.value.permissionGranted) {
                 _state.update {
-                    it.copy(message = "打开「${ref.name}」需要先授予「所有文件访问」权限", canUndo = false)
+                    it.copy(message = trF("打开「%1\$s」需要先授予「所有文件访问」权限", ref.name), canUndo = false)
                 }
                 return@launch
             }
             if (entry.isDirectory) {
                 val folder = repo.enter(Place.Volumes, entry)
                 if (folder == null) {
-                    _state.update { it.copy(message = "找不到「${ref.name}」", canUndo = false) }
+                    _state.update { it.copy(message = trF("找不到「%1\$s」", ref.name), canUndo = false) }
                 } else {
                     jumpTo(paneId, folder)
                 }
@@ -528,7 +530,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun addBookmarkCurrent(paneId: Int = activePaneId()) {
         val place = currentFolder(paneId)
         if (place == null) {
-            _state.update { it.copy(message = "请先进入一个文件夹再添加书签", canUndo = false) }
+            _state.update { it.copy(message = tr("请先进入一个文件夹再添加书签"), canUndo = false) }
             return
         }
         addBookmark(repo.refOf(place))
@@ -539,7 +541,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _state.update {
             it.copy(
                 bookmarks = placesStore.bookmarks,
-                message = if (added) "已添加书签「${ref.label}」" else "「${ref.label}」已在书签中",
+                message = if (added) trF("已添加书签「%1\$s」", tr(ref.label)) else trF("「%1\$s」已在书签中", tr(ref.label)),
                 canUndo = false,
             )
         }
@@ -555,7 +557,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             val place = withContext(Dispatchers.IO) { repo.resolveRef(ref) }
             if (place == null) {
                 _state.update {
-                    it.copy(message = "找不到「${ref.label}」：位置已不存在或授权已失效", canUndo = false)
+                    it.copy(message = trF("找不到「%1\$s」：位置已不存在或授权已失效", tr(ref.label)), canUndo = false)
                 }
             } else {
                 jumpTo(paneId, place)
@@ -569,7 +571,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun describeRef(ref: PlaceRef): String = when {
-        ref.treeUri != null -> "SAF 授权文件夹"
+        ref.treeUri != null -> tr("SAF 授权文件夹")
         RemoteUrls.isRemoteUrl(ref.path) -> ref.path
         else -> repo.displayLocation(ref.path)
     }
@@ -747,7 +749,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                         entries = emptyList(),
                         visibleEntries = emptyList(),
                         loading = false,
-                        error = err.message ?: "读取目录失败",
+                        error = err.message ?: tr("读取目录失败"),
                     )
                 }
                 publishTabs()

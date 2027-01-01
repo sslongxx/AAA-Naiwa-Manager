@@ -9,7 +9,7 @@
 
 AAA Naiwa Manager (repository `AAA-Naiwa-Manager`; Chinese name 「AAA奶蛙管理器」, formerly 「LX管理器」) is an unofficial Android port of the desktop file manager [Arke](https://github.com/Koimsurai/Arke). The interface is written in Kotlin with Jetpack Compose. Core capabilities — sorting, filtering, search, persistent indexing, archive handling, text rendering, and remote access — are reused from the upstream Rust crates (`arke-core`, `arke-formats`, `arke-remote`) and linked into the app through a JNI bridge in `rust/arke-android-bridge`.
 
-- Current version: **0.21.7** (versionCode 48)
+- Current version: **0.21.8** (versionCode 49)
 - Minimum system version: Android 8.0 (API 26)
 - Architectures: arm64-v8a, x86_64
 - Downloads: [Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
@@ -257,7 +257,7 @@ Change the `rev` in `rust/Cargo.toml`, then run `./scripts/build-rust.sh` and `c
 | Minimum Android version | Android 8.0 (API 26) |
 | Target Android version | Android 16 (API 36) |
 | Application ID | `com.lx.manager` (Naiwa) / `com.lx.manager.standard` (standard) |
-| Current version | 0.21.7 (versionCode 48) |
+| Current version | 0.21.8 (versionCode 49) |
 | Upgrading from older versions | Naiwa keeps `com.lx.manager`, so 0.17.0+ builds update in place; the standard edition uses the new `com.lx.manager.standard` ID and installs side by side with Naiwa; builds up to 0.16.1 (`com.arke.android`) must be uninstalled first |
 | Supported ABIs | arm64-v8a, x86_64 |
 

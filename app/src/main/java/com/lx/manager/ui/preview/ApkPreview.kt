@@ -65,6 +65,7 @@ import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.trF
 
 /** APK 解析结果：预览页展示的基本信息、签名、权限与组件。 */
 private data class ApkDetails(
@@ -262,7 +263,7 @@ internal fun ApkPreview(entry: Entry, onSubtitle: (String) -> Unit) {
         loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = c.signal)
         }
-        error != null -> MessageState("无法解析 APK：$error")
+        error != null -> MessageState(trF("无法解析 APK：%1\$s", error))
         details != null -> ApkDetailsView(
             details = details!!,
             canInstall = canInstall,
@@ -349,7 +350,7 @@ private fun ApkDetailsView(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "版本 ${details.versionName}（${details.versionCode}）",
+                                text = trF("版本 %1\$s（%2\$s）", details.versionName, details.versionCode),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = c.muted,
                             )
@@ -385,7 +386,7 @@ private fun ApkDetailsView(
         }
         item {
             ApkSection(tr("签名")) {
-                ApkInfoRow(tr("签名者"), if (details.signerCount > 0) "${details.signerCount} 个" else tr("未找到签名"))
+                ApkInfoRow(tr("签名者"), if (details.signerCount > 0) trF("%1\$s 个", details.signerCount) else tr("未找到签名"))
                 Text(
                     text = details.signatureSha256 ?: "—",
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -395,7 +396,7 @@ private fun ApkDetailsView(
             }
         }
         item {
-            ApkSection("权限（${details.permissions.size}）") {
+            ApkSection(trF("权限（%1\$s）", details.permissions.size)) {
                 if (details.permissions.isEmpty()) {
                     Text(tr("未声明额外权限"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                 } else {
@@ -407,7 +408,7 @@ private fun ApkDetailsView(
                         )
                     }
                     if (details.permissions.size > 120) {
-                        Text("… 其余 ${details.permissions.size - 120} 项已省略", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        Text(trF("… 其余 %1\$s 项已省略", details.permissions.size - 120), style = MaterialTheme.typography.bodySmall, color = c.muted)
                     }
                 }
             }
@@ -466,6 +467,6 @@ private fun ApkComponentGroup(label: String, names: List<String>) {
         )
     }
     if (names.size > 120) {
-        Text("… 其余 ${names.size - 120} 项已省略", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        Text(trF("… 其余 %1\$s 项已省略", names.size - 120), style = MaterialTheme.typography.bodySmall, color = c.muted)
     }
 }

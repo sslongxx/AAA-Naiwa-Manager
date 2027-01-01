@@ -16,6 +16,8 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 一次压缩的结果：写出的 zip 节点、名字、文件/文件夹数与原始字节数。 */
 data class CompressOutcome(
@@ -59,7 +61,7 @@ object ZipCreator {
         desiredName: String,
         onProgress: (done: Long, total: Long, current: String) -> Unit = { _, _, _ -> },
     ): CompressOutcome = withContext(Dispatchers.IO) {
-        if (sources.isEmpty()) throw IOException("没有要压缩的项目")
+        if (sources.isEmpty()) throw IOException(tr("没有要压缩的项目"))
         val targetName = NodeIo.uniqueName(destFolder, desiredName)
         val items = mutableListOf<Item>()
         val visitedDirs = mutableSetOf<String>()
@@ -71,7 +73,7 @@ object ZipCreator {
             if (item.isDir) 0L else (item.node.sizeBytes ?: 0L)
         }
         val created = destFolder.createFile(targetName)
-        val output = created.openOutput(false) ?: throw IOException("无法写入：$targetName")
+        val output = created.openOutput(false) ?: throw IOException(trF("无法写入：%1\$s", targetName))
         var files = 0
         var dirs = 0
         try {
@@ -87,7 +89,7 @@ object ZipCreator {
                         dirs++
                         continue
                     }
-                    val input = item.node.openInput() ?: throw IOException("无法读取：${item.node.name}")
+                    val input = item.node.openInput() ?: throw IOException(trF("无法读取：%1\$s", item.node.name))
                     input.use { stream ->
                         writeFile(zip, item, time, stream, buffer, sampleBuffer, progress)
                     }

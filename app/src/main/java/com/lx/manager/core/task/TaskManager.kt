@@ -26,6 +26,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /**
  * 应用级任务中心：所有耗时的文件操作（复制/移动/回收站/压缩/解压）排成一个串行队列，
@@ -130,7 +132,7 @@ class TaskManager private constructor(context: Context) {
     /** Android 15+：dataSync 前台服务运行时长用完。 */
     fun onServiceTimeout() {
         mainScope.launch {
-            val note = "系统限制了后台任务时长，任务已取消"
+            val note = tr("系统限制了后台任务时长，任务已取消")
             currentId?.let { cancelInternal(it, note) }
             val queuedIds = _tasks.value.filter { it.status == TaskStatus.QUEUED }.map { it.id }
             queuedIds.forEach { cancelInternal(it, note) }
@@ -169,7 +171,7 @@ class TaskManager private constructor(context: Context) {
         currentId = id
         currentCancelNote = null
         conflictAll = null
-        updateTask(id) { it.copy(status = TaskStatus.RUNNING, detail = "准备中…", progress = null) }
+        updateTask(id) { it.copy(status = TaskStatus.RUNNING, detail = tr("准备中…"), progress = null) }
         persistActive()
         ensureService()
         notifyActiveThrottled(force = true)
@@ -179,15 +181,15 @@ class TaskManager private constructor(context: Context) {
                 val result = withContext(Dispatchers.IO) { spec.run(scope) }
                 completeCurrent(result, TaskStatus.DONE, result.message)
             } catch (c: TaskCancelledException) {
-                completeCurrent(null, TaskStatus.CANCELLED, c.message ?: "操作已取消")
+                completeCurrent(null, TaskStatus.CANCELLED, c.message ?: tr("操作已取消"))
             } catch (c: CancellationException) {
-                completeCurrent(null, TaskStatus.CANCELLED, currentCancelNote ?: "操作已取消")
+                completeCurrent(null, TaskStatus.CANCELLED, currentCancelNote ?: tr("操作已取消"))
             } catch (t: Throwable) {
                 val reason = t.message ?: t.javaClass.simpleName
                 val text = if (t is IOException || t is IllegalStateException || t is IllegalArgumentException) {
                     reason
                 } else {
-                    "操作失败：$reason"
+                    trF("操作失败：%1\$s", reason)
                 }
                 completeCurrent(null, TaskStatus.FAILED, text)
             }
@@ -248,7 +250,7 @@ class TaskManager private constructor(context: Context) {
         }
         queue.remove(taskId)
         specs.remove(taskId)
-        val message = note ?: "已取消"
+        val message = note ?: tr("已取消")
         updateTask(taskId) {
             it.copy(
                 status = TaskStatus.CANCELLED,
@@ -310,7 +312,7 @@ class TaskManager private constructor(context: Context) {
         conflictAll?.let { return it }
         val deferred = CompletableDeferred<ConflictDecision?>()
         withContext(Dispatchers.Main.immediate) {
-            if (currentId != taskId) throw CancellationException("任务已结束")
+            if (currentId != taskId) throw CancellationException(tr("任务已结束"))
             conflictDeferred = deferred
             val conflict = TaskConflict(entryName, move, index, total, existingIsDirectory)
             val changed = updateTask(taskId) {
@@ -353,7 +355,7 @@ class TaskManager private constructor(context: Context) {
                     "${Formatter.formatShortFileSize(appContext, done)} / " +
                         "${Formatter.formatShortFileSize(appContext, total)} · $pct%"
                 } else {
-                    "已处理 ${Formatter.formatShortFileSize(appContext, done)}"
+                    trF("已处理 %1\$s", Formatter.formatShortFileSize(appContext, done))
                 }
                 val fraction = if (total != null && total > 0) {
                     (done.toFloat() / total).coerceIn(0f, 1f)
@@ -479,7 +481,7 @@ class TaskManager private constructor(context: Context) {
                 val obj = array.optJSONObject(index) ?: return@mapNotNull null
                 val id = obj.optLong("id", 0L)
                 val kind = runCatching { TaskKind.valueOf(obj.optString("kind")) }.getOrDefault(TaskKind.COPY)
-                val title = obj.optString("title").ifBlank { "未完成的任务" }
+                val title = obj.optString("title").ifBlank { tr("未完成的任务") }
                 Triple(id, kind, title)
             }
         }.getOrDefault(emptyList())
@@ -491,7 +493,7 @@ class TaskManager private constructor(context: Context) {
                 kind = kind,
                 title = title,
                 status = TaskStatus.INTERRUPTED,
-                resultMessage = "应用在任务完成前被关闭",
+                resultMessage = tr("应用在任务完成前被关闭"),
                 finishedAt = now,
             )
         }

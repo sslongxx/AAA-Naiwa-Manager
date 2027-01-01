@@ -4,6 +4,7 @@ package com.lx.manager.core.prefs
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import com.lx.manager.core.i18n.tr
 
 /**
  * 保存下来的位置：本机目录用绝对路径，SAF 目录用授权树 URI + 分段路径。
@@ -118,5 +119,5 @@ internal fun parsePlaceRef(obj: JSONObject?): PlaceRef? {
         buildList { for (j in 0 until seg.length()) add(seg.optString(j)) }
     } ?: emptyList()
     if (label.isBlank() && path.isBlank() && tree == null) return null
-    return PlaceRef(label.ifBlank { path.ifBlank { "文件夹" } }, path, tree, segments)
+    return PlaceRef(label.ifBlank { path.ifBlank { tr("文件夹") } }, path, tree, segments)
 }

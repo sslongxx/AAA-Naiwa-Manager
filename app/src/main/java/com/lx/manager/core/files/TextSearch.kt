@@ -2,6 +2,8 @@ package com.lx.manager.core.files
 
 import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 一次查找命中的区间（左闭右开，字符下标）。 */
 data class TextMatch(val start: Int, val end: Int)
@@ -81,9 +83,9 @@ object TextSearch {
             }
             TextSearchResult(out)
         } catch (e: RegexTimeout) {
-            TextSearchResult(error = TIMEOUT_MESSAGE)
+            TextSearchResult(error = tr(TIMEOUT_MESSAGE))
         } catch (e: RuntimeException) {
-            TextSearchResult(error = "正则匹配失败：${e.message ?: "语法错误"}")
+            TextSearchResult(error = trF("正则匹配失败：%1\$s", e.message  ?: "语法错误"))
         }
     }
 
@@ -164,7 +166,7 @@ object TextSearch {
         } catch (e: IndexOutOfBoundsException) {
             TextReplaceResult(text = text, error = invalidReplacementMessage(e))
         } catch (e: RuntimeException) {
-            TextReplaceResult(text = text, error = "正则替换失败：${e.message ?: "语法错误"}")
+            TextReplaceResult(text = text, error = trF("正则替换失败：%1\$s", e.message  ?: "语法错误"))
         }
     }
 
@@ -187,7 +189,7 @@ object TextSearch {
         return try {
             val matcher = pattern.matcher(DeadlineCharSequence(text, deadline()))
             if (!matcher.find(match.start) || matcher.start() != match.start || matcher.end() != match.end) {
-                return TextReplacement(error = "命中位置已变化，请重新查找")
+                return TextReplacement(error = tr("命中位置已变化，请重新查找"))
             }
             val sb = StringBuilder(text.length.coerceAtMost(match.start + 256))
             matcher.appendReplacement(sb, replacement)
@@ -201,7 +203,7 @@ object TextSearch {
         } catch (e: IndexOutOfBoundsException) {
             TextReplacement(error = invalidReplacementMessage(e))
         } catch (e: RuntimeException) {
-            TextReplacement(error = "正则替换失败：${e.message ?: "语法错误"}")
+            TextReplacement(error = trF("正则替换失败：%1\$s", e.message  ?: "语法错误"))
         }
     }
 
@@ -213,10 +215,10 @@ object TextSearch {
     private fun deadline(): Long = System.nanoTime() + REGEX_TIME_BUDGET_MS * 1_000_000L
 
     private fun invalidRegexMessage(e: PatternSyntaxException): String =
-        "正则表达式无效：${e.description ?: "语法错误"}"
+        trF("正则表达式无效：%1\$s", e.description  ?: "语法错误")
 
     private fun invalidReplacementMessage(e: RuntimeException): String =
-        "替换文本格式不正确（请检查 $ 分组引用与反斜杠）：${e.message ?: "格式错误"}"
+        trF("替换文本格式不正确（请检查 $ 分组引用与反斜杠）：%1\$s", e.message  ?: "格式错误")
 
     private const val TIMEOUT_MESSAGE = "正则匹配超时，请简化表达式后重试"
 

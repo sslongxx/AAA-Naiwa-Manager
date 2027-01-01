@@ -6,6 +6,7 @@ import com.lx.manager.core.prefs.SavedSession
 import com.lx.manager.core.prefs.SavedTab
 import com.lx.manager.core.storage.Place
 import kotlinx.coroutines.flow.update
+import com.lx.manager.core.i18n.tr
 
 /** 会话里每个栏最多记住多少条选中项。 */
 private const val SESSION_MAX_SELECTED = 500
@@ -70,7 +71,7 @@ internal fun BrowserViewModel.restoreSession(saved: SavedSession): Boolean {
     }
     _state.update {
         it.copy(
-            tabs = tabs.map { t -> TabInfo(t.id, t.paneIds.toList(), panes[t.paneIds.first()]?.state?.value?.placeName ?: "存储位置") },
+            tabs = tabs.map { t -> TabInfo(t.id, t.paneIds.toList(), panes[t.paneIds.first()]?.state?.value?.placeName ?: tr("存储位置")) },
             activeTabId = activeTab.id,
             activePaneId = activePane,
             dualMode = dual,

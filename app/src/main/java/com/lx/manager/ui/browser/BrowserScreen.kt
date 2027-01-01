@@ -89,6 +89,7 @@ import com.lx.manager.ui.theme.rememberWallpaper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.trF
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -211,9 +212,9 @@ fun BrowserScreen(
                 }
             }
             runCatching {
-                context.startActivity(Intent.createChooser(intent, "分享 ${files.size} 项"))
+                context.startActivity(Intent.createChooser(intent, trF("分享 %1\$s 项", files.size)))
             }.onFailure { err ->
-                snackbarHostState.showSnackbar("无法分享：${err.message ?: "没有可用应用"}")
+                snackbarHostState.showSnackbar(trF("无法分享：%1\$s", err.message  ?: "没有可用应用"))
             }
         }
     }
@@ -234,7 +235,7 @@ fun BrowserScreen(
             runCatching {
                 context.startActivity(Intent.createChooser(intent, tr("用其他应用打开")))
             }.onFailure { err ->
-                snackbarHostState.showSnackbar("找不到能打开它的应用：${err.message.orEmpty()}")
+                snackbarHostState.showSnackbar(trF("找不到能打开它的应用：%1\$s", err.message.orEmpty()))
             }
         }
     }
@@ -242,7 +243,7 @@ fun BrowserScreen(
     LaunchedEffect(interruptedNotice) {
         if (interruptedNotice > 0) {
             snackbarHostState.showSnackbar(
-                "上次有 $interruptedNotice 个任务在完成前被中断，可在「更多 → 任务」里查看",
+                trF("上次有 %1\$s 个任务在完成前被中断，可在「更多 → 任务」里查看", interruptedNotice),
             )
             taskManager.consumeInterruptedNotice()
         }
@@ -407,7 +408,7 @@ fun BrowserScreen(
                         }
                         if (activeHasSelection) {
                             Text(
-                                text = "已选 ${selectedEntries.size} 项",
+                                text = trF("已选 %1\$s 项", selectedEntries.size),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = c.ink,
@@ -727,7 +728,7 @@ fun BrowserScreen(
     extractTargets?.let { targets ->
         ExtractOptionsDialog(
             defaultFolderName = targets.firstOrNull()?.name?.substringBeforeLast('.')
-                ?.takeIf { it.isNotBlank() } ?: "已解压",
+                ?.takeIf { it.isNotBlank() } ?: tr("已解压"),
             archiveCount = targets.size,
             hasOtherPane = otherPaneIsLocal,
             onDismiss = { extractTargets = null },
@@ -771,9 +772,9 @@ fun BrowserScreen(
             onDismissRequest = { confirmDeleteTargets = null },
             title = if (hasRemote) tr("永久删除？") else tr("移到回收站？"),
             subtitle = if (hasRemote) {
-                "将永久删除选中的 ${targets.size} 项。网络位置上的项目不会进入回收站，删除后无法恢复。"
+                trF("将永久删除选中的 %1\$s 项。网络位置上的项目不会进入回收站，删除后无法恢复。", targets.size)
             } else {
-                "将把选中的 ${targets.size} 项移到回收站。删除后可在提示条点「撤销」立即还原，也可在右上角菜单的「回收站」里找回。"
+                trF("将把选中的 %1\$s 项移到回收站。删除后可在提示条点「撤销」立即还原，也可在右上角菜单的「回收站」里找回。", targets.size)
             },
             buttons = {
                 ArkeTextButton(tr("取消"), onClick = { confirmDeleteTargets = null })
@@ -961,27 +962,27 @@ private fun ToolbarActionButtons(
         if (action !in selected || !toolbarActionAvailable(action, activeState)) return@forEach
         when (action) {
             ToolbarAction.SEARCH -> IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_search, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_search, tr(action.label), c.ink)
             }
 
             ToolbarAction.PLACES -> IconButton(onClick = onPlaces, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_pin, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_pin, tr(action.label), c.ink)
             }
 
             ToolbarAction.HOME -> IconButton(onClick = { viewModel.goHome(activePaneId) }, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_drive, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_drive, tr(action.label), c.ink)
             }
 
             ToolbarAction.REFRESH -> IconButton(onClick = { viewModel.refreshActiveTab() }, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_refresh, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_refresh, tr(action.label), c.ink)
             }
 
             ToolbarAction.NEW_FOLDER -> IconButton(onClick = onNewFolder, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_folder_plus, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_folder_plus, tr(action.label), c.ink)
             }
 
             ToolbarAction.JUMP -> IconButton(onClick = onJump, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_copy_path, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_copy_path, tr(action.label), c.ink)
             }
 
             ToolbarAction.DUAL -> IconButton(
@@ -990,7 +991,7 @@ private fun ToolbarActionButtons(
             ) {
                 ToolbarIcon(
                     R.drawable.ic_arke_split,
-                    action.label,
+                    tr(action.label),
                     if (ui.dualMode) c.signal else c.ink,
                 )
             }
@@ -1001,7 +1002,7 @@ private fun ToolbarActionButtons(
             ) {
                 ToolbarIcon(
                     R.drawable.ic_arke_eye_off,
-                    action.label,
+                    tr(action.label),
                     if (ui.showHidden) c.signal else c.ink,
                 )
             }
@@ -1009,19 +1010,19 @@ private fun ToolbarActionButtons(
             ToolbarAction.SORT -> SortToolbarMenuButton(viewModel = viewModel, activeState = activeState, activePaneId = activePaneId)
 
             ToolbarAction.SHELF -> IconButton(onClick = onOpenShelf, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_layers, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_layers, tr(action.label), c.ink)
             }
 
             ToolbarAction.TASKS -> IconButton(onClick = onOpenTasks, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_clock, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_clock, tr(action.label), c.ink)
             }
 
             ToolbarAction.TRASH -> IconButton(onClick = onOpenTrash, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_trash, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_trash, tr(action.label), c.ink)
             }
 
             ToolbarAction.SETTINGS -> IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
-                ToolbarIcon(R.drawable.ic_arke_settings, action.label, c.ink)
+                ToolbarIcon(R.drawable.ic_arke_settings, tr(action.label), c.ink)
             }
         }
     }

@@ -11,6 +11,7 @@ import com.lx.manager.MainActivity
 import com.lx.manager.R
 import com.lx.manager.core.files.FileNames
 import java.io.File
+import com.lx.manager.core.i18n.tr
 
 /**
  * 把本机文件夹固定成桌面快捷方式。
@@ -45,7 +46,7 @@ object FolderShortcut {
     /** 请求桌面固定这个文件夹；桌面（launcher）不支持或拒绝时返回 false。 */
     fun requestPin(context: Context, folder: File, displayName: String): Boolean {
         val app = context.applicationContext
-        val fallbackName = folder.name.ifEmpty { "文件夹" }
+        val fallbackName = folder.name.ifEmpty { tr("文件夹") }
         val short = FileNames.shortcutLabel(displayName.ifBlank { fallbackName })
         val long = "${Branding.APP_NAME} · " + FileNames.shortcutLabel(displayName.ifBlank { fallbackName }, 48)
         val info = ShortcutInfoCompat.Builder(app, shortcutId(folder.absolutePath))

@@ -64,6 +64,7 @@ import com.lx.manager.ui.theme.ThemeMode
 import com.lx.manager.ui.theme.buildArkeColors
 import com.lx.manager.ui.theme.prefersDark
 import com.lx.manager.ui.theme.rememberWallpaper
+import com.lx.manager.core.i18n.trF
 
 /** 设置页展示的全部取值；由根界面从偏好与会话状态里读出。 */
 data class SettingsValues(
@@ -85,7 +86,7 @@ data class SettingsValues(
     val remoteCount: Int = 0,
     val wallpaperPath: String? = null,
     val wallpaperScrim: WallpaperScrim = WallpaperScrim.default,
-    val versionName: String = "0.21.7",
+    val versionName: String = "0.21.8",
 )
 
 @Composable
@@ -239,7 +240,7 @@ internal fun AppearanceSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ArkeCardHeading("界面字号 · ${values.uiScale.percent}%")
+            ArkeCardHeading(trF("界面字号 · %1\$s%%", values.uiScale.percent))
             ArkeSegmented(
                 options = UiScale.entries,
                 selected = values.uiScale,
@@ -426,9 +427,9 @@ private fun ToolbarSettingsCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            ArkeCardHeading("顶栏工具栏 · 已选 ${selected.size}/${ToolbarAction.MAX_VISIBLE}")
+            ArkeCardHeading(trF("顶栏工具栏 · 已选 %1\$s/%2\$s", selected.size, ToolbarAction.MAX_VISIBLE))
             Text(
-                text = "选择显示在顶栏右侧的按钮，最多 ${ToolbarAction.MAX_VISIBLE} 个。未勾选的功能仍可在「更多」菜单里使用，「更多」始终保留。",
+                text = trF("选择显示在顶栏右侧的按钮，最多 %1\$s 个。未勾选的功能仍可在「更多」菜单里使用，「更多」始终保留。", ToolbarAction.MAX_VISIBLE),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.subtle,
             )
@@ -561,7 +562,7 @@ internal fun ToolsSection(
             ArkeSettingRow(
                 title = tr("网络位置"),
                 description = if (values.remoteCount > 0) {
-                    "已保存 ${values.remoteCount} 个连接（SFTP / WebDAV / FTP）"
+                    trF("已保存 %1\$s 个连接（SFTP / WebDAV / FTP）", values.remoteCount)
                 } else {
                     tr("SFTP / WebDAV / FTP，连接与密码只保存在本机")
                 },
@@ -590,7 +591,7 @@ internal fun AboutSection(
                 color = c.ink,
             )
             Text(
-                text = "${Branding.APP_NAME}：Unofficial Android port of Arke. 配色、字体规则、文件图标与界面图标来自 Koimsurai/Arke（AGPL-3.0）；" +
+                text = trF("%1\$s：Unofficial Android port of Arke. 配色、字体规则、文件图标与界面图标来自 Koimsurai/Arke（AGPL-3.0）；", Branding.APP_NAME) +
                     tr("轻阅版 PDF 阅读器来自 sslongxx/qingyue（MIT）。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,

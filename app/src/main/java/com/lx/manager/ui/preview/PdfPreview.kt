@@ -44,6 +44,8 @@ import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 // ───────────────────────── PDF ─────────────────────────
 
@@ -87,7 +89,7 @@ internal fun PdfPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                 val file = File(cacheDir, "current.pdf")
                 entry.node.openInput()?.use { input ->
                     FileOutputStream(file).use { output -> input.copyTo(output) }
-                } ?: error("无法打开文件")
+                } ?: error(tr("无法打开文件"))
                 val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 try {
                     PdfDocument(pfd, PdfRenderer(pfd))
@@ -98,9 +100,9 @@ internal fun PdfPreview(entry: Entry, onSubtitle: (String) -> Unit) {
             }
         }.onSuccess { opened ->
             doc = opened
-            onSubtitle("PDF · ${opened.pageCount} 页")
+            onSubtitle(trF("PDF · %1\$s 页", opened.pageCount))
         }.onFailure { err ->
-            error = if (err is SecurityException) "这个 PDF 有密码保护，暂不支持预览" else (err.message ?: err.javaClass.simpleName)
+            error = if (err is SecurityException) tr("这个 PDF 有密码保护，暂不支持预览") else (err.message ?: err.javaClass.simpleName)
         }
     }
 
@@ -119,7 +121,7 @@ internal fun PdfPreview(entry: Entry, onSubtitle: (String) -> Unit) {
     }
 
     when {
-        error != null -> MessageState("无法预览 PDF：$error")
+        error != null -> MessageState(trF("无法预览 PDF：%1\$s", error))
 
         doc == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = Arke.colors.signal)
@@ -139,7 +141,7 @@ internal fun PdfPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                     if (bitmap != null) {
                         Image(
                             bitmap = bitmap.asImageBitmap(),
-                            contentDescription = "PDF 第 ${pageIndex + 1} 页",
+                            contentDescription = trF("PDF 第 %1\$s 页", pageIndex + 1),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -166,7 +168,7 @@ internal fun PdfPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                         ),
                     ) {
                         Icon(Icons.Filled.ChevronLeft, contentDescription = null)
-                        Text("上一页")
+                        Text(tr("上一页"))
                     }
                     Text(
                         text = "${pageIndex + 1} / ${current.pageCount}",
@@ -181,7 +183,7 @@ internal fun PdfPreview(entry: Entry, onSubtitle: (String) -> Unit) {
                             disabledContentColor = c.disabled,
                         ),
                     ) {
-                        Text("下一页")
+                        Text(tr("下一页"))
                         Icon(Icons.Filled.ChevronRight, contentDescription = null)
                     }
                 }

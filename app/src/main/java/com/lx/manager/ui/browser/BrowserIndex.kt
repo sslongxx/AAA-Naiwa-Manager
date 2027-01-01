@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
 
 /** 全盘索引最多收录的条目数：超过后不再进入更深目录，避免把手机存储整个吞掉。 */
 private const val INDEX_MAX_ITEMS = 300_000
@@ -79,7 +80,7 @@ internal fun BrowserViewModel.rebuildIndex() {
     viewModelScope.launch {
         val ok = withContext(Dispatchers.IO) { ArkeNative.indexRebuild() }
         lastUndo = null
-        _state.update { it.copy(message = if (ok) "已开始重建全盘索引" else "全盘索引暂不可用", canUndo = false) }
+        _state.update { it.copy(message = if (ok) tr("已开始重建全盘索引") else tr("全盘索引暂不可用"), canUndo = false) }
         if (ok) {
             delay(150)
             applyIndexStatus()

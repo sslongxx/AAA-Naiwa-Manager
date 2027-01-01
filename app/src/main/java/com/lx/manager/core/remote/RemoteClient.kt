@@ -6,6 +6,7 @@ import com.lx.manager.nativebridge.ArkeNative
 import com.lx.manager.nativebridge.NativeRemoteEntry
 import com.lx.manager.nativebridge.NativeRemoteResult
 import java.io.File
+import com.lx.manager.core.i18n.tr
 
 /**
  * 网络模块的进程级初始化：known_hosts 放在应用私有目录，下载缓存放在 cacheDir/remote。
@@ -31,7 +32,7 @@ object RemoteSession {
     }
 
     /** 本地上传临时文件与缓存副本所在目录。 */
-    fun cacheDir(): File = cacheDirectory ?: error("网络模块尚未初始化")
+    fun cacheDir(): File = cacheDirectory ?: error(tr("网络模块尚未初始化"))
 
     fun uploadTempDir(): File = File(cacheDir(), "upload").apply { mkdirs() }
 }
@@ -44,45 +45,45 @@ object RemoteClient {
     fun connect(connection: RemoteConnection, password: String?): NativeRemoteResult =
         ArkeNative.remoteConnect(connection.rootUrl, password, connection.allowInsecure)
 
-    fun list(url: String): List<NativeRemoteEntry> = require(ArkeNative.remoteList(url), "读取目录失败").items
+    fun list(url: String): List<NativeRemoteEntry> = require(ArkeNative.remoteList(url), tr("读取目录失败")).items
 
     /** 查询单项属性；不存在返回 null，其余错误抛出。 */
     fun stat(url: String): NativeRemoteEntry? {
         val result = ArkeNative.remoteStat(url)
         if (result.ok) return result.entry
         if (result.errorCode == "not_found") return null
-        throw failure(result, "读取属性失败")
+        throw failure(result, tr("读取属性失败"))
     }
 
     fun mkdir(url: String) {
-        require(ArkeNative.remoteMkdir(url), "无法新建文件夹")
+        require(ArkeNative.remoteMkdir(url), tr("无法新建文件夹"))
     }
 
     fun createEmpty(url: String) {
-        require(ArkeNative.remoteCreateEmpty(url), "无法新建文件")
+        require(ArkeNative.remoteCreateEmpty(url), tr("无法新建文件"))
     }
 
     fun rename(fromUrl: String, toUrl: String) {
-        require(ArkeNative.remoteRename(fromUrl, toUrl), "重命名失败")
+        require(ArkeNative.remoteRename(fromUrl, toUrl), tr("重命名失败"))
     }
 
     fun delete(url: String) {
-        require(ArkeNative.remoteDelete(url), "删除失败")
+        require(ArkeNative.remoteDelete(url), tr("删除失败"))
     }
 
     /** 取远程文件到本地缓存（按修改时间 / 大小复用），返回缓存文件。 */
     fun fetch(url: String): File {
-        val result = require(ArkeNative.remoteFetch(url), "下载文件失败")
-        val path = result.file ?: throw RemoteException("other", null, "下载文件失败：没有返回缓存路径")
+        val result = require(ArkeNative.remoteFetch(url), tr("下载文件失败"))
+        val path = result.file ?: throw RemoteException("other", null, tr("下载文件失败：没有返回缓存路径"))
         return File(path)
     }
 
     fun download(url: String, localPath: String) {
-        require(ArkeNative.remoteDownload(url, localPath), "下载失败")
+        require(ArkeNative.remoteDownload(url, localPath), tr("下载失败"))
     }
 
     fun upload(url: String, localPath: String) {
-        require(ArkeNative.remoteUpload(url, localPath), "上传失败")
+        require(ArkeNative.remoteUpload(url, localPath), tr("上传失败"))
     }
 
     fun require(result: NativeRemoteResult, fallback: String): NativeRemoteResult {

@@ -8,6 +8,8 @@ import com.lx.manager.core.storage.isPathUnder
 import com.lx.manager.core.storage.pruneStack
 import com.lx.manager.core.storage.pruneVolumeFromStack
 import kotlinx.coroutines.flow.update
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /**
  * 从系统设置页或权限弹窗回来时重新检查授权状态。
@@ -49,9 +51,9 @@ internal fun BrowserViewModel.onPermissionRevoked() {
     _systemEvents.trySend(SystemUiEvent.PermissionRevoked)
     ensureIndex()
     val text = buildString {
-        append("「所有文件访问」权限已被收回")
-        if (moved > 0) append("，已返回存储位置")
-        if (clearedClipboard) append("，剪贴板已清空")
+        append(tr("「所有文件访问」权限已被收回"))
+        if (moved > 0) append(tr("，已返回存储位置"))
+        if (clearedClipboard) append(tr("，剪贴板已清空"))
     }
     _state.update { it.copy(message = text, canUndo = false) }
     saveSession()
@@ -71,7 +73,7 @@ internal fun BrowserViewModel.onVolumesChanged(changes: List<VolumeChange>) {
     for (change in changes) {
         when (change) {
             is VolumeChange.Mounted -> {
-                notes += "已挂载「${change.volume.label}」"
+                notes += trF("已挂载「%1\$s」", tr(change.volume.label))
                 refreshVolumePlaces()
                 indexDirty = true
             }
@@ -97,9 +99,9 @@ internal fun BrowserViewModel.onVolumesChanged(changes: List<VolumeChange>) {
                     }
                 }
                 notes += if (left > 0) {
-                    "「${change.volume.label}」已移除，已退回上一位置"
+                    trF("「%1\$s」已移除，已退回上一位置", tr(change.volume.label))
                 } else {
-                    "「${change.volume.label}」已移除"
+                    trF("「%1\$s」已移除", tr(change.volume.label))
                 }
                 _systemEvents.trySend(SystemUiEvent.VolumeDetached(root, change.volume.label))
                 indexDirty = true

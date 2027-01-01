@@ -12,6 +12,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /**
  * 网络位置上的一个文件或文件夹（SFTP / WebDAV / FTP）：URL 是它唯一的身份，
@@ -78,7 +80,7 @@ data class RemoteNode(
     }
 
     override fun openOutput(append: Boolean): OutputStream {
-        if (append) throw IOException("网络位置不支持追加写入")
+        if (append) throw IOException(tr("网络位置不支持追加写入"))
         val temp = File(RemoteSession.uploadTempDir(), "upload-${UUID.randomUUID()}.part")
         val fileOut = FileOutputStream(temp)
         return object : FilterOutputStream(fileOut) {
@@ -123,4 +125,4 @@ data class RemoteNode(
 }
 
 /** 把原生层的失败转成可读说明（并保留错误码，界面可据此弹密码框 / 指纹确认）。 */
-fun RemoteException.readable(): String = message ?: "网络操作失败（$code）"
+fun RemoteException.readable(): String = message ?: trF("网络操作失败（%1\$s）", code)

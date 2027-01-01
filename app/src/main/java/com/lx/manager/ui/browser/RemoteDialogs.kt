@@ -37,6 +37,8 @@ import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeDialog
 import com.lx.manager.ui.theme.ArkePrimaryButton
 import com.lx.manager.ui.theme.ArkeTextButton
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 连接需要密码（或密码被服务器拒绝）时的输入框。 */
 @Composable
@@ -51,12 +53,12 @@ internal fun RemotePasswordDialog(
     var remember by remember(connection.id) { mutableStateOf(connection.rememberPassword) }
     ArkeDialog(
         onDismissRequest = onDismiss,
-        title = "登录「${connection.label}」",
-        subtitle = prompt.message ?: "请输入密码",
+        title = trF("登录「%1\$s」", tr(connection.label)),
+        subtitle = prompt.message ?: tr("请输入密码"),
         buttons = {
-            ArkeTextButton(text = "取消", onClick = onDismiss)
+            ArkeTextButton(text = tr("取消"), onClick = onDismiss)
             ArkePrimaryButton(
-                text = "连接",
+                text = tr("连接"),
                 onClick = { onSubmit(password, remember) },
             )
         },
@@ -65,7 +67,7 @@ internal fun RemotePasswordDialog(
             value = password,
             onValueChange = { password = it },
             singleLine = true,
-            label = { Text("密码") },
+            label = { Text(tr("密码")) },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -75,7 +77,7 @@ internal fun RemotePasswordDialog(
         ) {
             Checkbox(checked = remember, onCheckedChange = { remember = it })
             Text(
-                text = "记住密码（用系统密钥库加密保存）",
+                text = tr("记住密码（用系统密钥库加密保存）"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.ink,
             )
@@ -94,25 +96,25 @@ internal fun RemoteHostKeyDialog(
     val key = prompt.hostKey
     ArkeDialog(
         onDismissRequest = onDismiss,
-        title = if (prompt.changed) "主机指纹已变化" else "确认主机指纹",
+        title = if (prompt.changed) tr("主机指纹已变化") else tr("确认主机指纹"),
         subtitle = if (prompt.changed) {
-            "服务器「${prompt.connection.host}」出示的指纹与之前保存的不同。如果这不是你刚更换过密钥的服务器，应立即取消连接。"
+            trF("服务器「%1\$s」出示的指纹与之前保存的不同。如果这不是你刚更换过密钥的服务器，应立即取消连接。", prompt.connection.host)
         } else {
-            "这是第一次连接到「${prompt.connection.host}」。请核对下面的指纹与服务器管理员提供的一致后再继续。"
+            trF("这是第一次连接到「%1\$s」。请核对下面的指纹与服务器管理员提供的一致后再继续。", prompt.connection.host)
         },
         buttons = {
-            ArkeTextButton(text = "取消", onClick = onDismiss)
+            ArkeTextButton(text = tr("取消"), onClick = onDismiss)
             ArkePrimaryButton(
-                text = if (prompt.changed) "仍然信任" else "信任并继续",
+                text = if (prompt.changed) tr("仍然信任") else tr("信任并继续"),
                 danger = prompt.changed,
                 onClick = { onTrust(key) },
             )
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("主机：${key.host}", style = MaterialTheme.typography.bodySmall, color = c.ink)
-            Text("算法：${key.algorithm}", style = MaterialTheme.typography.bodySmall, color = c.ink)
-            Text("指纹：", style = MaterialTheme.typography.labelMedium, color = c.muted)
+            Text(trF("主机：%1\$s", key.host), style = MaterialTheme.typography.bodySmall, color = c.ink)
+            Text(trF("算法：%1\$s", key.algorithm), style = MaterialTheme.typography.bodySmall, color = c.ink)
+            Text(tr("指纹："), style = MaterialTheme.typography.labelMedium, color = c.muted)
             Text(
                 text = key.fingerprint,
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -133,15 +135,15 @@ internal fun RemoteInsecureDialog(
     val connection = prompt.connection
     ArkeDialog(
         onDismissRequest = onDismiss,
-        title = "允许明文连接？",
-        subtitle = "「${connection.label}」使用${connection.protocol.label}，密码和文件内容会以未加密的方式在网络上传输，可能被同一网络中的其他人看到。",
+        title = tr("允许明文连接？"),
+        subtitle = trF("「%1\$s」使用%2\$s，密码和文件内容会以未加密的方式在网络上传输，可能被同一网络中的其他人看到。", tr(connection.label), tr(connection.protocol.label)),
         buttons = {
-            ArkeTextButton(text = "取消", onClick = onDismiss)
-            ArkePrimaryButton(text = "仍然连接", danger = true, onClick = onAllow)
+            ArkeTextButton(text = tr("取消"), onClick = onDismiss)
+            ArkePrimaryButton(text = tr("仍然连接"), danger = true, onClick = onAllow)
         },
     ) {
         Text(
-            text = "只有在信任的网络（例如家里的局域网）里才建议这样做；能选 SFTP 或 WebDAV（HTTPS）时请优先改用加密协议。",
+            text = tr("只有在信任的网络（例如家里的局域网）里才建议这样做；能选 SFTP 或 WebDAV（HTTPS）时请优先改用加密协议。"),
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
         )
@@ -160,16 +162,16 @@ internal fun RemoteManagerDialog(
     val c = Arke.colors
     ArkeDialog(
         onDismissRequest = onDismiss,
-        title = "网络位置",
-        subtitle = "SFTP（SSH 文件传输）· WebDAV（HTTPS / HTTP）· FTP。连接列表与密码只保存在这台设备上。",
+        title = tr("网络位置"),
+        subtitle = tr("SFTP（SSH 文件传输）· WebDAV（HTTPS / HTTP）· FTP。连接列表与密码只保存在这台设备上。"),
         buttons = {
-            ArkeTextButton(text = "关闭", onClick = onDismiss)
-            ArkePrimaryButton(text = "添加连接", onClick = onAdd)
+            ArkeTextButton(text = tr("关闭"), onClick = onDismiss)
+            ArkePrimaryButton(text = tr("添加连接"), onClick = onAdd)
         },
     ) {
         if (connections.isEmpty()) {
             Text(
-                text = "还没有网络位置。点「添加连接」填写服务器地址、用户名和起始文件夹即可访问。",
+                text = tr("还没有网络位置。点「添加连接」填写服务器地址、用户名和起始文件夹即可访问。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
@@ -197,8 +199,8 @@ internal fun RemoteManagerDialog(
                                 maxLines = 1,
                             )
                         }
-                        ArkeTextButton(text = "编辑", onClick = { onEdit(connection) })
-                        ArkeTextButton(text = "删除", danger = true, onClick = { onDelete(connection) })
+                        ArkeTextButton(text = tr("编辑"), onClick = { onEdit(connection) })
+                        ArkeTextButton(text = tr("删除"), danger = true, onClick = { onDelete(connection) })
                     }
                 }
             }
@@ -232,11 +234,11 @@ internal fun RemoteEditDialog(
 
     ArkeDialog(
         onDismissRequest = onDismiss,
-        title = if (initial == null) "添加网络位置" else "编辑网络位置",
+        title = if (initial == null) tr("添加网络位置") else tr("编辑网络位置"),
         buttons = {
-            ArkeTextButton(text = "取消", onClick = onDismiss)
+            ArkeTextButton(text = tr("取消"), onClick = onDismiss)
             ArkePrimaryButton(
-                text = "保存",
+                text = tr("保存"),
                 enabled = canSave,
                 onClick = {
                     val scheme = protocol.scheme
@@ -265,7 +267,7 @@ internal fun RemoteEditDialog(
                 value = label,
                 onValueChange = { label = it },
                 singleLine = true,
-                label = { Text("名称（可留空，默认用主机名）") },
+                label = { Text(tr("名称（可留空，默认用主机名）")) },
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -291,7 +293,7 @@ internal fun RemoteEditDialog(
             }
             if (protocol.needsInsecureConfirm) {
                 Text(
-                    text = "${protocol.label} 不加密传输，保存后连接时还会再确认一次。",
+                    text = trF("%1\$s 不加密传输，保存后连接时还会再确认一次。", tr(protocol.label)),
                     style = MaterialTheme.typography.labelSmall,
                     color = c.danger,
                 )
@@ -302,7 +304,7 @@ internal fun RemoteEditDialog(
                     onValueChange = { host = it.trim() },
                     singleLine = true,
                     isError = host.isNotEmpty() && !hostOk,
-                    label = { Text("主机（域名或 IP）") },
+                    label = { Text(tr("主机（域名或 IP）")) },
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
@@ -310,7 +312,7 @@ internal fun RemoteEditDialog(
                     onValueChange = { value -> portText = value.filter { it.isDigit() }.take(5) },
                     singleLine = true,
                     isError = portText.isNotEmpty() && !portOk,
-                    label = { Text("端口") },
+                    label = { Text(tr("端口")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(0.45f),
                 )
@@ -319,7 +321,7 @@ internal fun RemoteEditDialog(
                 value = user,
                 onValueChange = { user = it.trim() },
                 singleLine = true,
-                label = { Text("用户名（匿名 FTP 可留空）") },
+                label = { Text(tr("用户名（匿名 FTP 可留空）")) },
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -328,8 +330,8 @@ internal fun RemoteEditDialog(
                 singleLine = true,
                 label = {
                     Text(
-                        if (initial?.rememberPassword == true) "密码（留空则保持已保存的密码）"
-                        else "密码（可留空，连接时再输入）",
+                        if (initial?.rememberPassword == true) tr("密码（留空则保持已保存的密码）")
+                        else tr("密码（可留空，连接时再输入）"),
                     )
                 },
                 visualTransformation = PasswordVisualTransformation(),
@@ -341,7 +343,7 @@ internal fun RemoteEditDialog(
             ) {
                 Checkbox(checked = remember, onCheckedChange = { remember = it })
                 Text(
-                    text = "记住密码（用系统密钥库加密保存）",
+                    text = tr("记住密码（用系统密钥库加密保存）"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.ink,
                 )
@@ -350,7 +352,7 @@ internal fun RemoteEditDialog(
                 value = path,
                 onValueChange = { path = it },
                 singleLine = true,
-                label = { Text("起始文件夹（默认 /）") },
+                label = { Text(tr("起始文件夹（默认 /）")) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }

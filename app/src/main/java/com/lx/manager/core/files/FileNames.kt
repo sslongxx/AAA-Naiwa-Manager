@@ -1,5 +1,7 @@
 package com.lx.manager.core.files
 
+import com.lx.manager.core.i18n.tr
+
 /** 文件名与压缩包命名相关的小工具（纯函数，便于单元测试）。 */
 object FileNames {
     private val ARCHIVE_SUFFIXES = listOf(
@@ -21,18 +23,18 @@ object FileNames {
             if (ARCHIVE_SUFFIXES.any { stripped.lowercase().endsWith(it) }) name = stripped
         }
         RAR_PART.matchEntire(name)?.let { match ->
-            return match.groupValues[1].trim('.', ' ').ifBlank { "解压结果" }
+            return match.groupValues[1].trim('.', ' ').ifBlank { tr("解压结果") }
         }
         val lower = name.lowercase()
         val cut = ARCHIVE_SUFFIXES.firstOrNull { lower.endsWith(it) }
         val stem = if (cut != null) name.dropLast(cut.length) else name.substringBeforeLast('.', name)
-        return stem.trim('.', ' ').ifBlank { "解压结果" }
+        return stem.trim('.', ' ').ifBlank { tr("解压结果") }
     }
 
     /** 桌面快捷方式短标题：折叠空白、按 Unicode 字符截断（超出用 …），空名退回「文件夹」。 */
     fun shortcutLabel(raw: String, maxLength: Int = 24): String {
         val clean = raw.trim().replace(Regex("\\s+"), " ")
-        if (clean.isEmpty()) return "文件夹"
+        if (clean.isEmpty()) return tr("文件夹")
         val limit = maxLength.coerceAtLeast(2)
         if (clean.codePointCount(0, clean.length) <= limit) return clean
         val cut = clean.substring(0, clean.offsetByCodePoints(0, limit - 1))

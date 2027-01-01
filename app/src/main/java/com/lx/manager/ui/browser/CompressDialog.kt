@@ -24,6 +24,7 @@ import com.lx.manager.ui.theme.Arke
 import com.lx.manager.ui.theme.ArkeDialog
 import com.lx.manager.ui.theme.ArkePrimaryButton
 import com.lx.manager.ui.theme.ArkeTextButton
+import com.lx.manager.core.i18n.trF
 
 private val SPLIT_OPTIONS: List<Pair<Long, String>> = listOf(
     0L to tr("不分卷"),
@@ -54,7 +55,7 @@ internal fun CompressDialog(
     ArkeDialog(
         onDismissRequest = onDismiss,
         title = tr("压缩"),
-        subtitle = if (itemCount > 0) "已选 $itemCount 项" else null,
+        subtitle = if (itemCount > 0) trF("已选 %1\$s 项", itemCount) else null,
         buttons = {
             ArkeTextButton(text = tr("取消"), onClick = onDismiss)
             ArkePrimaryButton(
@@ -79,7 +80,7 @@ internal fun CompressDialog(
             singleLine = true,
             label = { Text(tr("压缩包名称")) },
             supportingText = {
-                Text("将生成：${fullName}" + if (splitBytes > 0 && format.supportsSplit) tr("（分卷：.001、.002…）") else "")
+                Text(trF("将生成：%1\$s", fullName) + if (splitBytes > 0 && format.supportsSplit) tr("（分卷：.001、.002…）") else "")
             },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -98,7 +99,7 @@ internal fun CompressDialog(
                         if (!option.supportsPassword) password = ""
                         if (!option.supportsSplit) splitBytes = 0L
                     },
-                    label = { Text(option.label) },
+                    label = { Text(tr(option.label)) },
                 )
             }
         }

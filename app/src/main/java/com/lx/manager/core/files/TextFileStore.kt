@@ -8,6 +8,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /**
  * 编辑器读写文本走这里：本机先写同目录临时文件再替换（写一半失败不会损坏原文件），
@@ -46,21 +48,21 @@ object TextFileStore {
         when (node) {
             is LocalNode -> writeLocal(node.file, bytes)
             is SafNode -> {
-                val out = node.openOutput() ?: throw IOException("无法写入文件：${node.name}")
+                val out = node.openOutput() ?: throw IOException(trF("无法写入文件：%1\$s", node.name))
                 out.use { it.write(bytes) }
             }
 
             // 远程文件：关闭输出流时整份上传；失败会抛出
             is RemoteNode -> {
-                val out = node.openOutput() ?: throw IOException("无法写入文件：${node.name}")
+                val out = node.openOutput() ?: throw IOException(trF("无法写入文件：%1\$s", node.name))
                 out.use { it.write(bytes) }
             }
         }
     }
 
     private fun writeLocal(file: File, bytes: ByteArray) {
-        val dir = file.parentFile ?: throw IOException("找不到文件所在的文件夹")
-        if (!dir.isDirectory) throw IOException("文件夹不存在：${dir.name}")
+        val dir = file.parentFile ?: throw IOException(tr("找不到文件所在的文件夹"))
+        if (!dir.isDirectory) throw IOException(trF("文件夹不存在：%1\$s", dir.name))
         val temp = File(dir, ".${file.name}.arke-save")
         try {
             FileOutputStream(temp).use { out ->

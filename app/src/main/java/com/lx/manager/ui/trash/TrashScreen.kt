@@ -52,6 +52,8 @@ import com.lx.manager.ui.theme.ArkePaper
 import com.lx.manager.ui.theme.ArkePrimaryButton
 import com.lx.manager.ui.theme.ArkeTextButton
 import java.util.Date
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,14 +97,14 @@ fun TrashScreen(
                     IconButton(onClick = onClose) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arke_arrow_left),
-                            contentDescription = "返回",
+                            contentDescription = tr("返回"),
                             tint = c.ink,
                         )
                     }
                 },
                 title = {
                     Column {
-                        Text("回收站", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                        Text(tr("回收站"), style = MaterialTheme.typography.titleMedium, color = c.ink)
                         Text(
                             text = "Android/data/${context.packageName}/files/LxTrash",
                             style = MaterialTheme.typography.labelSmall,
@@ -117,7 +119,7 @@ fun TrashScreen(
                         IconButton(onClick = { confirmClear = true }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_arke_trash),
-                                contentDescription = "清空回收站",
+                                contentDescription = tr("清空回收站"),
                                 tint = c.ink,
                             )
                         }
@@ -153,9 +155,9 @@ fun TrashScreen(
                                 tint = c.subtle,
                                 modifier = Modifier.size(44.dp),
                             )
-                            Text("回收站是空的", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                            Text(tr("回收站是空的"), style = MaterialTheme.typography.titleSmall, color = c.ink)
                             Text(
-                                text = "在文件列表里长按多选，删除的项目会先放到这里，可以还原。",
+                                text = tr("在文件列表里长按多选，删除的项目会先放到这里，可以还原。"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = c.muted,
                                 textAlign = TextAlign.Center,
@@ -183,12 +185,12 @@ fun TrashScreen(
     if (confirmClear) {
         ArkeDialog(
             onDismissRequest = { confirmClear = false },
-            title = "清空回收站？",
-            subtitle = "将永久删除回收站里的 ${state.items.size} 项，无法恢复。",
+            title = tr("清空回收站？"),
+            subtitle = trF("将永久删除回收站里的 %1\$s 项，无法恢复。", state.items.size),
             buttons = {
-                ArkeTextButton(text = "取消", onClick = { confirmClear = false })
+                ArkeTextButton(text = tr("取消"), onClick = { confirmClear = false })
                 ArkePrimaryButton(
-                    text = "清空",
+                    text = tr("清空"),
                     danger = true,
                     onClick = {
                         confirmClear = false
@@ -202,12 +204,12 @@ fun TrashScreen(
     pendingDelete?.let { item ->
         ArkeDialog(
             onDismissRequest = { pendingDelete = null },
-            title = "永久删除？",
-            subtitle = "「${item.name}」将被永久删除，无法恢复。",
+            title = tr("永久删除？"),
+            subtitle = trF("「%1\$s」将被永久删除，无法恢复。", item.name),
             buttons = {
-                ArkeTextButton(text = "取消", onClick = { pendingDelete = null })
+                ArkeTextButton(text = tr("取消"), onClick = { pendingDelete = null })
                 ArkePrimaryButton(
-                    text = "永久删除",
+                    text = tr("永久删除"),
                     danger = true,
                     onClick = {
                         pendingDelete = null
@@ -221,7 +223,7 @@ fun TrashScreen(
     state.busy?.let { title ->
         ArkeDialog(
             onDismissRequest = {},
-            title = "请稍候",
+            title = tr("请稍候"),
             buttons = {},
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -276,7 +278,7 @@ private fun TrashRow(item: TrashItem, onRestore: () -> Unit, onDelete: () -> Uni
         IconButton(onClick = onRestore) {
             Icon(
                 painter = painterResource(R.drawable.ic_arke_restore),
-                contentDescription = "还原",
+                contentDescription = tr("还原"),
                 tint = c.signal,
                 modifier = Modifier.size(20.dp),
             )
@@ -284,7 +286,7 @@ private fun TrashRow(item: TrashItem, onRestore: () -> Unit, onDelete: () -> Uni
         IconButton(onClick = onDelete) {
             Icon(
                 painter = painterResource(R.drawable.ic_arke_trash),
-                contentDescription = "永久删除",
+                contentDescription = tr("永久删除"),
                 tint = c.danger,
                 modifier = Modifier.size(20.dp),
             )
@@ -295,8 +297,8 @@ private fun TrashRow(item: TrashItem, onRestore: () -> Unit, onDelete: () -> Uni
 private fun subtitle(item: TrashItem, context: android.content.Context): String {
     val parts = buildList {
         item.sizeBytes?.let { add(Formatter.formatShortFileSize(context, it)) }
-        add("删除于 " + DateFormat.getMediumDateFormat(context).format(Date(item.deletedAt)))
-        add("原位置：" + item.originalLocation)
+        add(tr("删除于 ") + DateFormat.getMediumDateFormat(context).format(Date(item.deletedAt)))
+        add(tr("原位置：") + item.originalLocation)
     }
     return parts.joinToString(" · ")
 }

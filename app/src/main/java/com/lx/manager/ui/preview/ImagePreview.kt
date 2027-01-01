@@ -40,6 +40,8 @@ import com.lx.manager.nativebridge.ArkeNative
 import com.lx.manager.ui.theme.Arke
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.lx.manager.core.i18n.tr
+import com.lx.manager.core.i18n.trF
 
 /** 图片预览解码时的最长边：避免大图整张进内存。 */
 private const val MAX_IMAGE_SIDE = 2560
@@ -58,7 +60,7 @@ internal fun ImagePreview(entry: Entry, onSubtitle: (String) -> Unit) {
             val head = readHead(entry.node, 512 * 1024)
             val exif = withContext(Dispatchers.Default) { ArkeNative.photoInfo(head) }
             val image = Thumbnails.decode(entry.node, MAX_IMAGE_SIDE)
-                ?: error("无法解码这张图片（可能格式不受支持或文件已损坏）")
+                ?: error(tr("无法解码这张图片（可能格式不受支持或文件已损坏）"))
             image to exif
         }.onSuccess { (image, exif) ->
             bitmap = image
@@ -70,7 +72,7 @@ internal fun ImagePreview(entry: Entry, onSubtitle: (String) -> Unit) {
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         when {
-            error != null -> MessageState("无法预览图片：$error")
+            error != null -> MessageState(trF("无法预览图片：%1\$s", error))
 
             bitmap == null -> CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center),
