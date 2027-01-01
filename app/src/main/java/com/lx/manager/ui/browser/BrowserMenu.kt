@@ -181,6 +181,24 @@ internal fun BrowserOverflowMenu(
                         viewModel.pinCurrentFolderToDesktop()
                     },
                 )
+                DropdownMenuItem(
+                    text = { Text(tr("固定全盘搜索到桌面")) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_arke_search), contentDescription = null, tint = c.ink) },
+                    onClick = {
+                        onDismiss()
+                        viewModel.pinSearchToDesktop(null)
+                    },
+                )
+                if (activeState.searchOpen && activeState.query.isNotBlank()) {
+                    DropdownMenuItem(
+                        text = { Text(tr("固定当前搜索到桌面")) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_arke_shortcut), contentDescription = null, tint = c.ink) },
+                        onClick = {
+                            onDismiss()
+                            viewModel.pinSearchToDesktop(activeState.query)
+                        },
+                    )
+                }
             }
             DropdownMenuItem(
                 text = { Text(tr("刷新")) },

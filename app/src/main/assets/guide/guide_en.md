@@ -1,6 +1,6 @@
 # AAA Naiwa Manager / LX Manager User Guide
 
-> Applies to version **0.22.1** (versionCode 51) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
+> Applies to version **0.22.2** (versionCode 52) · Arke core **v0.15.2** · Android 8.0 (API 26) and later
 >
 > This guide covers every feature in order from overview → daily use → advanced → rarely used. It applies to both editions.
 
@@ -138,6 +138,10 @@ From left to right: Copy, Move, Stage, Pin / Unpin, Copy to other pane / Move to
 - The index cache lives in private storage and is reused after restarts.
 - When nothing matches: a filter-only query (like `size:>10mb`) says no files match these filters and lists the filters as tappable chips that remove each one, plus **Clear filters**; a half-typed filter (`size:`, `size:>`) says it isn't finished; a still-building index notes that more results may appear.
 - Each result row shows the file size on the right, handy for checking size filters.
+- **Search shortcuts**:
+  - Long-press the app icon on your home screen and pick **Global search** — one tap straight into the search box (label follows the UI language);
+  - In **More**, tap **Pin global search to Home** to create a desktop icon for an empty global search;
+  - While a keyword or filter (like `size:>10mb`) is typed, **More** also offers **Pin current search to Home**: tapping the desktop icon then searches that exact keyword or filter right away.
 
 ## 6. Preview, APK, and Editing
 

@@ -114,6 +114,8 @@ data class BrowserUiState(
 /** 系统入口（外部分享、用 Arke 打开、桌面快捷方式）与存储卷变化触发的界面动作，由根界面消费。 */
 sealed interface SystemUiEvent {
     data class ShowFolder(val path: String) : SystemUiEvent
+    /** 搜索快捷方式进入：根界面用它收起设置 / 任务 / 预览等覆盖层，露出浏览器搜索页。 */
+    data object ShowSearch : SystemUiEvent
     data class ShowPreview(val entry: Entry) : SystemUiEvent
     /** 可移除卷被移除：根界面用它关闭正在预览该卷文件的预览页。 */
     data class VolumeDetached(val rootPath: String, val label: String) : SystemUiEvent

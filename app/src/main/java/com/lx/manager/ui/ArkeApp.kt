@@ -84,6 +84,7 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
     androidx.compose.runtime.SideEffect { UiLang.english = englishUi }
     LaunchedEffect(language) {
         viewModel.refreshForLanguageChange()
+        com.lx.manager.core.intent.SearchShortcut.syncDynamicShortcuts(context, english = englishUi)
         // 桌面应用名跟随应用内语言：Android 13+ 写系统「应用语言」；更旧版本由系统语言决定
         runCatching {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
@@ -168,6 +169,14 @@ fun ArkeApp(viewModel: BrowserViewModel = viewModel()) {
         viewModel.systemEvents.collect { event ->
             when (event) {
                 is SystemUiEvent.ShowFolder -> {
+                    showTrash = false
+                    showSettings = false
+                    showTasks = false
+                    previewEntry = null
+                    editorEntry = null
+                }
+
+                is SystemUiEvent.ShowSearch -> {
                     showTrash = false
                     showSettings = false
                     showTasks = false

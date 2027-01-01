@@ -128,6 +128,14 @@ fun BrowserScreen(
     var showPlaces by remember { mutableStateOf(false) }
     var showShelf by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf<CategoryKind?>(null) }
+    // 搜索打开（例如点桌面/长按图标的搜索快捷方式）时收起分类页与面板，让搜索在最上层
+    LaunchedEffect(activeState.searchOpen) {
+        if (activeState.searchOpen) {
+            category = null
+            showPlaces = false
+            showShelf = false
+        }
+    }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var drawerLocations by remember { mutableStateOf(DrawerLocations()) }
     LaunchedEffect(drawerState.currentValue, drawerState.targetValue) {

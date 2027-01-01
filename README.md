@@ -9,7 +9,7 @@
 
 AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器」）是桌面文件管理器 [Arke](https://github.com/Koimsurai/Arke) 的非官方 Android 移植版本。界面使用 Kotlin 与 Jetpack Compose 重写；排序、筛选、搜索、持久索引、压缩包处理、文本渲染、远程访问等核心能力复用上游 Rust crate（`arke-core`、`arke-formats`、`arke-remote`），由 `rust/arke-android-bridge` 以 JNI 形式链接到应用中。
 
-- 当前版本：**0.22.1**（versionCode 51）
+- 当前版本：**0.22.2**（versionCode 52）
 - 系统要求：Android 8.0（API 26）及以上
 - 处理器架构：arm64-v8a、x86_64
 - 安装包：[Releases](https://github.com/sslongxx/AAA-Naiwa-Manager/releases)
@@ -74,7 +74,7 @@ AAA奶蛙管理器（GitHub 仓库 `AAA-Naiwa-Manager`，曾用名「LX管理器
 - 本机目录使用 `SearchService` 递归搜索，支持按 `content:` 搜索文件内容；SAF 目录与网络位置逐层遍历后按名称匹配。
 - 内部存储与可移除卷可建立持久索引，索引保存在应用私有目录，启动后通过 mmap 读取并增量刷新。搜索页支持即输即搜，并可手动重建索引。
 - 后台索引由 WorkManager 调度：开始扫描时启动一次性保活任务，另有每 12 小时一次的定期刷新。
-- 搜索结果支持关键词高亮、最近搜索（最多 20 条）和类型筛选；搜索栏有「大小」「时间」下拉条件芯片（空文件 / >1 MB / 10 MB / 100 MB / 1 GB，今天 / 昨天 / 本周 / 本月 / 今年）。条件写法容错：`size: > 10 mb`、`size > 10mb` 等写法都会规范化为 `size:>10mb`；无结果时列出条件词可逐个点掉或清空，结果行显示文件大小。
+- 搜索结果支持关键词高亮、最近搜索（最多 20 条）和类型筛选；搜索栏有「大小」「时间」下拉条件芯片（空文件 / >1 MB / 10 MB / 100 MB / 1 GB，今天 / 昨天 / 本周 / 本月 / 今年）。条件写法容错：`size: > 10 mb`、`size > 10mb` 等写法都会规范化为 `size:>10mb`；无结果时列出条件词可逐个点掉或清空，结果行显示文件大小；支持长按应用图标选「全盘搜索」或从「更多」菜单固定搜索到桌面（可带当前关键词 / 条件）。
 
 ### 文件操作
 
@@ -262,7 +262,7 @@ adb install -r app/build/outputs/apk/standard/release/app-standard-arm64-v8a-rel
 | 最低系统版本 | Android 8.0（API 26） |
 | 目标系统版本 | Android 16（API 36） |
 | 应用包名 | `com.lx.manager`（奶蛙版）/ `com.lx.manager.standard`（标准版） |
-| 当前版本 | 0.22.1（versionCode 51） |
+| 当前版本 | 0.22.2（versionCode 52） |
 | 旧版升级 | 奶蛙版沿用 `com.lx.manager`，0.17.0 起的老用户可直接覆盖升级；标准版使用全新包名 `com.lx.manager.standard`，可作为独立应用与奶蛙版共存；0.16.1 及更早版本（`com.arke.android`）需先卸载 |
 | 支持架构 | arm64-v8a、x86_64 |
 

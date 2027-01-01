@@ -9,6 +9,7 @@ import com.lx.manager.core.files.FileNames
 import com.lx.manager.core.files.fileKindOf
 import com.lx.manager.core.intent.FolderShortcut
 import com.lx.manager.core.intent.ReceiveStore
+import com.lx.manager.core.intent.SearchShortcut
 import com.lx.manager.core.intent.SystemRequest
 import com.lx.manager.core.storage.AllFilesAccess
 import com.lx.manager.core.storage.Entry
@@ -29,7 +30,51 @@ internal fun BrowserViewModel.handleSystemRequest(request: SystemRequest) {
         is SystemRequest.OpenFolder -> viewModelScope.launch { openFolderPath(request.path) }
         is SystemRequest.OpenUri -> viewModelScope.launch { openExternalUri(request.uri) }
         is SystemRequest.Receive -> receiveShared(request.uris, request.text)
+        is SystemRequest.OpenSearch -> openQuickSearch(request.query)
     }
+}
+
+/** 从桌面 / 长按图标快捷方式进入全盘搜索（清空旧搜索状态，带关键词则立即搜）。 */
+internal fun BrowserViewModel.openQuickSearch(rawQuery: String?) {
+    val paneId = activePaneId()
+    val rt = pane(paneId)
+    stopSearchJobs(rt)
+    rt.state.update {
+        it.copy(
+            searchOpen = true,
+            searchGlobal = true,
+            recursive = false,
+            query = "",
+            visibleEntries = it.entries,
+            similarCount = 0,
+            searchHits = emptyList(),
+            searchRunning = false,
+            searchScanned = 0,
+            searchMatched = 0,
+            searchErrors = 0,
+            searchTruncated = false,
+            searchFromSaf = false,
+            selectedKeys = emptySet(),
+            selectionAnchorKey = null,
+        )
+    }
+    pollIndexStatus()
+    val clean = SearchShortcut.normalizeShortcutQuery(rawQuery)
+    if (clean != null) {
+        setQuery(paneId, clean)
+    }
+    _systemEvents.trySend(SystemUiEvent.ShowSearch)
+}
+
+/** 把搜索固定成桌面图标：query 为空固定「全盘搜索」入口，非空固定带关键词的搜索。 */
+internal fun BrowserViewModel.pinSearchToDesktop(query: String?) {
+    val clean = SearchShortcut.normalizeShortcutQuery(query)
+    val label = clean ?: tr("全盘搜索")
+    val ok = SearchShortcut.requestPin(getApplication(), clean, label)
+    postMessage(
+        if (ok) trF("已请求创建「%1\$s」的桌面快捷方式，请在桌面确认", FileNames.shortcutLabel(label))
+        else tr("当前桌面不支持固定快捷方式"),
+    )
 }
 
 /** 把当前文件夹固定为桌面快捷方式（仅本机文件夹，授权文件夹暂不支持）。 */

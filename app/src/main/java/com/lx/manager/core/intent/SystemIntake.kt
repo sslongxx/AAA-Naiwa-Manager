@@ -14,6 +14,9 @@ sealed interface SystemRequest {
 
     /** `ACTION_SEND` / `ACTION_SEND_MULTIPLE`：接收分享进来的文件（可能附带纯文本）。 */
     data class Receive(val uris: List<Uri>, val text: String?) : SystemRequest
+
+    /** 搜索快捷方式：进入全盘搜索，可带预填关键词（为空就是打开搜索框直接输入）。 */
+    data class OpenSearch(val query: String?) : SystemRequest
 }
 
 /** 解析启动/新到的 Intent；与 Arke 无关时返回 null。 */
@@ -25,6 +28,13 @@ object SystemIntake {
                 val path = intent.data?.getQueryParameter(FolderShortcut.PARAM_PATH)
                 path?.takeIf { it.isNotBlank() }?.let { SystemRequest.OpenFolder(it) }
             }
+
+            SearchShortcut.ACTION_OPEN_SEARCH ->
+                SystemRequest.OpenSearch(
+                    SearchShortcut.normalizeShortcutQuery(
+                        intent.data?.getQueryParameter(SearchShortcut.PARAM_QUERY),
+                    ),
+                )
 
             Intent.ACTION_VIEW ->
                 intent.data?.takeIf { isExternalScheme(it) }?.let { SystemRequest.OpenUri(it) }

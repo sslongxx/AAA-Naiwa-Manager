@@ -25,6 +25,8 @@ fun trF(template: String, vararg args: Any?): String {
 }
 
 private val EN: Map<String, String> = mapOf(
+    "固定全盘搜索到桌面" to "Pin global search to Home",
+    "固定当前搜索到桌面" to "Pin current search to Home",
     "条件还没写完，例如 size:>10mb、type:image。" to "That filter isn't finished yet — for example size:>10mb or type:image.",
 
     "冒号后带空格也能识别（例如 size: > 10mb）；大小、时间也可直接点上方芯片。" to "Spaces after the colon also work (e.g. size: > 10mb); Size and Date are also available from the chips above.",
